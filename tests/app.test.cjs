@@ -120,3 +120,16 @@ test('все файлы офлайн-кэша существуют, а скри�
 test('у каждого калькулятора есть значок', () => {
   assert.deepEqual(plain(window.CALCS.filter(c => !window.CALC_ICONS[c.id]).map(c => c.id)), []);
 });
+
+test('проверка устройств', async () => {
+  const d = window.DevTests;
+  assert.ok(d.TESTS.every(x => window.CALCS.some(c => c.id === x[0] && c.cat === 'test')));
+  near(d.wear(50000, 40000).wear, 20); assert.equal(d.wear(0, 40000), null);
+  assert.deepEqual(plain(d.system('Mozilla/5.0 (Linux; Android 14) AppleWebKit Chrome/130 Mobile Safari/537.36')), { os: 'Android 14', browser: 'Chrome 130' });
+  assert.equal(d.system('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) AppleWebKit Version/18.0 Mobile Safari/604.1').browser, 'Safari 18');
+  const speed = await mod('functions/api/speed.js'), h = { 'x-requested-with': 'app' };
+  const r = speed.onRequestGet({ request: new Request('http://x/api/speed?mb=99', { headers: h }) });
+  assert.equal((await r.arrayBuffer()).byteLength, 5 * 1048576);
+  assert.equal(speed.onRequestGet({ request: new Request('http://x/api/speed?mb=1') }).status, 403);
+  assert.equal(await (await speed.onRequestPost({ request: new Request('http://x/api/speed', { method: 'POST', headers: h, body: 'abc' }) })).text(), '3');
+});

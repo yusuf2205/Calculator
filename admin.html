@@ -140,7 +140,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
   function calcNames() {
     if (namesP) return namesP;
     const load = src => new Promise(res => { const s = document.createElement('script'); s.src = src; s.onload = s.onerror = () => res(); document.head.append(s); });
-    namesP = (async () => { for (const f of ['gost-data.js', 'fasteners-data.js', 'flanges-data.js', 'aluminum-data.js', 'stainless-data.js', 'diagrams.js', 'explain.js', 'calculators.js', 'it-calcs.js', 'build-calcs.js']) await load('/' + f); const m = {}; try { (window.CALCS || []).forEach(c => { m[c.id] = c.title; }); } catch { /* нет */ } return m; })();
+    namesP = (async () => { for (const f of ['gost-data.js', 'fasteners-data.js', 'flanges-data.js', 'aluminum-data.js', 'stainless-data.js', 'diagrams.js', 'explain.js', 'calculators.js', 'it-calcs.js', 'build-calcs.js', 'dev-tests.js']) await load('/' + f); const m = {}; try { (window.CALCS || []).forEach(c => { m[c.id] = c.title; }); } catch { /* нет */ } return m; })();
     return namesP;
   }
   const hbars = (rows, label) => {

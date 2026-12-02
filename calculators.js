@@ -15,6 +15,7 @@
     { id: 'fast', name: 'Метизы', icon: '🔩', color: '#ef4444' },
     { id: 'build', name: 'Строительство', icon: '🧱', color: '#f97316' },
     { id: 'it', name: 'Компьютеры', icon: '💻', color: '#06b6d4' },
+    { id: 'test', name: 'Проверка устройств', icon: '🩺', color: '#22c55e' },
     { id: 'math', name: 'Математика', icon: '🧮', color: '#6366f1' },
     { id: 'geo', name: 'Геометрия', icon: '📐', color: '#14b8a6' },
     { id: 'unit', name: 'Единицы', icon: '🔁', color: '#0ea5e9' },

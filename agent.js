@@ -175,6 +175,7 @@
       return t;
     };
     A.calcs.forEach(c => {
+      if (c.custom === 'devtest') { lines.push(`[${c.id}] ${c.title} — ${c.desc} (инструмент проверки устройства, без полей)`); return; }
       if (c.custom) { lines.push(`[${c.id}] ${c.title} — ${c.desc} (обычный калькулятор выражений: без полей)`); return; }
       const v0 = {}; A.normalizeSelects(c, v0);
       const f0 = A.fieldsOf(c, v0), seen = new Map();

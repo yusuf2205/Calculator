@@ -17,6 +17,9 @@ window.CALC_ICONS = {
   // компьютеры
   'pc-build': '🖥️', 'pc-power-cost': '💡', 'ups-time': '🔋', 'download-time': '⬇️', 'cctv-storage': '📹', 'raid': '💾', 'monitor-ppi': '📺',
   'lan-cable': '🔌', 'ip-subnet': '🌐',
+  // проверка устройств
+  'dt-report': '📋', 'dt-screen': '🖥️', 'dt-touch': '👆', 'dt-keyboard': '⌨️', 'dt-mouse': '🖱️', 'dt-sound': '🔊', 'dt-mic': '🎤', 'dt-camera': '📷',
+  'dt-battery': '🔋', 'dt-phone': '📳', 'dt-net': '📶', 'dt-speed': '🚀', 'dt-info': 'ℹ️',
   // математика и геометрия
   'calc': '🧮', 'quadratic': 'x²', 'power-root': '√', 'proportion': '∶', 'gcd-lcm': '➗', 'factor': '🧩', 'average': '📊', 'base': '01',
   'area': '🔷', 'volume': '🧊', 'pythagoras': '📐',

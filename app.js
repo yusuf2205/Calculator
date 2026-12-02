@@ -135,7 +135,7 @@
   const CAT_DESC = {
     pct: 'Процент от числа, НДС, скидка, наценка', text: 'Суммы и числа словами на трёх языках', fin: 'Кредит, вклад, зарплата, курсы валют',
     metal: 'Вес металлопроката по ГОСТ, трубы, листы', fast: 'Болты, гайки, шайбы, заклёпки, штифты', build: 'Бетон, кирпич, плитка, краска, обои, кровля',
-    math: 'Дроби, уравнения, корни, системы счисления', geo: 'Площадь, объём, теорема Пифагора', unit: 'Длина, масса, температура, площадь', life: 'Даты, ИМТ и другие расчёты', it: 'Конфигуратор ПК, ИБП, сеть, диски',
+    math: 'Дроби, уравнения, корни, системы счисления', geo: 'Площадь, объём, теорема Пифагора', unit: 'Длина, масса, температура, площадь', life: 'Даты, ИМТ и другие расчёты', it: 'Конфигуратор ПК, ИБП, сеть, диски', test: 'Тесты для ноутбука, компьютера и телефона',
   };
   function home(catId) {
     const cur = catId ? CATS.find(c => c.id === catId) : null;
@@ -198,6 +198,7 @@
     wrap.append(box); view.append(wrap);
     if (c.custom === 'pcbuild' && window.PCBuild) { wrap.remove(); return window.PCBuild.open(view); }
     if (c.custom === 'basic') return basic(box);
+    if (c.custom === 'devtest' && window.DevTests) return window.DevTests.open(c.id, box);
 
     const vals = store.get('v2:' + c.id) || {};
     leaveKey = 'v2:' + c.id;
