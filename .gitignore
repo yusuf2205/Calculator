@@ -1,0 +1,12 @@
+# локальное состояние и секреты
+.wrangler/
+node_modules/
+.dev.vars
+.env
+.env.*
+*.log
+# временные тестовые страницы
+_*.html
+_*.js
+_*.json
+!_routes.json

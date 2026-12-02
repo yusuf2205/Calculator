@@ -1,0 +1,61 @@
+// Webhook бота: /start <токен> → вопрос «это вы?» → кнопка подтверждения → вход подтверждён
+import { tgApi, safeEqual, tgNotify } from '../../_lib/util.js';
+
+const TOKEN_RE = /^[0-9a-f]{32}$/;
+const esc = s => String(s || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const ok = () => new Response('ok');
+
+async function upsertUser(env, from) {
+  const id = String(from.id), name = [from.first_name, from.last_name].filter(Boolean).join(' ').slice(0, 120), username = (from.username || '').slice(0, 64);
+  const known = await env.DB.prepare('SELECT 1 AS x FROM users WHERE id = ?1').bind(id).first();
+  await env.DB.prepare("INSERT INTO users (id, name, username, photo, created) VALUES (?1, ?2, ?3, '', ?4) ON CONFLICT(id) DO UPDATE SET name = ?2, username = ?3").bind(id, name, username, Date.now()).run();
+  if (!known) await tgNotify(env, `👤 Новый пользователь: ${name || '—'}${username ? ' @' + username : ''} (ID ${id})`);
+  return id;
+}
+
+export async function onRequestPost({ request, env }) {
+  if (!env.WEBHOOK_SECRET || !safeEqual(request.headers.get('x-telegram-bot-api-secret-token') || '', env.WEBHOOK_SECRET)) return new Response('forbidden', { status: 403 });
+  let up; try { up = await request.json(); } catch { return ok(); }
+
+  const msg = up.message;
+  if (msg && msg.text && msg.from && msg.chat && msg.chat.type === 'private') {
+    const m = /^\/start(?:@\w+)?(?:\s+(\S+))?$/.exec(msg.text.trim());
+    if (!m) return ok();
+    const token = m[1];
+    if (!token || !TOKEN_RE.test(token)) {
+      await tgApi(env, 'sendMessage', { chat_id: msg.chat.id, text: 'Это бот входа в приложение «Калькулятор». Откройте toppro.uz и нажмите «Войти через Telegram».' });
+      return ok();
+    }
+    const row = await env.DB.prepare('SELECT status, created, device, country FROM logins WHERE token = ?1').bind(token).first();
+    if (!row || row.status !== 'pending' || Date.now() - row.created > 10 * 60000) {
+      await tgApi(env, 'sendMessage', { chat_id: msg.chat.id, text: 'Ссылка для входа устарела. Вернитесь в приложение и нажмите «Войти через Telegram» ещё раз.' });
+      return ok();
+    }
+    await tgApi(env, 'sendMessage', {
+      chat_id: msg.chat.id, parse_mode: 'HTML',
+      text: `🔐 <b>Вход в «Калькулятор»</b> (toppro.uz)\n\nУстройство: <b>${esc(row.device)}</b>${row.country ? '\nМесто: <b>' + esc(row.country) + '</b>' : ''}\n\nЭто вы? Подтвердите вход, только если сами нажали «Войти через Telegram».`,
+      reply_markup: { inline_keyboard: [[{ text: '✅ Да, это я', callback_data: 'ok:' + token }, { text: '✖ Нет', callback_data: 'no:' + token }]] },
+    });
+    return ok();
+  }
+
+  const cb = up.callback_query;
+  if (cb && cb.data && cb.from) {
+    const m = /^(ok|no):([0-9a-f]{32})$/.exec(cb.data), chat = cb.message && cb.message.chat && cb.message.chat.id, mid = cb.message && cb.message.message_id;
+    if (!m) { await tgApi(env, 'answerCallbackQuery', { callback_query_id: cb.id }); return ok(); }
+    const act = m[1], token = m[2];
+    const row = await env.DB.prepare('SELECT status, created FROM logins WHERE token = ?1').bind(token).first();
+    const fresh = row && row.status === 'pending' && Date.now() - row.created < 10 * 60000;
+    const edit = text => (chat ? tgApi(env, 'editMessageText', { chat_id: chat, message_id: mid, text }) : null);
+    if (!fresh) { await tgApi(env, 'answerCallbackQuery', { callback_query_id: cb.id, text: 'Ссылка устарела' }); await edit('Ссылка для входа устарела. Начните вход заново в приложении.'); return ok(); }
+    if (act === 'no') {
+      await env.DB.prepare("UPDATE logins SET status = 'denied' WHERE token = ?1 AND status = 'pending'").bind(token).run();
+      await tgApi(env, 'answerCallbackQuery', { callback_query_id: cb.id, text: 'Вход отменён' }); await edit('Вход отменён.'); return ok();
+    }
+    const uid = await upsertUser(env, cb.from);
+    await env.DB.prepare("UPDATE logins SET status = 'confirmed', user_id = ?2 WHERE token = ?1 AND status = 'pending'").bind(token, uid).run();
+    await tgApi(env, 'answerCallbackQuery', { callback_query_id: cb.id, text: 'Готово' });
+    await edit('✅ Вход подтверждён. Вернитесь в приложение «Калькулятор».');
+  }
+  return ok();
+}

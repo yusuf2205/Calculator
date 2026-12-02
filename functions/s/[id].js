@@ -1,0 +1,94 @@
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (x, d) => { const v = Number(x) || 0; const p = v.toFixed(d).split('.'); return p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (p[1] && Number(p[1]) ? ',' + p[1] : ''); };
+
+const DEF = {
+  ru: { title: 'Сборка ПК', est: 'Смета', subtotal: 'Итого', vat: 'НДС', grand: 'Всего', grandVat: 'Всего с НДС', uzs: 'Итого в сумах', sum_cur: 'сум', power: 'Потребление системы', rec: 'Рекомендуемый блок питания', from: 'от', w: 'Вт', hintW: 'ориентир', compat: 'Совместимость', print: 'Печать / PDF', copy: 'Копировать ссылку', copied: 'Ссылка скопирована', open: 'Открыть в приложении', made: 'Составлено в приложении «Калькулятор»', parts: 'Комплектующие', positions: 'Позиции', empty: 'не выбрано', client: 'Заказчик', mass: 'Общая масса', kg: 'кг', words: 'Прописью', prepared: 'Подготовил(а)', doc: 'Документ', theme: 'Сменить тему', verify: 'Подлинность: ссылка выдана приложением «Калькулятор»', qr: 'QR-код этой страницы' },
+  uz: { title: 'PK yig‘ma', est: 'Smeta', subtotal: 'Jami', vat: 'QQS', grand: 'Jami', grandVat: 'QQS bilan jami', uzs: 'So‘mda jami', sum_cur: 'so‘m', power: 'Tizim iste’moli', rec: 'Tavsiya etilgan quvvat bloki', from: 'dan', w: 'Vt', hintW: 'taxminiy', compat: 'Moslik', print: 'Chop etish / PDF', copy: 'Havolani nusxalash', copied: 'Havola nusxalandi', open: 'Ilovada ochish', made: 'Kalkulyator ilovasida tuzilgan', parts: 'Komplektlar', positions: 'Pozitsiyalar', empty: 'tanlanmagan', client: 'Buyurtmachi', mass: 'Umumiy massa', kg: 'kg', words: 'So‘z bilan', prepared: 'Tayyorladi', doc: 'Hujjat', theme: 'Mavzuni almashtirish', verify: 'Haqiqiylik: havola «Kalkulyator» ilovasi tomonidan berilgan', qr: 'Ushbu sahifa QR-kodi' },
+};
+
+const MARK = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="360" height="220"><text x="180" y="110" text-anchor="middle" transform="rotate(-24 180 110)" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#6366f1" fill-opacity="0.075">Калькулятор · toppro.uz</text></svg>');
+
+const CSS = `
+:root{--bg:#f1f5f9;--card:#fff;--tx:#0f172a;--mut:#64748b;--bd:#e2e8f0;--pr:#4f46e5;--pr2:#7c3aed;--ok:#059669;--warn:#b45309;--err:#dc2626;--chip:#eef2ff}
+:root[data-theme=dark]{--bg:#0b1220;--card:#131c2e;--tx:#e5e7eb;--mut:#94a3b8;--bd:#24304a;--ok:#34d399;--warn:#fbbf24;--err:#f87171;--chip:#1e2a4a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1220;--card:#131c2e;--tx:#e5e7eb;--mut:#94a3b8;--bd:#24304a;--ok:#34d399;--warn:#fbbf24;--err:#f87171;--chip:#1e2a4a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;position:relative}
+body::before{content:"";position:fixed;inset:0;background:url("data:image/svg+xml,${MARK}");pointer-events:none;z-index:50}
+.hero,main,footer{position:relative;z-index:1}
+.hero{background:linear-gradient(135deg,var(--pr),var(--pr2));color:#fff;padding:24px 16px 64px}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}.hero .wrap{padding:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.brand{display:flex;gap:8px;align-items:center;font-weight:800;font-size:15px}.brand img{width:28px;height:28px;border-radius:8px;background:#fff}
+.tg{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.15);color:#fff;border-radius:10px;padding:6px 10px;font:inherit;cursor:pointer}
+.hero small{opacity:.85;display:block;margin-top:14px;font-weight:600}
+.hero h1{margin:6px 0 4px;font-size:clamp(24px,5vw,34px);line-height:1.15;overflow-wrap:anywhere}
+.hero p{margin:0;opacity:.9}
+main{margin-top:-44px;padding-bottom:30px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px;box-shadow:0 4px 16px rgba(15,23,42,.06)}
+.card h2{margin:0 0 12px;font-size:17px;display:flex;gap:8px;align-items:center}
+.part{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--bd)}
+.part:first-of-type{border-top:0;padding-top:0}
+.ic{width:48px;height:48px;border-radius:14px;background:var(--chip);display:grid;place-items:center;font-size:26px;font-weight:800;color:var(--pr)}
+.lb{font-size:12px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.nm{font-weight:700;overflow-wrap:anywhere}.nm.none{color:var(--mut);font-weight:500}
+.sp{font-size:13px;color:var(--mut);margin-top:2px;overflow-wrap:anywhere}
+.pr{text-align:right;white-space:nowrap}.pr b{font-size:17px;display:block}.pr span{font-size:12px;color:var(--mut)}
+.tl{display:flex;justify-content:space-between;gap:12px;padding:6px 0}.tl.g{border-top:2px solid var(--bd);margin-top:6px;padding-top:12px;font-size:22px;font-weight:800}
+.tl.g b{background:linear-gradient(135deg,var(--pr),var(--pr2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.words{color:var(--mut);font-size:13px;margin-top:6px}
+.pow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.pow div{background:var(--chip);border-radius:14px;padding:12px}.pow small{display:block;color:var(--mut);font-size:12px;font-weight:600}.pow b{font-size:20px}
+.msg{display:grid;grid-template-columns:24px 1fr;gap:8px;padding:9px 12px;border-radius:12px;margin-top:6px;font-size:14px}
+.msg.ok{background:color-mix(in srgb,var(--ok) 11%,transparent);color:var(--ok)}.msg.warn{background:color-mix(in srgb,#f59e0b 15%,transparent);color:var(--warn)}.msg.err{background:color-mix(in srgb,var(--err) 12%,transparent);color:var(--err);font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:10px}
+.btn{flex:1 1 180px;text-align:center;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:14px;padding:13px 16px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
+.btn.p{background:linear-gradient(135deg,var(--pr),var(--pr2));color:#fff;border-color:transparent}
+.sig{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;border:2px dashed color-mix(in srgb,var(--pr) 45%,var(--bd));background:color-mix(in srgb,var(--pr) 5%,var(--card))}
+.sig img{width:54px;height:54px;border-radius:14px}.sig b{display:block}.sig small{color:var(--mut);display:block}
+.sig .by{margin-top:6px;font-weight:700}
+.stamp{justify-self:end;grid-column:1/-1;font-size:12px;color:var(--mut);border-top:1px solid var(--bd);padding-top:8px;width:100%;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 28px}
+@media(max-width:520px){.part{grid-template-columns:40px 1fr}.ic{width:40px;height:40px;font-size:22px}.pr{grid-column:2;text-align:left}.pr b{display:inline;margin-right:8px}.pow{grid-template-columns:1fr}}
+@media print{:root{--bg:#fff;--card:#fff;--tx:#000;--mut:#444;--bd:#ccc}body{background:#fff;color:#000}.hero{background:#fff;color:#000;padding:0 0 10px;border-bottom:2px solid #4f46e5}.hero small,.hero p,.tg{color:#000}.tg{display:none}.bar,footer .no{display:none}main{margin-top:0}.card{box-shadow:none;break-inside:avoid}.tl.g b{color:#000;background:none}}
+`;
+
+const initial = nm => esc(String(nm || '?').trim().charAt(0).toUpperCase());
+
+function page(doc, id, origin) {
+  const L = Object.assign({}, DEF[doc.lang] || DEF.ru, doc.L || {}), cur = esc(doc.cur || '');
+  const isEst = doc.kind === 'est';
+  const money = v => esc(fmt(v, doc.dec)) + ' ' + cur;
+  const filled = doc.items.filter(i => i.nm).length;
+  const parts = doc.items.map((it, k) => `<div class="part"><div class="ic" aria-hidden="true">${isEst ? k + 1 : (esc(it.ic) || '📦')}</div><div>${it.lb ? `<div class="lb">${esc(it.lb)}</div>` : ''}<div class="nm${it.nm ? '' : ' none'}">${it.nm ? esc(it.nm) : esc(L.empty)}</div>${it.sp ? `<div class="sp">${esc(it.sp)}</div>` : ''}</div>${it.sum ? `<div class="pr"><b>${money(it.sum)}</b><span>${esc(fmt(it.q, 3))}${it.u ? ' ' + esc(it.u) : ''} × ${esc(fmt(it.p, doc.dec))}</span></div>` : (isEst && it.q ? `<div class="pr"><span>${esc(fmt(it.q, 3))}${it.u ? ' ' + esc(it.u) : ''}</span></div>` : '')}</div>`).join('');
+  const msgs = (doc.msgs || []).map(m => `<div class="msg ${m.l}"><span>${m.l === 'ok' ? '✅' : m.l === 'err' ? '❌' : '⚠️'}</span><span>${esc(m.t)}</span></div>`).join('');
+  const power = doc.power ? `<div class="pow"><div><small>⚡ ${esc(L.power)} (${esc(L.hintW)})</small><b>≈ ${esc(doc.power)} ${esc(L.w)}</b></div><div><small>🔌 ${esc(L.rec)}</small><b>${esc(L.from)} ${esc(doc.rec)} ${esc(L.w)}</b></div></div>` : '';
+  const kind = isEst ? L.est : L.title;
+  const title = doc.title || kind;
+  const desc = `${title}: ${money(doc.total).replace(/ /g, ' ')}`;
+  const seller = doc.seller ? `<div class="by">${esc(L.prepared)}: ${esc(doc.seller.n)}${doc.seller.ph ? ` · <a href="${/^[+\d][\d\s()+-]{5,}$/.test(doc.seller.ph) ? 'tel:' + esc(doc.seller.ph.replace(/[^\d+]/g, '')) : (/^@\w{3,}$/.test(doc.seller.ph) ? 'https://t.me/' + esc(doc.seller.ph.slice(1)) : '#')}" style="color:inherit">${esc(doc.seller.ph)}</a>` : ''}</div>` : '';
+  const totals = `<section class="card"><h2>💰 ${esc(L.grand)}</h2>${isEst && doc.kg ? `<div class="tl"><span>${esc(L.mass)}</span><b>${esc(fmt(doc.kg, 3))} ${esc(L.kg)}</b></div>` : ''}<div class="tl"><span>${esc(L.subtotal)}</span><b>${money(doc.sub)}</b></div>${doc.vat ? `<div class="tl"><span>${esc(L.vat)} 12%</span><b>${money(doc.vatSum)}</b></div>` : ''}<div class="tl g"><span>${esc(doc.vat ? L.grandVat : L.grand)}</span><b>${money(doc.total)}</b></div>${doc.cur === '$' && doc.uzs ? `<div class="tl"><span>${esc(L.uzs)}${doc.rate ? ' (' + esc(fmt(doc.rate, 0)) + ')' : ''}</span><b>≈ ${esc(fmt(doc.uzs, 0))} ${esc(L.sum_cur)}</b></div>` : ''}${doc.words ? `<div class="words">${esc(L.words)}: ${esc(doc.words)}</div>` : ''}</section>`;
+  return `<!doctype html><html lang="${doc.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>${esc(title)} — ${esc(kind)}</title><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:url" content="${esc(origin)}/s/${esc(id)}"><meta name="theme-color" content="#4f46e5">
+<link rel="icon" href="/icon.svg"><style>${CSS}</style><script>try{var t=localStorage.getItem('shtheme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script></head><body>
+<header class="hero"><div class="wrap"><div class="top"><div class="brand"><img src="/icon.svg" alt="">Калькулятор · toppro.uz</div><button class="tg" id="th" title="${esc(L.theme)}" aria-label="${esc(L.theme)}">🌗</button></div><small>${isEst ? '🧾' : '🖥️'} ${esc(kind)}${doc.date ? ' · ' + esc(doc.date) : ''}</small><h1>${esc(title)}</h1><p>${doc.client ? esc(L.client) + ': ' + esc(doc.client) + ' · ' : ''}${esc(isEst ? L.positions : L.parts)}: ${isEst ? doc.items.length : filled}</p></div></header>
+<main class="wrap">
+<section class="card"><h2>${isEst ? '📋' : '🧩'} ${esc(isEst ? L.positions : L.parts)}</h2>${parts}</section>
+${totals}
+${power || msgs ? `<section class="card"><h2>🛡️ ${esc(L.compat)}</h2>${power}${msgs}</section>` : ''}
+<section class="card sig"><img src="/icon.svg" alt=""><div><b>${esc(L.made)}</b><small>toppro.uz</small>${seller}</div><div class="stamp"><span>${esc(L.doc)} № ${esc(id.toUpperCase())}</span><span>${esc(doc.date)}</span><span>✓ ${esc(L.verify)}</span></div></section>
+<div class="bar"><button class="btn p" onclick="window.print()">🖨️ ${esc(L.print)}</button><button class="btn" id="cp">🔗 ${esc(L.copy)}</button><a class="btn" href="${isEst ? '/#/estimate' : '/#/pc-build'}">🧮 ${esc(L.open)}</a></div>
+</main><footer>${esc(L.made)} · <span class="no">toppro.uz</span></footer>
+<script>(function(){var d=document.documentElement;document.getElementById('th').onclick=function(){var dark=d.dataset.theme?d.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches,n=dark?'light':'dark';d.dataset.theme=n;try{localStorage.setItem('shtheme',n)}catch(e){}};
+document.getElementById('cp').onclick=function(){var b=this,u=location.href,t=b.textContent;function ok(){b.textContent='✅ '+${JSON.stringify(L.copied).replace(/</g, '\\u003c')};setTimeout(function(){b.textContent=t},1800)}if(navigator.clipboard)navigator.clipboard.writeText(u).then(ok,function(){});else{var i=document.createElement('input');i.value=u;document.body.append(i);i.select();document.execCommand('copy');i.remove();ok()}}})()</script></body></html>`;
+}
+
+export async function onRequestGet({ params, request, env }) {
+  const id = String(params.id || '');
+  const h = { 'content-type': 'text/html; charset=utf-8' };
+  const nf = msg => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>404</title><p style="font:16px system-ui;padding:40px">${msg}</p>`, { status: 404, headers: h });
+  if (!env.DB || !/^[a-z0-9]{6,16}$/.test(id)) return nf('404');
+  const row = await env.DB.prepare('SELECT doc FROM shares WHERE id = ?1').bind(id).first();
+  if (!row) return nf('Ссылка не найдена / Havola topilmadi');
+  let doc; try { doc = JSON.parse(row.doc); } catch { return new Response('error', { status: 500 }); }
+  return new Response(page(doc, id, new URL(request.url).origin), { headers: { ...h, 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'" } });
+}

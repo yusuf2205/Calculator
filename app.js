@@ -1,0 +1,546 @@
+(function () {
+  const $ = s => document.querySelector(s);
+  const CALCS = window.CALCS, CATS = window.CATS;
+  const view = $('#view');
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } },
+  };
+
+  /* ───── язык ───── */
+  let lang = store.get('lang') || ((navigator.language || '').startsWith('uz') ? 'uz' : 'ru');
+  // динамические подписи (типоразмеры): переводим только единицы и классы труб
+  const UZ_TOK = [[' кг/м', ' kg/m'], [' кг', ' kg'], [' мм', ' mm'], ['(легкая)', '(yengil)'], ['(обыкновенная)', '(oddiy)'], ['(усиленная)', '(kuchaytirilgan)'], ['№ ', '№ ']];
+  const tr = s => {
+    if (lang !== 'uz') return s;
+    if (window.UZ[s]) return window.UZ[s];
+    const dm = /^Делим на (\d+)$/.exec(String(s)); if (dm) return dm[1] + " ga bo'lamiz";
+    return /кг|мм|\(/.test(String(s)) ? UZ_TOK.reduce((a, [r, u]) => a.split(r).join(u), String(s)) : s;
+  };
+  const setLang = l => { lang = l; store.set('lang', l); document.documentElement.lang = l; $('#lang').textContent = l === 'uz' ? 'RU' : 'UZ'; $('#logo').textContent = '🧮 ' + tr('Калькулятор'); $('#foot').textContent = tr('Работает без интернета · Расчёты метизов и металлов приблизительные (по номинальным размерам)'); setNet(); if ($('#install')) $('#install').textContent = tr('Установить'); if (window.Estimate) window.Estimate.badge(); route(); };
+
+  const fmt = (x, d = 6) => {
+    if (typeof x !== 'number') return String(x);
+    if (!isFinite(x)) return '—';
+    return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: d }).format(+x.toFixed(d));
+  };
+  /* разряды при вводе: 1 000 000,5 (в значении хранится число без пробелов) */
+  const NB = ' ', SP = /[\s  ]/g;
+  const groupNum = str => { const s0 = String(str == null ? '' : str).replace(SP, ''), m = /^(-?)(\d*)([.,]?)(\d*)$/.exec(s0); if (!m) return String(str == null ? '' : str); return m[1] + m[2].replace(/\B(?=(\d{3})+(?!\d))/g, NB) + m[3] + m[4]; };
+  const cleanNum = str => String(str == null ? '' : str).replace(SP, '');
+  function groupInput(inp, onChange) {
+    inp.value = groupNum(inp.value);
+    inp.addEventListener('input', () => {
+      const v0 = inp.value, caret = inp.selectionStart == null ? v0.length : inp.selectionStart;
+      const before = v0.slice(0, caret).replace(SP, '').length, g = groupNum(v0);
+      if (g !== v0) {
+        inp.value = g; let n = 0, pos = 0;
+        while (pos < g.length && n < before) { if (!/[\s  ]/.test(g[pos])) n++; pos++; }
+        try { inp.setSelectionRange(pos, pos); } catch (e) { /* ignore */ }
+      }
+      if (onChange) onChange(cleanNum(inp.value));
+    });
+  }
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+  /* ───── безопасный разбор выражений ───── */
+  function evalExpr(src) {
+    const s = src.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/π/g, 'pi').replace(/√/g, 'sqrt').replace(/,/g, '.').replace(/\s+/g, '').toLowerCase();
+    let i = 0;
+    const fail = () => { throw new Error('syntax'); };
+    const FN = { sqrt: Math.sqrt, sin: x => Math.sin(x * Math.PI / 180), cos: x => Math.cos(x * Math.PI / 180), tan: x => Math.tan(x * Math.PI / 180), ln: Math.log, log: Math.log10, abs: Math.abs, exp: Math.exp };
+    function expr() { let v = term(); while (s[i] === '+' || s[i] === '-') { const o = s[i++], r = term(); v = o === '+' ? v + r : v - r; } return v; }
+    function term() { let v = unary(); while (s[i] === '*' || s[i] === '/') { const o = s[i++], r = unary(); v = o === '*' ? v * r : v / r; } return v; }
+    function unary() { if (s[i] === '-') { i++; return -unary(); } if (s[i] === '+') { i++; return unary(); } return pow(); }
+    function pow() { const b = post(); if (s[i] === '^') { i++; return Math.pow(b, unary()); } return b; }
+    function post() { let v = prim(); while (s[i] === '%') { i++; v /= 100; } return v; }
+    function prim() {
+      if (s[i] === '(') { i++; const v = expr(); if (s[i++] !== ')') fail(); return v; }
+      const rest = s.slice(i);
+      let m = /^\d*\.?\d+(e[+-]?\d+)?/.exec(rest) || /^\d+\./.exec(rest);
+      if (m) { i += m[0].length; return parseFloat(m[0]); }
+      m = /^[a-z]+/.exec(rest);
+      if (!m) fail();
+      i += m[0].length;
+      if (m[0] === 'pi') return Math.PI;
+      if (m[0] === 'e') return Math.E;
+      if (!FN[m[0]] || s[i] !== '(') fail();
+      i++; const a = expr(); if (s[i++] !== ')') fail();
+      return FN[m[0]](a);
+    }
+    if (!s) throw new Error('empty');
+    const r = expr();
+    if (i < s.length) fail();
+    return r;
+  }
+
+  /* ───── главная ───── */
+  /* пользовательский порядок блоков: перетаскивание за значок ⠿, порядок хранится на устройстве */
+  const sortByOrder = (arr, ord, idOf) => {
+    if (!Array.isArray(ord) || !ord.length) return arr.slice();
+    const pos = new Map(ord.map((id, i) => [id, i])), rank = (x, i) => (pos.has(idOf(x)) ? pos.get(idOf(x)) : 1e6 + i);
+    return arr.map((x, i) => [x, rank(x, i)]).sort((a, b) => a[1] - b[1]).map(p => p[0]);
+  };
+  function orderTools(grid, key, itemSel, redraw) {
+    // перестановка без отдельного режима: мышью — потянуть блок; на телефоне — зажать и потянуть. Обычное нажатие открывает блок.
+    const bar = el('div', 'orderbar'), hint = el('span', 'orderhint', esc(tr('Блоки можно переставлять: потяните плитку (на телефоне — зажмите и потяните)'))), reset = el('button', 'orderbtn ghost', esc(tr('Сбросить порядок')));
+    reset.type = 'button'; reset.hidden = !((store.get(key) || []).length);
+    reset.onclick = () => { try { localStorage.removeItem(key); } catch (e) { /* ignore */ } redraw(); };
+    bar.append(hint, reset);
+    grid.querySelectorAll(itemSel).forEach(it => { it.draggable = false; });
+    let pend = null, drag = null, suppressUntil = 0;
+    const clear = () => { if (pend && pend.timer) clearTimeout(pend.timer); pend = null; };
+    const startDrag = () => {
+      if (!pend) return;
+      drag = pend.item; grid.classList.add('sorting'); drag.classList.add('dragging');
+      try { drag.setPointerCapture(pend.id); } catch (er) { /* ignore */ }
+      if (navigator.vibrate) try { navigator.vibrate(15); } catch (er) { /* ignore */ }
+      clearTimeout(pend.timer);
+    };
+    grid.addEventListener('dragstart', e => e.preventDefault());
+    grid.addEventListener('contextmenu', e => { if ((pend || drag) && e.target.closest(itemSel)) e.preventDefault(); });
+    grid.addEventListener('pointerdown', e => {
+      if (e.button != null && e.button !== 0) return;
+      const it = e.target.closest(itemSel); if (!it || drag) return;
+      pend = { item: it, x: e.clientX, y: e.clientY, id: e.pointerId, touch: e.pointerType !== 'mouse', timer: null };
+      if (pend.touch) pend.timer = setTimeout(startDrag, 380);
+    });
+    grid.addEventListener('pointermove', e => {
+      if (pend && !drag) {
+        const d = Math.hypot(e.clientX - pend.x, e.clientY - pend.y);
+        if (pend.touch) { if (d > 10) clear(); } else if (d > 6) startDrag();
+        return;
+      }
+      if (!drag) return;
+      e.preventDefault();
+      const over = document.elementsFromPoint(e.clientX, e.clientY).map(n => n.closest && n.closest(itemSel)).find(n => n && n !== drag && n.parentNode === grid);
+      if (over) { const items = [...grid.querySelectorAll(itemSel)]; if (items.indexOf(drag) < items.indexOf(over)) over.after(drag); else over.before(drag); }
+      if (e.clientY < 70) window.scrollBy(0, -14); else if (e.clientY > innerHeight - 70) window.scrollBy(0, 14);
+    });
+    grid.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
+    const end = () => {
+      if (drag) {
+        drag.classList.remove('dragging'); grid.classList.remove('sorting'); suppressUntil = Date.now() + 450;
+        store.set(key, [...grid.querySelectorAll(itemSel)].map(n => n.dataset.id)); reset.hidden = false; drag = null;
+      }
+      clear();
+    };
+    grid.addEventListener('pointerup', end); grid.addEventListener('pointercancel', end);
+    grid.addEventListener('click', e => { if (Date.now() < suppressUntil) { e.preventDefault(); e.stopPropagation(); } }, true);
+    return bar;
+  }
+  let homeState = { q: '' };
+  const CAT_DESC = {
+    pct: 'Процент от числа, НДС, скидка, наценка', text: 'Суммы и числа словами на трёх языках', fin: 'Кредит, вклад, зарплата, курсы валют',
+    metal: 'Вес металлопроката по ГОСТ, трубы, листы', fast: 'Болты, гайки, шайбы, заклёпки, штифты', build: 'Бетон, объём конструкций, смесь',
+    math: 'Дроби, уравнения, корни, системы счисления', geo: 'Площадь, объём, теорема Пифагора', unit: 'Длина, масса, температура, площадь', life: 'Даты, ИМТ и другие расчёты', it: 'Сборка ПК: комплектующие, цены, итог',
+  };
+  function home(catId) {
+    const cur = catId ? CATS.find(c => c.id === catId) : null;
+    document.title = tr(cur ? cur.name : 'Калькулятор — все расчёты') + (cur ? ' — ' + tr('Калькулятор') : '');
+    view.innerHTML = '';
+    const hero = el('section', 'hero');
+    hero.innerHTML = `<h1>${tr('Все расчёты в одном приложении')}</h1><p>${tr('Проценты, суммы прописью, налоги, кредиты, металлы и метизы — в сумах')}</p>`;
+    const input = el('input'); input.type = 'search'; input.placeholder = tr('Поиск: проценты, вес трубы, болт…'); input.value = homeState.q;
+    const sb = el('div', 'search'); sb.append(el('span', 'mag', '⌕'), input); hero.append(sb);
+    const ask = el('button', 'askbtn', '✨ ' + tr('Описать задачу или вставить скриншот')); ask.onclick = () => window.openAgent && window.openAgent(); hero.append(ask);
+    view.append(hero);
+    const area = el('div', 'homearea'); view.append(area);
+    const draw = () => {
+      homeState.q = input.value;
+      area.innerHTML = '';
+      const ql = input.value.trim().toLowerCase();
+      if (!ql && !cur) {
+        // плитки категорий
+        area.append(el('h2', 'cat plain', esc(tr('Категории'))));
+        const g = el('div', 'tiles');
+        sortByOrder(CATS, store.get('order:cats'), c => c.id).forEach(c => {
+          const n = CALCS.filter(x => x.cat === c.id).length; if (!n) return;
+          const a = el('a', 'tile', `<span class="ico big" style="--c:${c.color}">${c.icon}</span><b>${esc(tr(c.name))}</b><small>${esc(tr(CAT_DESC[c.id] || ''))}</small><em>${n}</em>`);
+          a.href = '#/c/' + c.id; a.dataset.id = c.id; a.style.setProperty('--c', c.color); g.append(a);
+        });
+        area.append(orderTools(g, 'order:cats', '.tile', draw), g); return;
+      }
+      if (!ql && cur) {
+        const back = el('a', 'back', tr('← Все категории')); back.href = '#/';
+        area.append(back, el('h2', 'cat', `<span class="ico" style="--c:${cur.color}">${cur.icon}</span>${esc(tr(cur.name))}<em>${CALCS.filter(x => x.cat === cur.id).length}</em>`));
+      }
+      let any = false;
+      CATS.filter(c => ql || c.id === cur.id).forEach(c => {
+        const items = CALCS.filter(x => x.cat === c.id && (!ql || (x.title + ' ' + x.desc + ' ' + tr(x.title) + ' ' + tr(x.desc) + ' ' + (x.keys || '')).toLowerCase().includes(ql)));
+        if (!items.length) return;
+        any = true;
+        if (ql) area.append(el('h2', 'cat', `<span class="ico" style="--c:${c.color}">${c.icon}</span>${tr(c.name)}<em>${items.length}</em>`));
+        const g = el('div', 'grid'), own = !ql && cur;
+        (own ? sortByOrder(items, store.get('order:calcs:' + c.id), x => x.id) : items).forEach(x => {
+          const a = el('a', 'card', `<b>${esc(tr(x.title))}</b><small>${esc(tr(x.desc))}</small>`);
+          a.href = '#/' + x.id; a.dataset.id = x.id; a.style.setProperty('--c', c.color); g.append(a);
+        });
+        if (own) area.append(orderTools(g, 'order:calcs:' + c.id, '.card', draw), g); else area.append(g);
+      });
+      if (!any) area.append(el('p', 'empty', tr('Ничего не найдено')));
+    };
+    input.oninput = draw; draw();
+  }
+
+  /* ───── страница калькулятора ───── */
+  function openCalc(c) {
+    document.title = tr(c.title) + ' — ' + tr('Калькулятор');
+    view.innerHTML = '';
+    const cat = CATS.find(x => x.id === c.cat);
+    const back = el('a', 'back', '← ' + esc(tr(cat.name))); back.href = '#/c/' + c.cat;
+    const head = el('div', 'head');
+    head.innerHTML = `<span class="ico big" style="--c:${cat.color}">${cat.icon}</span><div><h1>${esc(tr(c.title))}</h1><p class="sub">${esc(tr(c.desc))}</p></div>`;
+    view.append(back, head);
+    const wrap = el('div', 'wrap'), box = el('div', 'panel');
+    wrap.append(box); view.append(wrap);
+    if (c.custom === 'pcbuild' && window.PCBuild) { wrap.remove(); return window.PCBuild.open(view); }
+    if (c.custom === 'basic') return basic(box);
+
+    const vals = store.get('v2:' + c.id) || {};
+    leaveKey = 'v2:' + c.id;
+    const dgBox = el('div', 'dgbox'), form = el('div', 'form'), out = el('div', 'out');
+    const outBox = el('div', 'panel outpanel'); outBox.append(out);
+    box.append(dgBox, form); wrap.append(outBox);
+    const exBox = el('section', 'explain');
+    /* история расчётов этого калькулятора */
+    const HK = 'hist2:' + c.id, histSec = el('section', 'histsec');
+    let hist = store.get(HK) || [], histTimer = null;
+    const inputsText = () => getFields().map(f => {
+      const raw = vals[f.id]; if (raw == null || String(raw).trim() === '') return null;
+      let txt = f.type === 'number' ? groupNum(raw) : String(raw);
+      if (f.type === 'select') { const opts = typeof f.options === 'function' ? f.options(vals) : f.options; const o = opts.find(x => String(x[0]) === String(raw)); txt = o ? tr(o[1]) : txt; }
+      return tr(f.label).replace(/,.*$/, '').replace(/\s*\(.*$/, '') + ': ' + txt.split(' — ')[0];
+    }).filter(Boolean).slice(0, 5).join(' · ');
+    function drawHist() {
+      histSec.innerHTML = ''; if (!hist.length) { histSec.hidden = true; return; } histSec.hidden = false;
+      const det = el('details'); det.open = store.get('histOpen') !== false; det.addEventListener('toggle', () => store.set('histOpen', det.open));
+      det.append(el('summary', '', esc(tr('История расчётов')) + ' <em>' + hist.length + '</em>'));
+      hist.forEach((h, i) => {
+        const row = el('div', 'hrow');
+        const d = new Date(h.t), when = d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        const b = el('button', 'hmain', `<span class="hw">${esc(when)}</span><span class="hi">${esc(h.i)}</span><b>${esc(h.r)}</b>`); b.type = 'button'; b.title = tr('Открыть эти значения');
+        b.onclick = () => { Object.keys(vals).forEach(k => delete vals[k]); Object.assign(vals, h.v); build(); calc(true); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+        const x = el('button', 'hdel', '✕'); x.type = 'button'; x.title = tr('Удалить'); x.onclick = () => { hist.splice(i, 1); store.set(HK, hist); drawHist(); };
+        row.append(b, x); det.append(row);
+      });
+      const clr = el('button', 'hclear', esc(tr('Очистить историю'))); clr.type = 'button'; clr.onclick = () => { hist = []; store.set(HK, hist); drawHist(); };
+      det.append(clr); histSec.append(det);
+    }
+    function recordHist(res) {
+      clearTimeout(histTimer);
+      histTimer = setTimeout(() => {
+        const main = res.find(r => r.main && !r.steps) || res.find(r => !r.steps); if (!main) return;
+        const snap = JSON.parse(JSON.stringify(vals)), key = JSON.stringify(snap);
+        if (hist.length && JSON.stringify(hist[0].v) === key) return;
+        const r = (typeof main.v === 'number' ? fmt(main.v, main.d ?? 6) : String(main.v)) + (main.u ? ' ' + main.u : '');
+        hist.unshift({ t: Date.now(), v: snap, i: inputsText(), r: tr(main.l) + ' = ' + r });
+        hist.length = Math.min(hist.length, 20); store.set(HK, hist); drawHist();
+      }, 2000);
+    }
+    view.append(exBox, histSec); drawHist();
+    const visualKey = () => { try { return c.visual ? c.visual(vals) : c.id; } catch (e) { return c.id; } };
+    let lastKey = null;
+    function paintVisual() {
+      const key = visualKey(); if (key === lastKey) return; lastKey = key;
+      const svg = window.DIAGRAMS && window.DIAGRAMS[key];
+      dgBox.innerHTML = svg ? svg.replace(/>([^<>]*[А-Яа-я][^<>]*)</g, (m, t) => '>' + tr(t) + '<') : '';
+      exBox.innerHTML = '';
+      const ex = window.EXPLAIN && window.EXPLAIN[key];
+      if (!ex) return;
+      const det = el('details'); det.open = store.get('explainOpen') !== false;
+      det.addEventListener('toggle', () => store.set('explainOpen', det.open));
+      det.append(el('summary', '', esc(tr('Подробное объяснение расчёта'))));
+      const body = el('div', 'body');
+      if (ex.legend && ex.legend.length) body.append(el('div', 'legend', ex.legend.map(([a, b]) => '<b>' + esc(a) + '</b><span>' + esc(tr(b)) + '</span>').join('')));
+      (ex.sections || []).forEach((s, i) => body.append(el('div', '', '<h3><span class="n">' + (i + 1) + '</span>' + esc(tr(s.h)) + '</h3>' + (s.p ? '<p>' + esc(tr(s.p)) + '</p>' : '') + (s.f ? '<div class="fx">' + esc(tr(s.f)) + '</div>' : ''))));
+      (ex.notes || []).forEach(n => body.append(el('div', 'note', esc(tr(n)))));
+      det.append(body); exBox.append(det);
+    }
+
+    const getFields = () => typeof c.fields === 'function' ? c.fields(vals) : c.fields;
+
+    function build() {
+      form.innerHTML = '';
+      getFields().forEach(f => {
+        const wrapf = el('label', 'field'); wrapf.append(el('span', '', esc(tr(f.label))));
+        let inp;
+        if (f.type === 'select') {
+          const opts = typeof f.options === 'function' ? f.options(vals) : f.options;
+          if (!opts.some(o => String(o[0]) === String(vals[f.id]))) {
+            const d = opts.find(o => String(o[0]) === String(f.def));
+            vals[f.id] = String((d || opts[f.idx || 0])[0]);
+          }
+          inp = el('select');
+          opts.forEach(([k, n]) => { const o = el('option', '', esc(tr(n))); o.value = k; inp.append(o); });
+          inp.value = vals[f.id];
+          inp.onchange = () => { vals[f.id] = inp.value; if (f.re) build(); calc(); };
+        } else {
+          if (vals[f.id] === undefined) vals[f.id] = f.type === 'date' ? (f.def || '') : '';
+          inp = el('input');
+          if (f.type === 'number' || f.group) { inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off'; }
+          else inp.type = f.type === 'date' ? 'date' : 'text';
+          if (f.ph) inp.placeholder = typeof f.ph === 'function' ? f.ph(vals) : f.ph;
+          else if (f.type !== 'date' && f.def !== '' && f.def != null) inp.placeholder = tr('Например') + ': ' + (f.type === 'number' && isFinite(+f.def) ? fmt(+f.def) : f.group ? groupNum(String(f.def).replace('.', ',')) : f.def);
+          inp.value = vals[f.id];
+          if (f.type === 'number' || f.group) groupInput(inp, c0 => { vals[f.id] = c0; calc(); }); else inp.oninput = () => { vals[f.id] = inp.value; calc(); };
+          inp.onfocus = () => { if (f.type === 'number') inp.select(); };
+        }
+        wrapf.append(inp); form.append(wrapf);
+      });
+    }
+
+    function calc(fromHist) {
+      store.set('v2:' + c.id, vals);
+      paintVisual();
+      out.innerHTML = '';
+      const pv = {}; let missing = false;
+      getFields().forEach(f => {
+        const raw = String(vals[f.id] ?? '');
+        if (f.type === 'number') {
+          const s = raw.replace(/\s/g, '').replace(',', '.');
+          if (s === '') { if (f.emptyAs !== undefined) pv[f.id] = f.emptyAs; else if (f.blank) pv[f.id] = NaN; else if (f.opt) pv[f.id] = 0; else missing = true; }
+          else { const n = Number(s); if (isNaN(n)) missing = true; else pv[f.id] = n; }
+        } else {
+          if (raw === '' && !f.opt) missing = true;
+          pv[f.id] = raw;
+        }
+      });
+      if (missing) { out.append(el('p', 'hint', tr('Введите значения — результат появится здесь'))); return; }
+      let res;
+      try { res = c.compute(pv); } catch (e) { res = { error: 'Не удалось вычислить' }; }
+      if (!Array.isArray(res)) { out.append(el('p', 'err', esc(tr(res.error)))); return; }
+      res.forEach(r => {
+        if (r.steps) return;
+        const val = fmt(r.v, r.d ?? 6);
+        const long = typeof r.v === 'string' && r.v.length > 24;
+        const row = el('button', 'res' + (r.main ? ' main' : '') + (long ? ' long' : ''));
+        row.title = tr('Нажмите, чтобы скопировать');
+        row.innerHTML = `<span class="l">${esc(tr(r.l))}</span><span class="v">${esc(typeof r.v === 'string' ? tr(val) : val)}${r.u ? ' <i>' + esc(tr(r.u)) + '</i>' : ''}</span>`;
+        row.onclick = () => {
+          if (val === '') return;
+          const txt = typeof r.v === 'string' ? val : val.replace(/\s/g, '').replace(',', '.');
+          navigator.clipboard?.writeText(txt).then(() => toast(tr('Скопировано: ') + (txt.length > 40 ? txt.slice(0, 40) + '…' : txt))).catch(() => { });
+        };
+        out.append(row);
+      });
+      if (window.Estimate) window.Estimate.bar(out, c, vals);
+      if (!fromHist) recordHist(res);
+      const steps = res.find(r => r.steps);
+      if (steps && steps.steps.length) {
+        const box = el('details', 'steps'); box.open = store.get('stepsOpen') !== false;
+        box.addEventListener('toggle', () => store.set('stepsOpen', box.open));
+        box.append(el('summary', '', esc(tr('Как посчитано'))));
+        steps.steps.forEach((s, i) => {
+          const line = el('div', 'step');
+          const parts = [s.f ? `<span class="f">${esc(tr(s.f))}</span>` : '', s.n ? `<span class="n">${esc(s.n)}</span>` : ''].filter(Boolean);
+          line.innerHTML = `<div class="sl"><b>${i + 1}.</b> ${esc(tr(s.l))}</div>${parts.length ? `<div class="sf">= ${parts.join(' = ')}</div>` : ''}<div class="sv">${s.f || s.n ? '= ' : ''}<b>${esc(s.v)}</b>${s.u ? ' ' + esc(tr(s.u)) : ''}</div>`;
+          box.append(line);
+        });
+        out.append(box);
+      }
+    }
+    build(); calc();
+  }
+
+  /* ───── обычный / инженерный калькулятор ───── */
+  function basic(box) {
+    box.classList.add('calcpanel');
+    const hist = store.get('hist') || [];
+    const disp = el('input', 'disp'); disp.type = 'text'; disp.placeholder = '0'; disp.autocomplete = 'off'; disp.spellcheck = false; disp.inputMode = 'none';
+    const live = el('div', 'live');
+    const keys = [
+      ['C', 'fn'], ['(', 'fn'], [')', 'fn'], ['⌫', 'fn'], ['÷', 'op'],
+      ['sqrt(', 'fn', '√'], ['7'], ['8'], ['9'], ['×', 'op'],
+      ['^', 'fn'], ['4'], ['5'], ['6'], ['−', 'op'],
+      ['%', 'fn'], ['1'], ['2'], ['3'], ['+', 'op'],
+      ['pi', 'fn', 'π'], ['0'], [',', ''], ['ans', 'fn', 'Ans'], ['=', 'eq'],
+    ];
+    const eng = ['sin(', 'cos(', 'tan(', 'ln(', 'log(', 'abs('];
+    const pad = el('div', 'pad'), engBar = el('div', 'engbar');
+    eng.forEach(k => { const b = el('button', 'key fn', k.replace('(', '')); b.onclick = () => ins(k); engBar.append(b); });
+    let ans = '';
+    keys.forEach(([k, cl, label]) => {
+      const b = el('button', 'key ' + (cl || ''), label || k);
+      b.onclick = () => {
+        if (k === 'C') disp.value = ''; else if (k === '⌫') disp.value = disp.value.slice(0, -1);
+        else if (k === '=') equals(); else if (k === 'ans') ins(ans); else ins(k);
+        update();
+      };
+      pad.append(b);
+    });
+    const histBox = el('div', 'hist');
+    const fmtExpr = str => str.replace(/(\d[\d\s  ]*)([.,]\d*)?/g, (m, i, f) => groupNum(i.replace(SP, '')) + (f || ''));
+    function reformat() {
+      const v0 = disp.value, caret = disp.selectionStart == null ? v0.length : disp.selectionStart, atEnd = caret >= v0.length;
+      const before = v0.slice(0, caret).replace(SP, '').length, g = fmtExpr(v0);
+      if (g === v0) return;
+      disp.value = g;
+      if (!atEnd) { let n = 0, pos = 0; while (pos < g.length && n < before) { if (!SP.test(g[pos])) n++; SP.lastIndex = 0; pos++; } try { disp.setSelectionRange(pos, pos); } catch (e) { /* ignore */ } }
+    }
+    function ins(t) { disp.value += t; update(); }
+    function update() {
+      reformat();
+      try { const r = evalExpr(disp.value); live.textContent = isFinite(r) ? '= ' + fmt(r, 10) : ''; } catch { live.textContent = ''; }
+    }
+    function equals() {
+      try {
+        const r = evalExpr(disp.value);
+        if (!isFinite(r)) throw 0;
+        hist.unshift(`${disp.value} = ${fmt(r, 10)}`); hist.length = Math.min(hist.length, 15); store.set('hist', hist);
+        ans = String(+r.toPrecision(14)); disp.value = ans.replace('.', ','); reformat(); drawHist();
+      } catch { live.textContent = tr('Ошибка'); }
+    }
+    function drawHist() {
+      histBox.innerHTML = '';
+      hist.forEach(h => { const d = el('div', 'h', esc(h)); d.onclick = () => { disp.value = h.split(' = ')[1].replace(/\s/g, ''); update(); }; histBox.append(d); });
+    }
+    disp.oninput = update;
+    disp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); equals(); } };
+    // на телефоне системную клавиатуру не показываем; на ПК печатать можно
+    if (matchMedia('(hover:hover)').matches) { disp.inputMode = 'text'; disp.focus(); }
+    box.append(disp, live, engBar, pad, histBox);
+    drawHist();
+  }
+
+  function toast(t) {
+    const d = el('div', 'toast', esc(t)); document.body.append(d); setTimeout(() => d.classList.add('show'), 10);
+    setTimeout(() => { d.classList.remove('show'); setTimeout(() => d.remove(), 300); }, 1600);
+  }
+
+  /* ───── API для помощника: применить значения, предпросмотр результата, открыть калькулятор ───── */
+  const fieldsOf = (c, vals) => typeof c.fields === 'function' ? c.fields(vals) : c.fields;
+  function normalizeSelects(c, vals) {
+    fieldsOf(c, vals).forEach(f => {
+      if (f.type === 'select') {
+        const opts = typeof f.options === 'function' ? f.options(vals) : f.options;
+        if (!opts.some(o => String(o[0]) === String(vals[f.id]))) { const d = opts.find(o => String(o[0]) === String(f.def)); vals[f.id] = String((d || opts[f.idx || 0])[0]); }
+      } else if (f.type === 'date' && vals[f.id] === undefined) vals[f.id] = f.def || '';
+    });
+  }
+  const normLabel = s => String(s).toLowerCase().replace(/ё/g, 'е').replace(/[№\s]/g, '').replace(/[×х*]/g, 'x').replace(/,/g, '.');
+  function matchOption(opts, raw) {
+    const r = String(raw).trim();
+    let o = opts.find(x => String(x[0]) === r); if (o) return String(o[0]);
+    const q = normLabel(r); if (!q) return null;
+    o = opts.find(x => normLabel(x[1]) === q) || opts.find(x => normLabel(x[1]).startsWith(q)) || opts.find(x => normLabel(tr(x[1])).startsWith(q)) || opts.find(x => normLabel(x[1]).includes(q));
+    return o ? String(o[0]) : null;
+  }
+  function applyValues(c, input) {
+    const vals = {}, pend = { ...input }, applied = [];
+    for (let pass = 0; pass < 24 && Object.keys(pend).length; pass++) {
+      normalizeSelects(c, vals);
+      let progressed = false;
+      for (const f of fieldsOf(c, vals)) {
+        if (!(f.id in pend)) continue;
+        const raw = pend[f.id]; delete pend[f.id]; progressed = true;
+        if (f.type === 'select') {
+          const opts = typeof f.options === 'function' ? f.options(vals) : f.options, m = matchOption(opts, raw);
+          if (m != null) { vals[f.id] = m; applied.push({ id: f.id, label: f.label, text: opts.find(o => String(o[0]) === m)[1] }); }
+          break;
+        }
+        vals[f.id] = String(raw).replace(',', '.'); applied.push({ id: f.id, label: f.label, text: vals[f.id] });
+      }
+      if (!progressed) break;
+    }
+    normalizeSelects(c, vals);
+    return { vals, applied, ignored: Object.keys(pend) };
+  }
+  function preview(c, vals) {
+    const pv = {}, missing = [];
+    fieldsOf(c, vals).forEach(f => {
+      const raw = String(vals[f.id] ?? '');
+      if (f.type === 'number') {
+        const s = raw.replace(/\s/g, '').replace(',', '.');
+        if (s === '') { if (f.emptyAs !== undefined) pv[f.id] = f.emptyAs; else if (f.blank) pv[f.id] = NaN; else if (f.opt) pv[f.id] = 0; else missing.push(f.label); }
+        else { const n = Number(s); if (isNaN(n)) missing.push(f.label); else pv[f.id] = n; }
+      } else { if (raw === '' && !f.opt) missing.push(f.label); pv[f.id] = raw; }
+    });
+    if (missing.length) return { ok: false, missing };
+    let res; try { res = c.compute(pv); } catch (e) { return { ok: false, error: 'Не удалось вычислить' }; }
+    if (!Array.isArray(res)) return { ok: false, error: res.error };
+    return { ok: true, items: res.filter(r => !r.steps).map(r => ({ l: r.l, v: typeof r.v === 'string' ? r.v : fmt(r.v, r.d ?? 6), n: typeof r.v === 'number' ? r.v : null, u: r.u || '', main: !!r.main })) };
+  }
+  function openWith(id, vals) { store.set('v2:' + id, vals || {}); if (location.hash === '#/' + id) route(); else location.hash = '#/' + id; }
+  window.AppAPI = { groupInput, groupNum, cleanNum, evalExpr, calcs: CALCS, cats: CATS, tr, fmt, fieldsOf, normalizeSelects, matchOption, applyValues, preview, openWith, lang: () => lang };
+
+  /* введённые значения не сохраняются между заходами: при уходе со страницы калькулятора поля очищаются */
+  let leaveKey = null;
+  function route() {
+    const id = location.hash.replace(/^#\//, '');
+    const c = CALCS.find(x => x.id === id);
+    if (leaveKey && leaveKey !== 'v2:' + id) { try { localStorage.removeItem(leaveKey); } catch (e) { /* ignore */ } leaveKey = null; }
+    window.scrollTo(0, 0);
+    if (id === 'estimate' && window.Estimate) return window.Estimate.open(view);
+    if (/^account/.test(id) && window.Account) return window.Account.open(view);
+    const cm = /^c\/(.+)$/.exec(id);
+    if (cm && CATS.find(x => x.id === cm[1])) return home(cm[1]);
+    c ? openCalc(c) : home();
+  }
+  window.addEventListener('hashchange', route);
+
+  /* анонимная статистика посещений: только ключ и день, без cookie и идентификаторов (учитывает Do Not Track) */
+  let lastHit = '';
+  function track() {
+    if (navigator.doNotTrack === '1' || navigator.onLine === false) return;
+    const id = location.hash.replace(/^#\//, ''), keys = []; let k = '';
+    if (!id || /^c\//.test(id)) k = 'page:home'; else if (id === 'estimate') k = 'page:estimate'; else if (/^account/.test(id)) k = 'page:account'; else if (CALCS.some(c => c.id === id)) k = 'calc:' + id;
+    if (k && k !== lastHit) { lastHit = k; keys.push(k); }
+    try { if (!sessionStorage.getItem('hit1')) { sessionStorage.setItem('hit1', '1'); keys.push('visit', 'lang:' + lang, 'dev:' + (matchMedia('(max-width:820px)').matches ? 'mobile' : 'desktop'), 'pwa:' + (matchMedia('(display-mode:standalone)').matches ? 1 : 0)); } } catch { /* ignore */ }
+    if (!keys.length) return;
+    try { fetch('/api/hit', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json', 'x-requested-with': 'app' }, body: JSON.stringify({ k: keys.slice(0, 6) }) }).catch(() => {}); } catch { /* ignore */ }
+  }
+  window.addEventListener('hashchange', track); setTimeout(track, 1200);
+  /* данные пришли с другого устройства: обновляем настройки и экран */
+  window.addEventListener('sync:applied', e => {
+    const ks = e.detail || [];
+    if (ks.includes('theme')) applyTheme(store.get('theme'));
+    if (window.Estimate && ks.includes('estimate:v1')) window.Estimate.reload();
+    if (window.PCBuild && ks.includes('pc:v1')) window.PCBuild.reload();
+    if (ks.includes('lang')) { const l = store.get('lang'); if (l && l !== lang) { setLang(l); return; } }
+    const ae = document.activeElement;
+    if (!/^account/.test(location.hash.replace(/^#\//, '')) && !(ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))) route();
+  });
+
+  /* ───── тема ───── */
+  const applyTheme = t => { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; };
+  applyTheme(store.get('theme'));
+  $('#theme').onclick = () => {
+    const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+    const next = cur === 'dark' ? 'light' : 'dark'; store.set('theme', next); applyTheme(next);
+  };
+  $('#lang').onclick = () => setLang(lang === 'uz' ? 'ru' : 'uz');
+
+  /* ───── статус сети, курсы, установка ───── */
+  const net = $('#net');
+  /* реальная связь с интернетом: navigator.onLine верит только в наличие сети (Wi-Fi), а не в доступ к интернету */
+  let reach = true, pinging = false;
+  const isOnline = () => navigator.onLine && reach;
+  function setNet() { const on = isOnline(); net.textContent = tr(on ? 'онлайн' : 'офлайн'); net.className = 'net ' + (on ? 'on' : 'off'); }
+  async function ping() {
+    if (pinging) return; pinging = true;
+    const was = reach;
+    if (!navigator.onLine) reach = false;
+    else if (!location.protocol.startsWith('http')) reach = true;
+    else {
+      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 5000);
+      try { const r = await fetch('ping.txt?t=' + Date.now(), { cache: 'no-store', signal: ac.signal }); reach = r.ok; } catch (e) { reach = false; }
+      clearTimeout(tm);
+    }
+    pinging = false; setNet();
+    if (reach && !was) window.refreshRates();
+  }
+  window.addEventListener('online', ping); window.addEventListener('offline', () => { reach = false; setNet(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) ping(); });
+  setInterval(ping, 20000); ping();
+  let deferred;
+  const inst = $('#install');
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; inst.hidden = false; });
+  inst.onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; inst.hidden = true; };
+  window.addEventListener('appinstalled', () => { inst.hidden = true; });
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
+  inst.textContent = tr('Установить');
+  window.refreshRates();
+  setLang(lang);
+})();

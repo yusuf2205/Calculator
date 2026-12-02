@@ -1,0 +1,12 @@
+name = "calculator"
+pages_build_output_dir = "."
+compatibility_date = "2025-06-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "calculator-sync"
+database_id = "6fe288d5-f0c1-4fff-bd1c-4c0e583759a0"
+
+# Telegram ID администратора (это не секрет: войти под ним без подтверждения в боте нельзя)
+[vars]
+ADMIN_TG_IDS = "1750615601"

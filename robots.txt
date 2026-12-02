@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Sitemap: https://toppro.uz/sitemap.xml
+Disallow: /admin.html
+Disallow: /s/
