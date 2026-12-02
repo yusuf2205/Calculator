@@ -295,7 +295,8 @@
   }
 
   /* ───── сведения об устройстве ───── */
-  function gpu() { try { const g = document.createElement('canvas').getContext('webgl'); if (!g) return '—'; const x = g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); } catch { return '—'; } }
+  function gpu() { try { const g = document.createElement('canvas').getContext('webgl'); if (!g) return '—'; const x = g.getExtension('WEBGL_debug_renderer_info'); return cleanGpu(String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER))); } catch { return '—'; } }
+  const cleanGpu = s => { const m = /^ANGLE \([^,]+, (.+?)(?: \(0x[0-9A-Fa-f]+\))?(?: Direct3D.*| OpenGL.*|, .*)?\)$/.exec(s); return m ? m[1].replace(/^ANGLE Metal Renderer: /, '') : s; };
   function system(ua) {
     const os = /Android ([\d.]+)/.exec(ua) ? 'Android ' + /Android ([\d.]+)/.exec(ua)[1] : /iPhone|iPad/.test(ua) ? 'iOS / iPadOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '—';
     const m = /(Edg|OPR|YaBrowser|SamsungBrowser|Firefox|Chrome)\/(\d+)/.exec(ua) || /Version\/(\d+).*(Safari)/.exec(ua);
@@ -313,11 +314,76 @@
       ['Язык системы', navigator.language || '—'],
     ];
   }
+  /* ───── полные характеристики: браузер их не отдаёт, поэтому пользователь вставляет вывод команды ───── */
+  const WIN_CMD = String.raw`$f=Join-Path $env:TEMP 'toppro-bat.xml';powercfg /batteryreport /xml /output $f|Out-Null;$b=@();if(Test-Path $f){$b=@(([xml](Get-Content $f -Raw)).BatteryReport.Batteries.Battery|Where-Object{$_}|Select-Object DesignCapacity,FullChargeCapacity,CycleCount);Remove-Item $f};$c=Get-CimInstance Win32_ComputerSystem;$r=[ordered]@{toppro=1;sys=$c|Select-Object Manufacturer,Model,TotalPhysicalMemory;os=Get-CimInstance Win32_OperatingSystem|Select-Object Caption,BuildNumber,OSArchitecture;cpu=@(Get-CimInstance Win32_Processor|Select-Object Name,Manufacturer,NumberOfCores,NumberOfLogicalProcessors,MaxClockSpeed,L2CacheSize,L3CacheSize,SocketDesignation);ram=@(Get-CimInstance Win32_PhysicalMemory|Select-Object DeviceLocator,Manufacturer,PartNumber,Capacity,Speed,ConfiguredClockSpeed,SMBIOSMemoryType,FormFactor);slots=@(Get-CimInstance Win32_PhysicalMemoryArray|Select-Object MemoryDevices,MaxCapacityEx);board=Get-CimInstance Win32_BaseBoard|Select-Object Manufacturer,Product;bios=Get-CimInstance Win32_BIOS|Select-Object SerialNumber,SMBIOSBIOSVersion;gpu=@(Get-CimInstance Win32_VideoController|Select-Object Name,AdapterRAM,DriverVersion);disk=@(Get-PhysicalDisk|Select-Object FriendlyName,@{n='Media';e={[string]$_.MediaType}},@{n='Bus';e={[string]$_.BusType}},Size,@{n='Health';e={[string]$_.HealthStatus}});bat=$b};$r|ConvertTo-Json -Depth 4 -Compress|Set-Clipboard;Write-Host 'OK'`;
+  const MAC_CMD = 'system_profiler SPHardwareDataType SPMemoryDataType SPDisplaysDataType SPStorageDataType SPPowerDataType | pbcopy';
+  const HWKEY = 'dt:hw';
+  const DDR = { 20: 'DDR', 21: 'DDR2', 24: 'DDR3', 26: 'DDR4', 27: 'LPDDR', 28: 'LPDDR2', 29: 'LPDDR3', 30: 'LPDDR4', 34: 'DDR5', 35: 'LPDDR5' };
+  const arr = x => (Array.isArray(x) ? x : x ? [x] : []).filter(Boolean);
+  const str = x => String(x == null ? '' : x).trim().slice(0, 200);
+  const join = (...x) => x.map(str).filter(Boolean).join(' ');
+  const JEDEC = { '80CE': 'Samsung', '80AD': 'SK Hynix', '802C': 'Micron', '859B': 'Crucial', '0198': 'Kingston', '04CB': 'A-Data', '029E': 'Corsair', '04CD': 'G.Skill', '830B': 'Nanya' };
+  const maker = s => { s = str(s); return /^[0-9A-F]{4,}$/i.test(s) ? JEDEC[s.slice(0, 4).toUpperCase()] || s : s; };
+  const gib = b => Math.round(b / 1073741824 * 10) / 10 + ' ' + tr('ГБ');
+  /* текст из буфера → { groups: [[заголовок, [[название, значение]]]], model, serial } или null */
+  function parseHw(text) {
+    text = String(text || '').trim(); if (!text || text.length > 200000) return null;
+    const groups = [], add = (title, rows) => { const r = rows.filter(x => x[1] !== '' && x[1] != null); if (r.length) groups.push([title, r]); };
+    if (text[0] === '{') {
+      let d; try { d = JSON.parse(text); } catch { return null; }
+      if (!d || d.toppro !== 1) return null;
+      const s = d.sys || {}, os = d.os || {}, board = d.board || {}, bios = d.bios || {}, ram = arr(d.ram), slots = arr(d.slots)[0] || {};
+      const total = ram.reduce((a, m) => a + (+m.Capacity || 0), 0) || +s.TotalPhysicalMemory || 0;
+      add('Компьютер', [['Бренд', str(s.Manufacturer)], ['Модель', str(s.Model)], ['Серийный номер', str(bios.SerialNumber)], ['Материнская плата', join(board.Manufacturer, board.Product)], ['Версия BIOS', str(bios.SMBIOSBIOSVersion)], ['Система', join(os.Caption, os.OSArchitecture, os.BuildNumber ? '(' + os.BuildNumber + ')' : '')]]);
+      arr(d.cpu).forEach(c => add('Процессор', [['Модель', str(c.Name)], ['Производитель', str(c.Manufacturer).replace('GenuineIntel', 'Intel').replace('AuthenticAMD', 'AMD')], ['Ядер / потоков', c.NumberOfCores ? `${+c.NumberOfCores} / ${+c.NumberOfLogicalProcessors}` : ''], ['Базовая частота', c.MaxClockSpeed ? (c.MaxClockSpeed / 1000).toFixed(2) + ' ' + tr('ГГц') : ''], ['Кэш L2 / L3', c.L3CacheSize ? `${Math.round(c.L2CacheSize / 102.4) / 10} / ${Math.round(c.L3CacheSize / 102.4) / 10} ${tr('МБ')}` : ''], ['Разъём', str(c.SocketDesignation)]]));
+      add('Оперативная память', [['Всего', total ? gib(total) : ''], ['Занято слотов', slots.MemoryDevices ? `${ram.length} ${tr('из')} ${+slots.MemoryDevices}` : String(ram.length || '')], ['Максимум по данным платы', +slots.MaxCapacityEx ? gib(slots.MaxCapacityEx * 1024) : ''],
+        ...ram.map((m, i) => [tr('Планка') + ' ' + (i + 1), [gib(+m.Capacity || 0), DDR[m.SMBIOSMemoryType], (m.ConfiguredClockSpeed || m.Speed) ? (+m.ConfiguredClockSpeed || +m.Speed) + ' ' + tr('МГц') : '', ({ 8: 'DIMM', 12: 'SO-DIMM' })[m.FormFactor], join(maker(m.Manufacturer), m.PartNumber), str(m.DeviceLocator)].filter(Boolean).join(' · ')])]);
+      arr(d.gpu).forEach(g => add('Видеокарта', [['Модель', str(g.Name)], ['Видеопамять', g.AdapterRAM > 0 ? (g.AdapterRAM >= 4e9 ? '≥ 4 ' + tr('ГБ') : gib(g.AdapterRAM)) : ''], ['Версия драйвера', str(g.DriverVersion)]]));
+      add('Диски', arr(d.disk).map((x, i) => [tr('Диск') + ' ' + (i + 1), [str(x.FriendlyName), x.Size ? Math.round(x.Size / 1e9) + ' ' + tr('ГБ') : '', x.Media === 'Unspecified' ? '' : str(x.Media), str(x.Bus), x.Health ? tr(x.Health === 'Healthy' ? 'исправен' : 'требует внимания') : ''].filter(Boolean).join(' · ')]));
+      arr(d.bat).forEach(x => { const design = +x.DesignCapacity, full = +x.FullChargeCapacity, w = wear(design, full); if (w) add('Батарея', [['Проектная ёмкость', design + ' mWh'], ['Ёмкость сейчас', full + ' mWh'], ['Износ', w.wear.toFixed(1) + ' %'], ['Циклов заряда', +x.CycleCount ? String(+x.CycleCount) : '']]); });
+      return groups.length ? { groups, model: join(s.Manufacturer, s.Model), serial: str(bios.SerialNumber) } : null;
+    }
+    /* вывод system_profiler на Mac: строки «название: значение» */
+    const rows = text.split(/\r?\n/).map(l => /^\s+([^:]{2,60}): (.+)$/.exec(l)).filter(Boolean).slice(0, 120).map(m => [m[1].trim(), str(m[2])]);
+    const get = n => (rows.find(r => r[0] === n) || [])[1] || '';
+    if (!/Hardware:/.test(text) || !rows.length) return null;
+    add('Mac', rows);
+    return { groups, model: join(get('Model Name'), get('Model Identifier')), serial: get('Serial Number (system)') };
+  }
+  const hwHtml = hw => hw.groups.map(([title, rows]) => `<h3>${esc(tr(title))}</h3><table class="dttbl">${rows.map(([a, b]) => `<tr><td>${esc(tr(a))}</td><td>${esc(b)}</td></tr>`).join('')}</table>`).join('');
+  const loadHw = () => { try { return parseHw(localStorage.getItem(HWKEY)); } catch { return null; } };
+
+  const copy = async (b, text) => { try { await navigator.clipboard.writeText(text); b.textContent = '✅ ' + tr('Скопировано'); } catch { prompt('', text); } };
+  function fullInfo(box) {
+    const wrap = el('div', 'dtbody'), out = el('div', 'dtbody'), err = el('p', 'err');
+    const area = el('textarea', 'dtpaste'); area.rows = 3; area.placeholder = tr('Вставьте сюда результат команды (Ctrl+V)');
+    const show = () => { const hw = loadHw(); out.innerHTML = ''; if (!hw) return; out.innerHTML = hwHtml(hw);
+      out.append(row(btn('Копировать', b => copy(b, hw.groups.map(([t, r]) => tr(t) + '\n' + r.map(([a, v]) => '  ' + tr(a) + ': ' + v).join('\n')).join('\n'))),
+        btn('В отчёт о проверке', b => { const d = load(); if (hw.model) d.model = hw.model; if (hw.serial) d.serial = hw.serial; save(d); location.hash = '#/dt-report'; }),
+        btn('Удалить', () => { try { localStorage.removeItem(HWKEY); } catch { /* нет */ } show(); }))); };
+    area.oninput = () => { err.textContent = ''; if (!area.value.trim()) return; if (!parseHw(area.value)) { err.textContent = tr('Не похоже на результат команды. Выполните команду и вставьте ещё раз.'); return; } try { localStorage.setItem(HWKEY, area.value.trim()); } catch { /* переполнено */ } area.value = ''; show(); };
+    const how = (title, open, steps, cmd) => { const d = el('details', 'dthow'); d.open = open; d.append(el('summary', null, esc(tr(title))), ...steps.map(s => el('p', null, esc(tr(s))))); if (cmd) d.append(el('code', null, esc(cmd)), row(btn('📋 Скопировать команду', b => copy(b, cmd), 'pr'))); return d; };
+    const ua = navigator.userAgent;
+    wrap.append(el('h3', null, esc(tr('Полные характеристики: модель, бренд, память, диски'))), note('Сайту браузер их не отдаёт. Выполните команду на компьютере и вставьте результат: он разбирается здесь же и никуда не отправляется. Команда только читает сведения.'),
+      how('Компьютер или ноутбук с Windows', /Windows/.test(ua), ['1. Нажмите «Скопировать команду».', '2. Нажмите клавишу Windows, напишите powershell и нажмите Enter.', '3. Вставьте команду (правая кнопка мыши), нажмите Enter и дождитесь OK.', '4. Вернитесь сюда и нажмите Ctrl+V в поле ниже.'], WIN_CMD),
+      how('Mac', /Macintosh/.test(ua), ['Откройте «Терминал», выполните команду и вставьте результат в поле ниже.'], MAC_CMD),
+      how('Телефон', /Android|iPhone/.test(ua), ['Android: Настройки → О телефоне. iPhone: Настройки → Основные → Об этом устройстве. Запустить такую команду на телефоне нельзя.']),
+      area, err, out);
+    box.append(wrap); show();
+  }
+
   function infoTest(box) {
     box.append(note('Это то, что сообщает браузер. Он округляет объём памяти и не показывает модель процессора и дисков.'));
     const t = table(); facts().forEach(([a, b]) => t.set(a, b)); box.append(t);
+    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion', 'architecture', 'bitness']).then(h => {
+      if (h.model) t.set('Модель устройства', h.model);
+      if (navigator.userAgentData.platform === 'Windows' && h.platformVersion) t.set('Система', parseInt(h.platformVersion, 10) >= 13 ? 'Windows 11' : 'Windows 10');
+      else if (h.platformVersion && navigator.userAgentData.platform) t.set('Система', navigator.userAgentData.platform + ' ' + h.platformVersion.replace(/(\.0)+$/, ''));
+      if (h.architecture) t.set('Архитектура', h.architecture + (h.bitness ? ', ' + h.bitness + ' bit' : ''));
+    }).catch(() => {});
     if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { if (e.quota) t.set('Место, доступное сайту', (e.quota / 1073741824).toFixed(1) + ' ' + tr('ГБ')); });
-    box.append(row(btn('Копировать', async b => { const text = [...t.rows].map(r => r.cells[0].textContent + ': ' + r.cells[1].textContent).join('\n'); try { await navigator.clipboard.writeText(text); b.textContent = '✅ ' + tr('Скопировано'); } catch { prompt('', text); } })));
+    box.append(row(btn('Копировать', async b => { const text = [...t.rows].map(r => r.cells[0].textContent + ': ' + r.cells[1].textContent).join('\n'); copy(b, text); })));
+    fullInfo(box);
   }
 
   /* ───── отчёт ───── */
@@ -330,6 +396,7 @@
       <table><tr><th>${esc(tr('Проверка'))}</th><th>${esc(tr('Итог'))}</th></tr>${CHECKS.map(([id, title]) => `<tr><td>${esc(tr(title))}</td><td>${esc(d.res[id] ? mark(d.res[id]) : tr('не проверялось'))}</td></tr>`).join('')}</table>
       ${d.note ? `<p><b>${esc(tr('Замечания'))}:</b> ${esc(d.note)}</p>` : ''}
       <h3>${esc(tr('Сведения от браузера (того устройства, где открыт отчёт)'))}</h3><table>${facts().map(([a, b]) => `<tr><td>${esc(tr(a))}</td><td>${esc(b)}</td></tr>`).join('')}</table>
+      ${loadHw() ? `<h2>${esc(tr('Полные характеристики (вставлены вручную)'))}</h2>${hwHtml(loadHw())}` : ''}
       <p class="ft">toppro.uz · ${esc(tr('Отметки поставлены вручную тем, кто проверял.'))}</p>`;
     document.body.append(sh); document.body.classList.add('print-est');
     const done = () => { document.body.classList.remove('print-est'); sh.remove(); window.removeEventListener('afterprint', done); };
@@ -361,7 +428,7 @@
     if (CHECKS.some(x => x[0] === id)) box.append(verdict(id));
   }
 
-  window.DevTests = { open, wear, system, TESTS };
+  window.DevTests = { open, wear, system, parseHw, cleanGpu, WIN_CMD, TESTS };
 
   Object.assign(window.UZ || (window.UZ = {}), {
     'Проверка устройств': 'Qurilmalarni tekshirish', 'Тесты для ноутбука, компьютера и телефона': 'Noutbuk, kompyuter va telefon uchun testlar',
@@ -404,6 +471,11 @@
     'работает': 'ishlaydi', 'есть проблема': 'muammo bor', 'не проверялось': 'tekshirilmagan', 'Отчёт о проверке устройства': 'Qurilma tekshiruvi hisoboti', 'Модель': 'Model', 'Серийный номер': 'Seriya raqami', 'Проверка': 'Tekshiruv', 'Итог': 'Natija', 'Замечания': 'Izohlar', 'Дата': 'Sana',
     'Сведения от браузера (того устройства, где открыт отчёт)': 'Brauzer ma’lumotlari (hisobot ochilgan qurilma)', 'Отметки поставлены вручную тем, кто проверял.': 'Belgilar tekshirgan odam tomonidan qo‘lda qo‘yilgan.',
     'Пройдите тесты по очереди и в каждом отметьте итог. Здесь соберётся отчёт — его можно напечатать или сохранить в PDF.': 'Testlarni navbat bilan o‘ting va har birida natijani belgilang. Bu yerda hisobot yig‘iladi — chop etish yoki PDF saqlash mumkin.', '🖨 Печать / PDF': '🖨 Chop etish / PDF', 'Очистить отчёт': 'Hisobotni tozalash', 'Очистить отметки и поля отчёта?': 'Belgilar va maydonlar tozalansinmi?',
+    'Полные характеристики: модель, бренд, память, диски': 'To‘liq xususiyatlar: model, brend, xotira, disklar', 'Сайту браузер их не отдаёт. Выполните команду на компьютере и вставьте результат: он разбирается здесь же и никуда не отправляется. Команда только читает сведения.': 'Brauzer ularni saytga bermaydi. Kompyuterda buyruqni bajaring va natijani qo‘ying: u shu yerda o‘qiladi va hech qayerga yuborilmaydi. Buyruq faqat ma’lumot o‘qiydi.',
+    'Компьютер или ноутбук с Windows': 'Windows kompyuter yoki noutbuk', '1. Нажмите «Скопировать команду».': '1. «Buyruqni nusxalash» ni bosing.', '2. Нажмите клавишу Windows, напишите powershell и нажмите Enter.': '2. Windows tugmasini bosing, powershell deb yozing va Enter ni bosing.', '3. Вставьте команду (правая кнопка мыши), нажмите Enter и дождитесь OK.': '3. Buyruqni qo‘ying (sichqonchaning o‘ng tugmasi), Enter ni bosing va OK ni kuting.', '4. Вернитесь сюда и нажмите Ctrl+V в поле ниже.': '4. Shu yerga qaytib, pastdagi maydonda Ctrl+V ni bosing.',
+    'Откройте «Терминал», выполните команду и вставьте результат в поле ниже.': '«Terminal» ni oching, buyruqni bajaring va natijani pastdagi maydonga qo‘ying.', 'Телефон': 'Telefon', 'Android: Настройки → О телефоне. iPhone: Настройки → Основные → Об этом устройстве. Запустить такую команду на телефоне нельзя.': 'Android: Sozlamalar → Telefon haqida. iPhone: Sozlamalar → Asosiy → Qurilma haqida. Telefonda bunday buyruqni bajarib bo‘lmaydi.',
+    '📋 Скопировать команду': '📋 Buyruqni nusxalash', 'Вставьте сюда результат команды (Ctrl+V)': 'Buyruq natijasini shu yerga qo‘ying (Ctrl+V)', 'Не похоже на результат команды. Выполните команду и вставьте ещё раз.': 'Bu buyruq natijasiga o‘xshamaydi. Buyruqni bajarib, qayta qo‘ying.', 'В отчёт о проверке': 'Tekshiruv hisobotiga', 'Удалить': 'O‘chirish', 'Полные характеристики (вставлены вручную)': 'To‘liq xususiyatlar (qo‘lda qo‘yilgan)',
+    'Компьютер': 'Kompyuter', 'Бренд': 'Brend', 'Материнская плата': 'Ona plata', 'Версия BIOS': 'BIOS versiyasi', 'Процессор': 'Protsessor', 'Производитель': 'Ishlab chiqaruvchi', 'Ядер / потоков': 'Yadro / oqim', 'Базовая частота': 'Asosiy chastota', 'ГГц': 'GGs', 'МГц': 'MGs', 'МБ': 'MB', 'Кэш L2 / L3': 'L2 / L3 kesh', 'Разъём': 'Soket', 'Всего': 'Jami', 'Занято слотов': 'Band slotlar', 'из': '/', 'Максимум по данным платы': 'Plata bo‘yicha maksimum', 'Планка': 'Plata (RAM)', 'Видеопамять': 'Videoxotira', 'Версия драйвера': 'Drayver versiyasi', 'Диски': 'Disklar', 'Диск': 'Disk', 'исправен': 'soz', 'требует внимания': 'e’tibor talab qiladi', 'Батарея': 'Batareya', 'Проектная ёмкость': 'Loyiha sig‘imi', 'Ёмкость сейчас': 'Hozirgi sig‘im', 'Циклов заряда': 'Zaryad sikllari', 'Модель устройства': 'Qurilma modeli', 'Архитектура': 'Arxitektura',
     'Отметка': 'Belgi', 'Отчёт': 'Hisobot', '✅ Всё работает': '✅ Hammasi ishlaydi', '❌ Есть проблема': '❌ Muammo bor',
   });
 })();

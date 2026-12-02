@@ -133,3 +133,16 @@ test('проверка устройств', async () => {
   assert.equal(speed.onRequestGet({ request: new Request('http://x/api/speed?mb=1') }).status, 403);
   assert.equal(await (await speed.onRequestPost({ request: new Request('http://x/api/speed', { method: 'POST', headers: h, body: 'abc' }) })).text(), '3');
 });
+
+test('характеристики компьютера из вывода команды', () => {
+  const d = window.DevTests;
+  const hw = d.parseHw(JSON.stringify({ toppro: 1, sys: { Manufacturer: 'LENOVO', Model: 'T480' }, bios: { SerialNumber: 'X1' }, cpu: [{ Name: 'Intel Core i5-8350U', Manufacturer: 'GenuineIntel', NumberOfCores: 4, NumberOfLogicalProcessors: 8, MaxClockSpeed: 1896, L2CacheSize: 1024, L3CacheSize: 6144 }], ram: [{ Capacity: 8589934592, SMBIOSMemoryType: 26, ConfiguredClockSpeed: 2400, FormFactor: 12, Manufacturer: 'Samsung', PartNumber: 'M471 ' }], slots: [{ MemoryDevices: 2, MaxCapacityEx: 33554432 }], bat: [{ DesignCapacity: '50000', FullChargeCapacity: '40000', CycleCount: '120' }] }));
+  const text = JSON.stringify(plain(hw.groups));
+  assert.equal(hw.model, 'LENOVO T480'); assert.equal(hw.serial, 'X1');
+  assert.match(text, /8 ГБ · DDR4 · 2400 МГц · SO-DIMM · Samsung M471/); assert.match(text, /1 из 2/); assert.match(text, /32 ГБ/); assert.match(text, /4 \/ 8/); assert.match(text, /20.0 %/); assert.match(text, /"120"/);
+  assert.equal(d.parseHw('привет'), null); assert.equal(d.parseHw('{"a":1}'), null); assert.equal(d.parseHw('{oops'), null);
+  assert.equal(d.parseHw('Hardware:\n\n    Hardware Overview:\n\n      Model Name: MacBook Air\n      Chip: Apple M2\n').model, 'MacBook Air');
+  assert.equal(d.cleanGpu('ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x000046A8) Direct3D11 vs_5_0 ps_5_0, D3D11)'), 'Intel(R) Iris(R) Xe Graphics');
+  assert.equal(d.cleanGpu('Adreno (TM) 740'), 'Adreno (TM) 740');
+  assert.ok(!/[\r\n"]/.test(d.WIN_CMD));
+});
