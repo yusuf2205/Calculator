@@ -3,6 +3,8 @@
   "short_name": "Калькулятор",
   "description": "Все расчёты в одном приложении: онлайн и офлайн",
   "lang": "ru",
+  "id": "./",
+  "categories": ["utilities", "business", "finance", "productivity"],
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -13,5 +15,9 @@
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "screenshots": [
+    { "src": "icons/shot-1.png", "sizes": "540x960", "type": "image/png", "form_factor": "narrow", "label": "Все расчёты в одном приложении" },
+    { "src": "icons/shot-2.png", "sizes": "540x960", "type": "image/png", "form_factor": "narrow", "label": "Конфигуратор ПК" }
   ]
 }

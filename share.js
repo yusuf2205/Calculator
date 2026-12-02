@@ -55,6 +55,7 @@
             <a class="pcbtn" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}">✈️ Telegram</a>
             <a class="pcbtn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}">💬 WhatsApp</a>
             ${navigator.share ? `<button type="button" class="pcbtn" id="shnat">↗ ${esc(tr('Отправить…'))}</button>` : ''}</div>`;
+          if (window.Sync && window.Sync.user && window.Sync.user()) { const my = el('a', 'pcbtn', '📂 ' + esc(tr('Мои ссылки и заявки'))); my.href = '#/my'; my.onclick = close; body.querySelector('.shbtns').append(my); }
           const inp = body.querySelector('input'); inp.onfocus = () => inp.select();
           body.querySelector('#shcp').onclick = async e => { try { await navigator.clipboard.writeText(url); } catch { inp.select(); document.execCommand('copy'); } e.target.textContent = '✅ ' + tr('Скопировано'); };
           const nat = body.querySelector('#shnat'); if (nat) nat.onclick = () => navigator.share({ title: text, url }).catch(() => {});

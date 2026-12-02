@@ -1,0 +1,49 @@
+# git push в main → проверка расчётов → обновление базы и сайта toppro.uz.
+# Нужны секреты репозитория GitHub: CLOUDFLARE_API_TOKEN и CLOUDFLARE_ACCOUNT_ID (см. docs/publish.md).
+name: Проверка и публикация
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # копия репозитория в Gitea на NAS тоже видит этот файл: там ничего не запускаем
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Проверка расчётов
+        run: node --test tests/app.test.cjs
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Секреты не заданы
+        if: env.CLOUDFLARE_API_TOKEN == ''
+        run: echo "::warning::Публикация пропущена. Добавьте секреты CLOUDFLARE_API_TOKEN и CLOUDFLARE_ACCOUNT_ID."
+      - name: Таблицы базы
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npx --yes wrangler@4 d1 execute calculator-sync --remote --yes --file=schema.sql
+      - name: Сайт
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npx --yes wrangler@4 pages deploy . --project-name calculator --branch main

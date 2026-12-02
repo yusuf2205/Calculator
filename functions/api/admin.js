@@ -17,7 +17,7 @@ const clip = (s, n) => String(s == null ? '' : s).slice(0, n);
 
 async function buildBackup(env) {
   const q = async s => (await env.DB.prepare(s).all()).results || [];
-  return JSON.stringify({ app: 'calculator', version: 1, ts: Date.now(), users: await q('SELECT * FROM users'), kv: await q('SELECT * FROM kv'), shares: await q('SELECT id, doc, created FROM shares'), catalog: await q('SELECT * FROM catalog'), hits: await q('SELECT * FROM hits'), leads: await q('SELECT id, share, name, phone, msg, created, done FROM leads').catch(() => []) });
+  return JSON.stringify({ app: 'calculator', version: 1, ts: Date.now(), users: await q('SELECT * FROM users'), kv: await q('SELECT * FROM kv'), shares: await q('SELECT id, doc, created FROM shares'), catalog: await q('SELECT * FROM catalog'), hits: await q('SELECT * FROM hits'), leads: await q('SELECT id, share, name, phone, msg, created, done FROM leads').catch(() => []), views: await q('SELECT * FROM views').catch(() => []), stock: await q('SELECT * FROM stock').catch(() => []) });
 }
 async function sendBackup(env, ids, why) {
   const body = await buildBackup(env), day = new Date().toISOString().slice(0, 10);
@@ -68,7 +68,8 @@ export async function onRequestGet({ request, env, waitUntil }) {
   }
   if (a === 'shares') {
     const rows = await all(env, 'SELECT id, created, LENGTH(doc) AS size, doc FROM shares ORDER BY created DESC LIMIT 200');
-    return json({ shares: rows.map(r => { let d = {}; try { d = JSON.parse(r.doc); } catch { /* пусто */ } return { id: r.id, created: r.created, size: r.size, title: d.title || '', total: d.total || 0, cur: d.cur || '', parts: (d.items || []).filter(i => i.nm).length, lang: d.lang || '' }; }) });
+    const vm = new Map((await all(env, 'SELECT share, n FROM views').catch(() => [])).map(v => [v.share, v.n]));
+    return json({ shares: rows.map(r => { let d = {}; try { d = JSON.parse(r.doc); } catch { /* пусто */ } return { id: r.id, views: vm.get(r.id) || 0, created: r.created, size: r.size, title: d.title || '', total: d.total || 0, cur: d.cur || '', parts: (d.items || []).filter(i => i.nm).length, lang: d.lang || '' }; }) });
   }
   if (a === 'leads') {
     try { return json({ leads: await all(env, 'SELECT l.id, l.share, l.name, l.phone, l.msg, l.created, l.done, s.doc FROM leads l LEFT JOIN shares s ON s.id = l.share ORDER BY l.done, l.created DESC LIMIT 300').then(rows => rows.map(r => { let d = null; try { d = JSON.parse(r.doc); } catch { /* ссылка удалена */ } return { id: r.id, share: r.share, name: r.name, phone: r.phone, msg: r.msg, created: r.created, done: r.done, title: d ? d.title || '' : '', total: d ? d.total || 0 : 0, cur: d ? d.cur || '' : '', gone: !d }; })) }); }
@@ -93,7 +94,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
     const body = await buildBackup(env);
     return new Response(body, { headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="calculator-backup-${new Date().toISOString().slice(0, 10)}.json"`, 'cache-control': 'no-store' } });
   }
-  if (a === 'catalog') return json({ items: await all(env, 'SELECT id, price, hidden, custom, updated FROM catalog') });
+  if (a === 'catalog') return json({ items: await all(env, 'SELECT id, price, hidden, custom, updated FROM catalog'), stock: await all(env, 'SELECT id, s FROM stock').catch(() => null) });
   return json({ error: 'unknown' }, 400);
 }
 
@@ -106,6 +107,12 @@ export async function onRequestPost({ request, env }) {
     case 'user_delete': {
       if (id === String(g.user.id)) return json({ error: 'self' }, 400);
       await env.DB.batch([env.DB.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(id), env.DB.prepare('DELETE FROM kv WHERE user_id = ?1').bind(id), env.DB.prepare('DELETE FROM users WHERE id = ?1').bind(id)]);
+      return json({ ok: true });
+    }
+    case 'stock_set': {
+      const st = Number(b.s) || 0;
+      if (!/^[\w.-]{1,80}$/.test(id) || ![0, 1, 2, 3].includes(st)) return json({ error: 'bad_id' }, 400);
+      try { if (st) await env.DB.prepare('INSERT INTO stock (id, s) VALUES (?1, ?2) ON CONFLICT(id) DO UPDATE SET s = ?2').bind(id, st).run(); else await env.DB.prepare('DELETE FROM stock WHERE id = ?1').bind(id).run(); } catch { return json({ error: 'no_table' }, 503); }
       return json({ ok: true });
     }
     case 'lead_done': await env.DB.prepare('UPDATE leads SET done = ?2 WHERE id = ?1').bind(Number(b.id) || 0, b.done ? 1 : 0).run(); return json({ ok: true });

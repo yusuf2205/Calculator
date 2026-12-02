@@ -2,7 +2,7 @@
    После входа через Telegram настройки, сметы, сборки ПК, историю и порядок блоков можно синхронизировать между устройствами.
    Побеждает более новое изменение ключа. Перед заменой локальных данных сохраняется резервная копия. */
 (function () {
-  const KEEP = /^(estimate:v1|pc:v1|pc:prices|pc:saved|seller:v1|v2:[\w-]{1,60}|hist2:[\w-]{1,60}|order:[\w:-]{1,70}|estPrice:[\w-]{1,60}|lang|theme|stepsOpen|explainOpen|histOpen|hist)$/;
+  const KEEP = /^(estimate:v1|pc:v1|pc:prices|pc:costs|pc:saved|seller:v1|v2:[\w-]{1,60}|hist2:[\w-]{1,60}|order:[\w:-]{1,70}|estPrice:[\w-]{1,60}|lang|theme|stepsOpen|explainOpen|histOpen|hist)$/;
   const ls = window.localStorage;
   const rawSet = Storage.prototype.setItem, rawRem = Storage.prototype.removeItem, rawGet = Storage.prototype.getItem;
   const cfg = window.APP_CONFIG || {};
@@ -180,6 +180,7 @@
       const b3 = el('button', 'estbtn danger', esc(tr('Удалить мои данные из облака'))); b3.type = 'button';
       b3.onclick = async () => { if (!confirm(tr('Удалить данные из облака и аккаунт? На устройствах данные останутся.'))) return; try { await api('/api/sync', { method: 'DELETE' }); } catch { /* ignore */ } logoutLocal(); open(view); };
       row.append(b1, b2, b3); box.append(row);
+      { const my = el('a', 'estbtn pr', '📂 ' + esc(tr('Мои ссылки и заявки'))); my.href = '#/my'; my.style.textDecoration = 'none'; my.style.display = 'inline-block'; box.append(my); }
       if (user.admin) { const ad = el('a', 'estbtn pr', '🛠 Админ-панель'); ad.href = '/admin.html'; ad.style.textDecoration = 'none'; ad.style.display = 'inline-block'; box.append(ad); }
       box.append(el('p', 'accinfo small', esc(tr('Не синхронизируются: ключ Claude и курсы валют. Они остаются только на устройстве.'))));
       const bk = backups();

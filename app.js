@@ -134,7 +134,7 @@
   let homeState = { q: '' };
   const CAT_DESC = {
     pct: 'Процент от числа, НДС, скидка, наценка', text: 'Суммы и числа словами на трёх языках', fin: 'Кредит, вклад, зарплата, курсы валют',
-    metal: 'Вес металлопроката по ГОСТ, трубы, листы', fast: 'Болты, гайки, шайбы, заклёпки, штифты', build: 'Бетон, объём конструкций, смесь',
+    metal: 'Вес металлопроката по ГОСТ, трубы, листы', fast: 'Болты, гайки, шайбы, заклёпки, штифты', build: 'Бетон, кирпич, плитка, краска, обои, кровля',
     math: 'Дроби, уравнения, корни, системы счисления', geo: 'Площадь, объём, теорема Пифагора', unit: 'Длина, масса, температура, площадь', life: 'Даты, ИМТ и другие расчёты', it: 'Конфигуратор ПК, ИБП, сеть, диски',
   };
   function home(catId) {
@@ -235,7 +235,7 @@
         const main = res.find(r => r.main && !r.steps) || res.find(r => !r.steps); if (!main) return;
         const snap = JSON.parse(JSON.stringify(vals)), key = JSON.stringify(snap);
         if (hist.length && JSON.stringify(hist[0].v) === key) return;
-        const r = (typeof main.v === 'number' ? fmt(main.v, main.d ?? 6) : String(main.v)) + (main.u ? ' ' + main.u : '');
+        const r = (typeof main.v === 'number' ? fmt(main.v, main.d ?? 6) : String(main.v)) + (main.u ? ' ' + tr(main.u) : '');
         hist.unshift({ t: Date.now(), v: snap, i: inputsText(), r: tr(main.l) + ' = ' + r });
         hist.length = Math.min(hist.length, 20); store.set(HK, hist); drawHist();
       }, 2000);
@@ -475,6 +475,7 @@
     window.scrollTo(0, 0);
     if (id === 'estimate' && window.Estimate) return window.Estimate.open(view);
     if (/^account/.test(id) && window.Account) return window.Account.open(view);
+    if (id === 'my' && window.My) return window.My.open(view);
     const cm = /^c\/(.+)$/.exec(id);
     if (cm && CATS.find(x => x.id === cm[1])) return home(cm[1]);
     c ? openCalc(c) : home();

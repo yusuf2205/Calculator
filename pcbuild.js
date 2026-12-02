@@ -7,7 +7,7 @@
   const fmt = (x, d) => A().fmt(x, d);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-  const KEY = 'pc:v1', PKEY = 'pc:prices';
+  const KEY = 'pc:v1', PKEY = 'pc:prices', CKEY = 'pc:costs';
   const VAT = 12;
   const START = ['cpu', 'mb', 'ram', 'gpu', 'ssd', 'hdd', 'psu', 'case', 'cooler', 'monitor', 'keyboard', 'mouse'];
 
@@ -34,6 +34,8 @@
     'Подбираются только модели с известной ценой: из каталога администратора или введённые вами раньше.': 'Faqat narxi ma’lum modellar tanlanadi: administrator katalogidan yoki siz avval kiritganlaringiz.', 'Моделей с ценой': 'Narxi bor modellar', 'Введите бюджет': 'Byudjetni kiriting',
     'Не хватает цен для: ': 'Quyidagilar uchun narx yetishmaydi: ', 'Бюджета не хватает. Самая дешёвая подходящая сборка стоит': 'Byudjet yetmaydi. Eng arzon mos yig‘ma narxi', 'Из моделей с ценой нельзя собрать совместимый компьютер. Добавьте цены другим моделям.': 'Narxi bor modellardan mos kompyuter yig‘ib bo‘lmaydi. Boshqa modellarga ham narx qo‘shing.',
     'Заменить текущую сборку подобранной? Текущую можно сохранить в «Мои сборки».': 'Joriy yig‘ma tanlanganiga almashtirilsinmi? Joriysini «Mening yig‘malarim» ga saqlash mumkin.',
+    'Закупка и прибыль (видно только вам)': 'Xarid narxi va foyda (faqat sizga ko‘rinadi)', 'Закупка': 'Xarid narxi', 'Закупка всего': 'Jami xarid', 'Прибыль': 'Foyda', 'Маржа': 'Marja', 'Без закупочной цены': 'Xarid narxisiz', 'Наценка, %': 'Ustama, %', 'Цены = закупка + наценка': 'Narx = xarid + ustama', 'Сначала введите закупочные цены': 'Avval xarid narxlarini kiriting', 'Заменить цены продажи по наценке?': 'Sotuv narxlari ustama bo‘yicha almashtirilsinmi?',
+    'в наличии': 'mavjud', 'под заказ': 'buyurtma asosida', 'нет в наличии': 'mavjud emas', 'Только то, что есть в наличии': 'Faqat mavjud tovarlar',
     'Совместимость и мощность': 'Moslik va quvvat', 'Выберите процессор и плату, чтобы проверить совместимость': 'Moslikni tekshirish uchun protsessor va ona platani tanlang',
     'Потребление системы': 'Tizim iste’moli', 'Рекомендуемый блок питания': 'Tavsiya etilgan quvvat bloki', 'от': 'dan', 'Вт': 'Vt', 'ориентир': 'taxminiy',
     'Заполнено': 'To‘ldirilgan', 'Итого': 'Jami', 'Итого в сумах': 'So‘mda jami', 'Прибавить НДС 12%': 'QQS 12% qo‘shish', 'НДС': 'QQS', 'Всего': 'Jami', 'Всего с НДС': 'QQS bilan jami',
@@ -51,7 +53,7 @@
       const d = JSON.parse(localStorage.getItem(KEY));
       if (d && Array.isArray(d.items)) {
         const s = Object.assign(blank(), d);
-        s.items = s.items.map(it => { const known = C().types.some(t => t.id === it.type); return { id: it.id || uid(), type: known ? it.type : labelToType(it.type), model: it.model || '', name: it.name || '', qty: it.qty || '', price: it.price || '', ...(known ? {} : { custom: it.type }) }; });
+        s.items = s.items.map(it => { const known = C().types.some(t => t.id === it.type); return { id: it.id || uid(), type: known ? it.type : labelToType(it.type), model: it.model || '', name: it.name || '', qty: it.qty || '', price: it.price || '', cost: it.cost || '', ...(known ? {} : { custom: it.type }) }; });
         return s;
       }
     } catch { /* пусто */ }
@@ -61,9 +63,11 @@
 
   /* правки каталога от админа (справочные цены в $, скрытые и добавленные модели): грузятся с сервера, кэшируются на устройстве */
   const RKEY = 'pc:cat';
-  let REF = {}, HIDDEN = new Set();
-  function applyRemote(list) {
-    REF = {}; HIDDEN = new Set();
+  let REF = {}, HIDDEN = new Set(), STOCK = {};
+  const STOCKN = { 1: 'в наличии', 2: 'под заказ', 3: 'нет в наличии' };
+  function applyRemote(data) {
+    const list = Array.isArray(data) ? data : data && data.items;
+    REF = {}; HIDDEN = new Set(); STOCK = (data && data.stock) || {};
     (list || []).forEach(r => {
       if (r.hidden) HIDDEN.add(r.id);
       if (r.price != null) REF[r.id] = r.price;
@@ -73,12 +77,21 @@
   try { applyRemote(JSON.parse(localStorage.getItem(RKEY))); } catch { /* нет кэша */ }
   function refreshRemote() {
     if (navigator.onLine === false) return;
-    fetch('/api/catalog').then(r => r.ok ? r.json() : null).then(j => { if (!j || !Array.isArray(j.items)) return; try { localStorage.setItem(RKEY, JSON.stringify(j.items)); } catch { /* ignore */ } applyRemote(j.items); }).catch(() => {});
+    fetch('/api/catalog').then(r => r.ok ? r.json() : null).then(j => { if (!j || !Array.isArray(j.items)) return; try { localStorage.setItem(RKEY, JSON.stringify(j)); } catch { /* ignore */ } applyRemote(j); }).catch(() => {});
   }
   const refPrice = id => { const p = REF[id]; if (!p) return ''; return S.cur === 'usd' ? String(p) : String(Math.round(p * rate() / 1000) * 1000); };
   const prices = () => { try { return JSON.parse(localStorage.getItem(PKEY)) || {}; } catch { return {}; } };
   const savePrice = (model, v) => { if (!model) return; const p = prices(); p[S.cur] = p[S.cur] || {}; if (v === '' || v == null) delete p[S.cur][model]; else p[S.cur][model] = v; try { localStorage.setItem(PKEY, JSON.stringify(p)); } catch { /* ignore */ } };
   const savedPrice = model => (prices()[S.cur] || {})[model] || '';
+  const costs = () => { try { return JSON.parse(localStorage.getItem(CKEY)) || {}; } catch { return {}; } };
+  const saveCost = (model, v) => { if (!model) return; const p = costs(); p[S.cur] = p[S.cur] || {}; if (v === '' || v == null) delete p[S.cur][model]; else p[S.cur][model] = v; try { localStorage.setItem(CKEY, JSON.stringify(p)); } catch { /* ignore */ } };
+  const savedCost = model => (costs()[S.cur] || {})[model] || '';
+  /* прибыль считается только по строкам, где известны и цена продажи, и закупка; без НДС */
+  function profit() {
+    let buy = 0, sell = 0, no = 0;
+    S.items.forEach(it => { const q = qtyOf(it); if (!(rowSum(it) > 0)) return; if (num(it.cost) > 0) { buy += q * num(it.cost); sell += rowSum(it); } else no++; });
+    return { buy, sell, gain: sell - buy, margin: sell ? (sell - buy) / sell * 100 : 0, no };
+  }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* ignore */ } };
   const num = s => { const n = Number(String(s == null ? '' : s).replace(/[\s  ]/g, '').replace(',', '.')); return isFinite(n) ? n : 0; };
   const qtyOf = it => (it.qty === '' ? (it.price !== '' ? 1 : 0) : num(it.qty));
@@ -154,7 +167,7 @@
       if (!shown.length) list.append(el('p', 'empty', esc(tr('Ничего не найдено'))));
       shown.slice(0, 250).forEach(i => {
         const sp = savedPrice(i.id) || refPrice(i.id);
-        const b = el('button', 'pcopt' + (it.model === i.id ? ' on' : ''), `<span><b>${esc(i.n)}</b><small>${esc(i.sp)}</small></span>${sp ? `<em>${esc(fmt(num(sp), dec()))} ${esc(cs())}</em>` : ''}`); b.type = 'button';
+        const b = el('button', 'pcopt' + (it.model === i.id ? ' on' : ''), `<span><b>${esc(i.n)}</b><small>${esc(i.sp)}</small>${STOCKN[STOCK[i.id]] ? `<small class="stk s${Number(STOCK[i.id])}">● ${esc(tr(STOCKN[STOCK[i.id]]))}</small>` : ''}</span>${sp ? `<em>${esc(fmt(num(sp), dec()))} ${esc(cs())}</em>` : ''}`); b.type = 'button';
         b.onclick = () => { close(); onPick(i); }; list.append(b);
       });
     }
@@ -191,7 +204,7 @@
   window.PC_TEMPLATES = TEMPLATES;
   function applyTemplate(t) {
     const rows = [];
-    t.ids.forEach(id => { const c = C().byId[id]; if (!c) return; rows.push({ id: uid(), type: c.t, model: id, name: c.n, qty: '1', price: savedPrice(id) || refPrice(id) || '' }); });
+    t.ids.forEach(id => { const c = C().byId[id]; if (!c) return; rows.push({ id: uid(), type: c.t, model: id, name: c.n, qty: '1', price: savedPrice(id) || refPrice(id) || '', cost: savedCost(id) }); });
     const out = []; START.forEach(tp => { const r = rows.filter(x => x.type === tp); if (r.length) out.push(...r); else out.push({ id: uid(), type: tp, model: '', name: '', qty: '', price: '' }); });
     rows.filter(r => !START.includes(r.type)).forEach(r => out.push(r));
     S.items = out; if (!S.title) S.title = tr(t.name); save(); reopen();
@@ -218,6 +231,7 @@
     m.body.innerHTML = `<label class="field shf"><span>${esc(tr('Ваш бюджет'))}, ${esc(cs())}</span><input type="text" inputmode="decimal" id="bgs"></label>
       <label class="field shf"><span>${esc(tr('Для чего компьютер'))}</span><select id="bgp">${BUDGET.map(([v, n]) => `<option value="${v}">${esc(tr(n))}</option>`).join('')}</select></label>
       <label class="bgchk"><input type="checkbox" id="bge"> <span>${esc(tr('Добавить монитор, клавиатуру и мышь'))}</span></label>
+      <label class="bgchk"${Object.values(STOCK).includes(1) ? '' : ' hidden'}><input type="checkbox" id="bgk"> <span>${esc(tr('Только то, что есть в наличии'))}</span></label>
       <button type="button" class="pcbtn pr shgo" id="bgo">✨ ${esc(tr('Подобрать'))}</button><div id="bgm"></div>
       <p class="shnote">${esc(tr('Подбираются только модели с известной ценой: из каталога администратора или введённые вами раньше.'))} ${esc(tr('Моделей с ценой'))}: ${priced}.</p>`;
     const q = s => m.body.querySelector(s); let budget = '';
@@ -226,7 +240,8 @@
     q('#bgo').onclick = () => {
       if (!(num(budget) > 0)) { say(tr('Введите бюджет')); return; }
       const vatK = S.vat ? 1 + VAT / 100 : 1;
-      const r = window.PCAuto.build({ items: C().items, price, budget: num(budget) / vatK, purpose: q('#bgp').value, extras: q('#bge').checked, formRank: C().formRank });
+      const only = q('#bgk').checked, avail = id => (only ? STOCK[id] === 1 : STOCK[id] !== 3);
+      const r = window.PCAuto.build({ items: C().items, price: id => (avail(id) ? price(id) : 0), budget: num(budget) / vatK, purpose: q('#bgp').value, extras: q('#bge').checked, formRank: C().formRank });
       if (!r.ok) { say(r.missing ? tr('Не хватает цен для: ') + r.missing.map(t => tr(typeOf(t).name)).join(', ') : r.min ? `${tr('Бюджета не хватает. Самая дешёвая подходящая сборка стоит')} ${fmt(r.min * vatK, dec())} ${cs()}` : tr('Из моделей с ценой нельзя собрать совместимый компьютер. Добавьте цены другим моделям.')); return; }
       if (S.items.some(it => it.name || num(it.price)) && !confirm(tr('Заменить текущую сборку подобранной? Текущую можно сохранить в «Мои сборки».'))) return;
       m.close(); applyTemplate({ ids: r.ids, name: 'Сборка под бюджет' });
@@ -303,6 +318,7 @@
       if (S.cur === 'usd' && t.total > 0) sideBox.append(line('Итого в сумах', `≈ ${esc(fmt(Math.round(t.uzs), 0))} ${esc(tr('сум'))}`));
       if (!t.filled) sideBox.append(el('div', 'tw', esc(tr('Сборка пуста — введите цены'))));
       paintInst();
+      paintProfit();
       const cbox = el('div', 'pccompat'); cbox.append(el('h3', '', esc(tr('Совместимость и мощность'))));
       if (!a.has) cbox.append(el('p', 'hint', esc(tr('Выберите процессор и плату, чтобы проверить совместимость'))));
       if (a.power) cbox.append(el('div', 'pcpow', `<span>${esc(tr('Потребление системы'))}: <b>≈ ${a.power} ${esc(tr('Вт'))}</b> <small>(${esc(tr('ориентир'))})</small></span><span>${esc(tr('Рекомендуемый блок питания'))}: <b>${esc(tr('от'))} ${a.rec} ${esc(tr('Вт'))}</b></span>`));
@@ -320,6 +336,20 @@
       const show = () => { const r = window.PCOffer.installment(S.inst, totals().total, dec()); res.innerHTML = r ? `<div class="tl grand"><span>${esc(tr('Платёж в месяц'))}</span><b>${esc(fmt(r.monthly, dec()))} ${esc(cs())}</b></div><div class="tl"><span>${esc(tr('Первый взнос'))}</span><b>${esc(fmt(r.down, dec()))} ${esc(cs())}</b></div><div class="tl"><span>${esc(tr('Всего в рассрочку'))} (${r.months} ${esc(tr('мес.'))})</span><b>${esc(fmt(r.total, dec()))} ${esc(cs())}</b></div>` : ''; };
       [['down', 'Первый взнос, %'], ['months', 'Срок, месяцев'], ['mark', 'Наценка за весь срок, %']].forEach(([k, n]) => { const c = el('label', 'pccell'); const i = el('input'); i.type = 'text'; i.inputMode = 'decimal'; i.value = S.inst[k] || ''; i.placeholder = '0'; i.onfocus = () => i.select(); i.oninput = () => { S.inst[k] = i.value; save(); show(); }; c.append(el('small', '', esc(tr(n))), i); grid.append(c); });
       show();
+    }
+
+    function paintProfit() {
+      const wrapP = el('div', 'pcinst'); sideBox.append(wrapP);
+      const l = el('label', 'tl chk'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!S.showCost; l.append(cb, el('span', '', '🔒 ' + esc(tr('Закупка и прибыль (видно только вам)')))); wrapP.append(l);
+      cb.onchange = () => { S.showCost = cb.checked; save(); drawRows(); paintSide(); };
+      if (!cb.checked) return;
+      const p = profit(), line = (n, v, cls) => wrapP.append(el('div', 'tl ' + (cls || ''), `<span>${esc(tr(n))}</span><b>${v}</b>`));
+      line('Закупка всего', `${esc(fmt(p.buy, dec()))} ${esc(cs())}`); line('Прибыль', `${esc(fmt(p.gain, dec()))} ${esc(cs())}`, 'grand' + (p.gain < 0 ? ' neg' : '')); line('Маржа', `${esc(fmt(p.margin, 1))} %`);
+      if (p.no) line('Без закупочной цены', `${p.no} ${esc(tr('поз.'))}`);
+      const bar = el('div', 'pcmark'); const i = el('input'); i.type = 'text'; i.inputMode = 'decimal'; i.value = S.markup || ''; i.placeholder = tr('Наценка, %'); i.oninput = () => { S.markup = i.value; save(); };
+      const b = el('button', 'pcbtn', esc(tr('Цены = закупка + наценка'))); b.type = 'button';
+      b.onclick = () => { const have = S.items.filter(it => num(it.cost) > 0); if (!have.length) { alert(tr('Сначала введите закупочные цены')); return; } if (have.some(it => num(it.price) > 0) && !confirm(tr('Заменить цены продажи по наценке?'))) return; const k = dec() ? 100 : 1; have.forEach(it => { it.price = String(Math.round(num(it.cost) * (1 + num(S.markup) / 100) * k) / k); if (it.qty === '') it.qty = '1'; savePrice(it.model, it.price); }); save(); drawRows(); paintSide(); };
+      bar.append(i, b); wrapP.append(bar);
     }
 
     function rowFor(it) {
@@ -340,10 +370,12 @@
       nm.oninput = () => { it.name = nm.value; if (it.model && (!c || nm.value !== c.n)) { /* название изменено вручную — привязка к каталогу остаётся для проверки совместимости */ } save(); };
       pick.onclick = () => openPicker(it, choice => {
         if (!choice) { it.model = ''; save(); drawRows(); const ins = document.querySelectorAll('.pcname'); const idx = S.items.indexOf(it); if (ins[idx]) ins[idx].focus(); return; }
-        it.model = choice.id; it.name = choice.n; if (it.qty === '') it.qty = '1'; const sp = savedPrice(choice.id) || refPrice(choice.id); if (sp) it.price = sp; save(); drawRows(); paintSide();
+        it.model = choice.id; it.name = choice.n; if (it.qty === '') it.qty = '1'; const sp = savedPrice(choice.id) || refPrice(choice.id); if (sp) it.price = sp; it.cost = savedCost(choice.id); save(); drawRows(); paintSide();
       });
       del.onclick = () => { S.items.splice(S.items.indexOf(it), 1); save(); drawRows(); paintSide(); };
-      paint(); row.append(head, nm, spec, g); return row;
+      paint(); row.append(head, nm, spec, g);
+      if (S.showCost) { const c0 = el('input'); c0.type = 'text'; c0.inputMode = 'decimal'; c0.value = it.cost || ''; c0.placeholder = '0'; c0.onfocus = () => c0.select(); A().groupInput(c0, v => { it.cost = v; saveCost(it.model, v); save(); paintSide(); }); const cw = el('label', 'pccost'); cw.append(el('small', '', '🔒 ' + esc(tr('Закупка')) + ', ' + esc(cs())), c0); row.append(cw); }
+      return row;
     }
     function section(host, group, title) {
       host.innerHTML = ''; host.append(el('h2', 'cat plain', esc(tr(title))));
@@ -360,7 +392,9 @@
     const bp = el('button', 'estbtn', '🖨 ' + esc(tr('PDF / Печать'))); bp.type = 'button'; bp.onclick = () => printSheet();
     const bk = el('button', 'estbtn', '📄 ' + esc(tr('Коммерческое предложение'))); bk.type = 'button';
     bk.onclick = () => { if (!usable().length) { alert(tr('Сборка пуста — введите цены')); return; } window.PCOffer.open(S.kp, k => { S.kp = k; save(); }, offerData); };
-    acts.append(bx, bp, bk);
+    const bd = el('button', 'estbtn', '🧾 ' + esc(tr('Счёт, накладная, гарантия'))); bd.type = 'button';
+    bd.onclick = () => { if (!usable().length) { alert(tr('Сборка пуста — введите цены')); return; } window.PCDocs.open(S.docs, f => { S.docs = f; save(); }, offerData()); };
+    acts.append(bx, bp, bk, bd);
     { const bs = el('button', 'estbtn', '↗ ' + esc(tr('Поделиться'))); bs.type = 'button'; bs.onclick = () => shareLink(); acts.append(bs); }
     const bc = el('button', 'estbtn danger', esc(tr('Очистить сборку'))); bc.type = 'button';
     bc.onclick = () => { if (!confirm(tr('Очистить сборку?'))) return; const keep = { cur: S.cur, rate: S.rate }; S = Object.assign(blank(), keep); save(); view.innerHTML = ''; window.dispatchEvent(new HashChangeEvent('hashchange')); };
@@ -378,7 +412,7 @@
   function offerData() {
     const t = totals();
     return {
-      title: S.title, items: usable().map(it => ({ lb: label(it), nm: it.name, sp: specOf(it), q: qtyOf(it), p: num(it.price), sum: rowSum(it) })),
+      title: S.title, cur: S.cur, rate: rate(), items: usable().map(it => ({ id: it.id, lb: label(it), nm: it.name, sp: specOf(it), q: qtyOf(it), p: num(it.price), sum: rowSum(it) })),
       money: v => `${fmt(v, dec())} ${cs()}`, sub: t.sub, vat: S.vat, vatSum: t.vat, total: t.total, uzs: S.cur === 'usd' && t.total > 0 ? `${fmt(Math.round(t.uzs), 0)} ${tr('сум')} (${fmt(rate(), 0)})` : '', inst: instNow(),
     };
   }

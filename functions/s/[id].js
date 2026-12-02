@@ -1,3 +1,5 @@
+import { countView } from '../_lib/views.js';
+
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (x, d) => { const v = Number(x) || 0; const p = v.toFixed(d).split('.'); return p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (p[1] && Number(p[1]) ? ',' + p[1] : ''); };
 
@@ -101,7 +103,7 @@ b.disabled=true;say(${js(L.sending)},'');fetch('/api/lead',{method:'POST',header
 document.getElementById('cp').onclick=function(){var b=this,u=location.href,t=b.textContent;function ok(){b.textContent='✅ '+${JSON.stringify(L.copied).replace(/</g, '\\u003c')};setTimeout(function(){b.textContent=t},1800)}if(navigator.clipboard)navigator.clipboard.writeText(u).then(ok,function(){});else{var i=document.createElement('input');i.value=u;document.body.append(i);i.select();document.execCommand('copy');i.remove();ok()}}})()</script></body></html>`;
 }
 
-export async function onRequestGet({ params, request, env }) {
+export async function onRequestGet({ params, request, env, waitUntil }) {
   const id = String(params.id || '');
   const h = { 'content-type': 'text/html; charset=utf-8' };
   const nf = msg => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>404</title><p style="font:16px system-ui;padding:40px">${msg}</p>`, { status: 404, headers: h });
@@ -109,5 +111,6 @@ export async function onRequestGet({ params, request, env }) {
   const row = await env.DB.prepare('SELECT doc FROM shares WHERE id = ?1').bind(id).first();
   if (!row) return nf('Ссылка не найдена / Havola topilmadi');
   let doc; try { doc = JSON.parse(row.doc); } catch { return new Response('error', { status: 500 }); }
-  return new Response(page(doc, id, new URL(request.url).origin), { headers: { ...h, 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'" } });
+  const seen = countView(env, request, id, doc); if (waitUntil) waitUntil(seen);
+  return new Response(page(doc, id, new URL(request.url).origin), { headers: { ...h, 'cache-control': 'private, no-cache', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'" } });
 }

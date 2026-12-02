@@ -1,5 +1,6 @@
 // Webhook бота: /start <токен> → вопрос «это вы?» → кнопка подтверждения → вход подтверждён
 import { tgApi, safeEqual, tgNotify } from '../../_lib/util.js';
+import { answer, fetchRates, HELP } from '../../_lib/botcalc.js';
 
 const TOKEN_RE = /^[0-9a-f]{32}$/;
 const esc = s => String(s || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -13,6 +14,26 @@ async function upsertUser(env, from) {
   return id;
 }
 
+/* обычное сообщение боту: расчёт, справка или обращение в поддержку */
+async function chat(env, msg) {
+  const text = msg.text.trim().slice(0, 900), say = t => tgApi(env, 'sendMessage', { chat_id: msg.chat.id, text: t, disable_web_page_preview: true });
+  const sup = /^\/support(?:@\w+)?(?:\s+([\s\S]+))?$/.exec(text);
+  if (sup) {
+    if (!sup[1]) return say('Напишите сообщение после команды, например: /support прошу удалить мою ссылку');
+    const key = 'sup:' + msg.from.id, now = Date.now();
+    const last = await env.DB.prepare('SELECT v FROM meta WHERE k = ?1').bind(key).first().catch(() => null);
+    if (last && now - Number(last.v) < 60000) return say('Сообщение уже отправлено. Следующее можно через минуту.');
+    await env.DB.prepare('INSERT INTO meta (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET v = ?2').bind(key, String(now)).run().catch(() => {});
+    const f = msg.from;
+    await tgNotify(env, `🆘 Обращение: ${[f.first_name, f.last_name].filter(Boolean).join(' ') || '—'}${f.username ? ' @' + f.username : ''} (ID ${f.id})\n\n${sup[1]}`);
+    return say('Спасибо, сообщение передано администратору.');
+  }
+  if (/^\/(help|calc)(@\w+)?$/.test(text)) return say(HELP);
+  const q = text.replace(/^\/calc(@\w+)?\s+/, '');
+  const rates = /usd|\$|долл|eur|€|евро|rub|₽|руб|курс|kurs|сум|so'm|som|uzs/i.test(q) ? await fetchRates() : null;
+  return say(answer(q, rates) || 'Не понял запрос.\n\n' + HELP);
+}
+
 export async function onRequestPost({ request, env }) {
   if (!env.WEBHOOK_SECRET || !safeEqual(request.headers.get('x-telegram-bot-api-secret-token') || '', env.WEBHOOK_SECRET)) return new Response('forbidden', { status: 403 });
   let up; try { up = await request.json(); } catch { return ok(); }
@@ -20,10 +41,10 @@ export async function onRequestPost({ request, env }) {
   const msg = up.message;
   if (msg && msg.text && msg.from && msg.chat && msg.chat.type === 'private') {
     const m = /^\/start(?:@\w+)?(?:\s+(\S+))?$/.exec(msg.text.trim());
-    if (!m) return ok();
+    if (!m) { await chat(env, msg); return ok(); }
     const token = m[1];
     if (!token || !TOKEN_RE.test(token)) {
-      await tgApi(env, 'sendMessage', { chat_id: msg.chat.id, text: 'Это бот входа в приложение «Калькулятор». Откройте toppro.uz и нажмите «Войти через Telegram».' });
+      await tgApi(env, 'sendMessage', { chat_id: msg.chat.id, text: 'Это бот приложения «Калькулятор». Для входа откройте toppro.uz и нажмите «Войти через Telegram».\n\n' + HELP });
       return ok();
     }
     const row = await env.DB.prepare('SELECT status, created, device, country FROM logins WHERE token = ?1').bind(token).first();
