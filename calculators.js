@@ -8,17 +8,17 @@
   const today = () => new Date().toISOString().slice(0, 10);
 
   const CATS = [
-    { id: 'pct', name: 'Проценты', icon: '％', color: '#f59e0b' },
-    { id: 'text', name: 'Числа прописью', icon: 'Аа', color: '#ec4899' },
-    { id: 'fin', name: 'Финансы', icon: "so'm", color: '#10b981' },
-    { id: 'metal', name: 'Металлы', icon: '⚙', color: '#64748b' },
+    { id: 'pct', name: 'Проценты', icon: '%', color: '#f59e0b' },
+    { id: 'text', name: 'Числа прописью', icon: '🔤', color: '#ec4899' },
+    { id: 'fin', name: 'Финансы', icon: '💰', color: '#10b981' },
+    { id: 'metal', name: 'Металлы', icon: '⚙️', color: '#64748b' },
     { id: 'fast', name: 'Метизы', icon: '🔩', color: '#ef4444' },
-    { id: 'build', name: 'Строительство', icon: '🏗', color: '#f97316' },
+    { id: 'build', name: 'Строительство', icon: '🧱', color: '#f97316' },
     { id: 'it', name: 'Компьютеры', icon: '💻', color: '#06b6d4' },
-    { id: 'math', name: 'Математика', icon: '∑', color: '#6366f1' },
-    { id: 'geo', name: 'Геометрия', icon: '△', color: '#14b8a6' },
-    { id: 'unit', name: 'Единицы', icon: '⇄', color: '#0ea5e9' },
-    { id: 'life', name: 'Прочее', icon: '★', color: '#8b5cf6' },
+    { id: 'math', name: 'Математика', icon: '🧮', color: '#6366f1' },
+    { id: 'geo', name: 'Геометрия', icon: '📐', color: '#14b8a6' },
+    { id: 'unit', name: 'Единицы', icon: '🔁', color: '#0ea5e9' },
+    { id: 'life', name: 'Прочее', icon: '⭐', color: '#8b5cf6' },
   ];
 
   const C = [];

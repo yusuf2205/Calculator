@@ -1,0 +1,25 @@
+/* Значки на плитках калькуляторов: эмодзи или короткий знак. Новый калькулятор без значка получит значок своей категории. */
+window.CALC_ICONS = {
+  // проценты
+  'percent-of': '%', 'what-percent': '❓', 'find-whole': '🎯', 'increase': '📈', 'decrease': '📉', 'change': '🔄', 'diff-percent': '⚖️',
+  'vat': '🧾', 'discount': '🏷️', 'markup': '💹', 'compound': '🪙',
+  // числа прописью
+  'num2words': '✍️',
+  // финансы
+  'loan': '🏦', 'deposit': '🐷', 'salary': '💼', 'currency': '💱',
+  // металлы
+  'metal-weight': '🏗️', 'sheet-hot': '🔥', 'sheet-cold': '❄️', 'budget-mass': '💰', 'density': '🧪', 'by-volume': '🛢️',
+  'length-by-mass': '📏', 'busbar': '⚡', 'flange-gost': '⭕', 'aluminum-gost': 'Al', 'stainless-gost': '✨',
+  // метизы
+  'bolt': '🔩', 'nut': '⬢', 'washer': '◎', 'screw-pcs': '🔢', 'torque': '🔧', 'thread': '🌀', 'fastener-gost': '📘', 'pin-taper': '📍',
+  // строительство
+  'concrete': '🏗️', 'brick': '🧱', 'tile': '🔲', 'paint': '🎨', 'wallpaper': '🖼️', 'laminate': '🪵', 'roof': '🏠', 'drywall': '📐',
+  // компьютеры
+  'pc-build': '🖥️', 'pc-power-cost': '💡', 'ups-time': '🔋', 'download-time': '⬇️', 'cctv-storage': '📹', 'raid': '💾', 'monitor-ppi': '📺',
+  'lan-cable': '🔌', 'ip-subnet': '🌐',
+  // математика и геометрия
+  'calc': '🧮', 'quadratic': 'x²', 'power-root': '√', 'proportion': '∶', 'gcd-lcm': '➗', 'factor': '🧩', 'average': '📊', 'base': '01',
+  'area': '🔷', 'volume': '🧊', 'pythagoras': '📐',
+  // разное
+  'converter': '🔁', 'bmi': '🏃', 'dates': '📅',
+};

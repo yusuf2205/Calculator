@@ -256,7 +256,7 @@
     const calc = A.calcs.find(x => x.id === c.id); if (!calc) return null;
     const ap = A.applyValues(calc, vals), pv = A.preview(calc, ap.vals), cat = A.cats.find(x => x.id === calc.cat);
     const card = el('div', 'ag-card'); card.style.setProperty('--c', cat.color);
-    card.innerHTML = `<div class="ag-ch"><span class="ico" style="--c:${cat.color}">${cat.icon}</span><div><b>${esc(tr(calc.title))}</b><small>${meta.badge ? '<em>' + esc(meta.badge) + '</em> ' : ''}${esc(meta.reason || '')}</small></div></div>`;
+    card.innerHTML = `<div class="ag-ch"><span class="ico" style="--c:${cat.color}">${(window.CALC_ICONS || {})[calc.id] || cat.icon}</span><div><b>${esc(tr(calc.title))}</b><small>${meta.badge ? '<em>' + esc(meta.badge) + '</em> ' : ''}${esc(meta.reason || '')}</small></div></div>`;
     if (meta.line) card.append(el('div', 'ag-line', '«' + esc(meta.line.slice(0, 120)) + '»'));
     if (ap.applied.length) card.append(el('div', 'ag-chips', ap.applied.slice(0, 8).map(a => `<span>${esc(tr(a.label).replace(/,.*$/, '').slice(0, 26))}: <b>${esc(tr(a.text).split(' — ')[0].slice(0, 30))}</b></span>`).join('')));
     if (pv.ok) {
@@ -277,7 +277,7 @@
   function exprCard(text) {
     const t = text.trim().replace(/,/g, '.');
     if (!/^[\d\s+\-*/().^%×÷−]+$/.test(t) || !/[+\-*/^×÷−]/.test(t)) return null;
-    try { const r = A.evalExpr(t); if (!isFinite(r)) return null; const card = el('div', 'ag-card'); card.innerHTML = `<div class="ag-ch"><span class="ico" style="--c:#6366f1">∑</span><div><b>${esc(tr('Калькулятор'))}</b><small>${esc(t)}</small></div></div><div class="ag-res"><div class="main"><span>${esc(tr('Результат'))}</span><b>${esc(A.fmt(r, 10))}</b></div></div>`; return card; } catch { return null; }
+    try { const r = A.evalExpr(t); if (!isFinite(r)) return null; const card = el('div', 'ag-card'); card.innerHTML = `<div class="ag-ch"><span class="ico" style="--c:#6366f1">🧮</span><div><b>${esc(tr('Калькулятор'))}</b><small>${esc(t)}</small></div></div><div class="ag-res"><div class="main"><span>${esc(tr('Результат'))}</span><b>${esc(A.fmt(r, 10))}</b></div></div>`; return card; } catch { return null; }
   }
   function totalsRow(cards) {
     const tot = cards.reduce((a, c) => { const t = c._totals || { kg: 0, sum: 0 }; return { kg: a.kg + t.kg, sum: a.sum + t.sum }; }, { kg: 0, sum: 0 });

@@ -43,7 +43,7 @@
     if (!d.leads.length) box.append(el('p', 'hint', esc(tr('Заявок пока нет'))));
     d.leads.forEach(l => {
       const phone = String(l.phone), href = /^@\w{4,}$/.test(phone) ? 'https://t.me/' + phone.slice(1) : 'tel:' + phone.replace(/[^\d+]/g, '');
-      const c = el('div', 'panel mycard' + (l.done ? ' done' : ''), `<div><b>${esc(l.name)}</b> ${l.done ? '' : `<span class="tag-ok">${esc(tr('новая'))}</span>`}<br><a href="${esc(href)}" target="_blank" rel="noopener">${esc(phone)}</a>${l.msg ? `<p>${esc(l.msg)}</p>` : ''}<small>${esc(dt(l.created))} · <a href="/s/${esc(l.share)}" target="_blank" rel="noopener">${esc(l.title || '/s/' + l.share)}</a></small></div>`);
+      const c = el('div', 'panel mycard' + (l.done ? ' done' : ''), `<span class="ico" style="--c:#10b981" aria-hidden="true">🛒</span><div><b>${esc(l.name)}</b> ${l.done ? '' : `<span class="tag-ok">${esc(tr('новая'))}</span>`}<br><a href="${esc(href)}" target="_blank" rel="noopener">${esc(phone)}</a>${l.msg ? `<p>${esc(l.msg)}</p>` : ''}<small>${esc(dt(l.created))} · <a href="/s/${esc(l.share)}" target="_blank" rel="noopener">${esc(l.title || '/s/' + l.share)}</a></small></div>`);
       const row = el('div', 'myrow'); row.append(btn(tr(l.done ? 'Вернуть' : 'Обработана'), l.done ? '' : 'pr', () => act({ a: 'lead_done', id: l.id, done: !l.done })), btn(tr('Удалить'), '', () => act({ a: 'lead_delete', id: l.id }, 'Удалить заявку?'))); c.append(row); box.append(c);
     });
 
@@ -51,7 +51,7 @@
     if (!d.shares.length) box.append(el('p', 'hint', esc(tr('Ссылок пока нет. Они появятся после «Поделиться» в конфигураторе или смете, пока вы вошли в аккаунт.'))));
     d.shares.forEach(s => {
       const url = location.origin + '/s/' + s.id;
-      const c = el('div', 'panel mycard', `<div><b><a href="/s/${esc(s.id)}" target="_blank" rel="noopener">${esc(s.title || tr(s.kind === 'est' ? 'Смета' : 'Сборка ПК'))}</a></b><br>${esc(money(s.total, s.cur))}<br><small>${esc(dt(s.created))} · 👁 ${s.views ? `${esc(tr('Просмотров'))}: <b>${s.views}</b>, ${esc(tr('последний'))} ${esc(dt(s.seen))}` : esc(tr('ещё не открывали'))}</small></div>`);
+      const c = el('div', 'panel mycard', `<span class="ico" style="--c:#6366f1" aria-hidden="true">${s.kind === 'est' ? '🧾' : '🖥️'}</span><div><b><a href="/s/${esc(s.id)}" target="_blank" rel="noopener">${esc(s.title || tr(s.kind === 'est' ? 'Смета' : 'Сборка ПК'))}</a></b><br>${esc(money(s.total, s.cur))}<br><small>${esc(dt(s.created))} · 👁 ${s.views ? `${esc(tr('Просмотров'))}: <b>${s.views}</b>, ${esc(tr('последний'))} ${esc(dt(s.seen))}` : esc(tr('ещё не открывали'))}</small></div>`);
       const row = el('div', 'myrow'); row.append(btn(tr('Копировать'), '', async b => { try { await navigator.clipboard.writeText(url); b.textContent = '✅ ' + tr('Скопировано'); } catch { prompt('', url); } }), btn(tr('Удалить'), '', () => act({ a: 'share_delete', id: s.id }, 'Удалить ссылку? Страница перестанет открываться.'))); c.append(row); box.append(c);
     });
     box.append(btn('⟳ ' + tr('Обновить'), '', () => load(box)));

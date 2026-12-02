@@ -116,3 +116,7 @@ test('все файлы офлайн-кэша существуют, а скри�
   files.forEach(f => assert.ok(fs.existsSync(path.join(ROOT, f)), f));
   [...html.matchAll(/<script src="([^"]+)"/g)].forEach(m => assert.ok(files.includes(m[1]), 'нет в sw.js: ' + m[1]));
 });
+
+test('у каждого калькулятора есть значок', () => {
+  assert.deepEqual(plain(window.CALCS.filter(c => !window.CALC_ICONS[c.id]).map(c => c.id)), []);
+});

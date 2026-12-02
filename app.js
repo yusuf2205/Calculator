@@ -175,7 +175,7 @@
         if (ql) area.append(el('h2', 'cat', `<span class="ico" style="--c:${c.color}">${c.icon}</span>${tr(c.name)}<em>${items.length}</em>`));
         const g = el('div', 'grid'), own = !ql && cur;
         (own ? sortByOrder(items, store.get('order:calcs:' + c.id), x => x.id) : items).forEach(x => {
-          const a = el('a', 'card', `<b>${esc(tr(x.title))}</b><small>${esc(tr(x.desc))}</small>`);
+          const a = el('a', 'card', `<span class="cico" aria-hidden="true">${(window.CALC_ICONS || {})[x.id] || c.icon}</span><span class="ctx"><b>${esc(tr(x.title))}</b><small>${esc(tr(x.desc))}</small></span>`);
           a.href = '#/' + x.id; a.dataset.id = x.id; a.style.setProperty('--c', c.color); g.append(a);
         });
         if (own) area.append(orderTools(g, 'order:calcs:' + c.id, '.card', draw), g); else area.append(g);
@@ -192,7 +192,7 @@
     const cat = CATS.find(x => x.id === c.cat);
     const back = el('a', 'back', '← ' + esc(tr(cat.name))); back.href = '#/c/' + c.cat;
     const head = el('div', 'head');
-    head.innerHTML = `<span class="ico big" style="--c:${cat.color}">${cat.icon}</span><div><h1>${esc(tr(c.title))}</h1><p class="sub">${esc(tr(c.desc))}</p></div>`;
+    head.innerHTML = `<span class="ico big" style="--c:${cat.color}" aria-hidden="true">${(window.CALC_ICONS || {})[c.id] || cat.icon}</span><div><h1>${esc(tr(c.title))}</h1><p class="sub">${esc(tr(c.desc))}</p></div>`;
     view.append(back, head);
     const wrap = el('div', 'wrap'), box = el('div', 'panel');
     wrap.append(box); view.append(wrap);

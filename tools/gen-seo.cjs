@@ -16,6 +16,7 @@ const CSS = `:root{--bg:#f5f6fb;--card:#fff;--tx:#0f172a;--mut:#64748b;--bd:#e2e
 h1{font-size:clamp(24px,5vw,34px);line-height:1.2;margin:10px 0}h2{font-size:19px;margin:0 0 10px}.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin:14px 0}
 .go{display:inline-block;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;font-weight:700;text-decoration:none;padding:13px 22px;border-radius:14px}
 table{width:100%;border-collapse:collapse}td{padding:7px 4px;border-bottom:1px solid var(--bd);vertical-align:top}td+td{text-align:right;font-weight:700}ul{margin:0;padding-left:20px}li{margin:3px 0}
+.i{display:inline-block;min-width:1.5em;margin-right:8px;text-align:center;color:var(--pr);font-weight:800}.il{list-style:none;padding:0}.il li{margin:6px 0}
 .mut{color:var(--mut)}.fx{font-family:ui-monospace,Consolas,monospace;background:var(--bg);border-radius:8px;padding:8px 10px;overflow:auto}`;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const urlOf = (lang, id) => (lang === 'uz' ? '/uz/k/' : '/k/') + (id || '');
@@ -38,6 +39,7 @@ ${body}
 function build() {
   const app = load(), { window, tr, fmt } = app, out = new Map();
   const cats = window.CATS, calcs = window.CALCS;
+  const ic = icon => `<span class="i" aria-hidden="true">${icon || ''}</span>`;
   for (const lang of ['ru', 'uz']) {
     app.setLang(lang);
     const T = L[lang], dir = lang === 'uz' ? 'uz/k/' : 'k/';
@@ -56,11 +58,11 @@ function build() {
       }
       const ex = window.EXPLAIN && window.EXPLAIN[key];
       if (ex && ex.sections) how = `<div class="card"><h2>${esc(T.how)}</h2>${ex.sections.map(s => `<h3>${esc(tr(s.h))}</h3>${s.p ? `<p>${esc(tr(s.p))}</p>` : ''}${s.f ? `<div class="fx">${esc(tr(s.f))}</div>` : ''}`).join('')}${(ex.notes || []).map(n => `<p class="mut">${esc(tr(n))}</p>`).join('')}</div>`;
-      const also = calcs.filter(x => x.cat === c.cat && x.id !== c.id).slice(0, 12).map(x => `<li><a href="${urlOf(lang, x.id)}">${esc(tr(x.title))}</a></li>`).join('');
-      const body = `<p class="mut">${esc(cat ? tr(cat.name) : '')}</p><h1>${esc(title)}</h1><p>${esc(desc)}</p><p><a class="go" href="/#/${c.id}">${esc(T.open)} →</a></p><p class="mut">${esc(T.free)}</p>${fields}${example}${how}${also ? `<div class="card"><h2>${esc(T.also)}</h2><ul>${also}</ul></div>` : ''}`;
+      const also = calcs.filter(x => x.cat === c.cat && x.id !== c.id).slice(0, 12).map(x => `<li>${ic(window.CALC_ICONS[x.id])}<a href="${urlOf(lang, x.id)}">${esc(tr(x.title))}</a></li>`).join('');
+      const body = `<p class="mut">${esc(cat ? tr(cat.name) : '')}</p><h1>${ic(window.CALC_ICONS[c.id])}${esc(title)}</h1><p>${esc(desc)}</p><p><a class="go" href="/#/${c.id}">${esc(T.open)} →</a></p><p class="mut">${esc(T.free)}</p>${fields}${example}${how}${also ? `<div class="card"><h2>${esc(T.also)}</h2><ul class="il">${also}</ul></div>` : ''}`;
       out.set(dir + c.id + '.html', shell(lang, c.id, `${title} — ${T.suffix} | ${T.app}`, `${desc}. ${T.free}`.slice(0, 300), body));
     }
-    const list = cats.map(cat => { const items = calcs.filter(c => c.cat === cat.id); return items.length ? `<div class="card"><h2>${esc(tr(cat.name))}</h2><ul>${items.map(c => `<li><a href="${urlOf(lang, c.id)}">${esc(tr(c.title))}</a></li>`).join('')}</ul></div>` : ''; }).join('');
+    const list = cats.map(cat => { const items = calcs.filter(c => c.cat === cat.id); return items.length ? `<div class="card"><h2>${ic(cat.icon)}${esc(tr(cat.name))}</h2><ul class="il">${items.map(c => `<li>${ic(window.CALC_ICONS[c.id])}<a href="${urlOf(lang, c.id)}">${esc(tr(c.title))}</a></li>`).join('')}</ul></div>` : ''; }).join('');
     out.set(dir + 'index.html', shell(lang, '', `${T.allTitle} | ${T.app}`, T.allDesc, `<h1>${esc(T.allTitle)}</h1><p>${esc(T.allDesc)}</p>${list}`));
   }
   out.set('k/page.css', CSS + '\n');
