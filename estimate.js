@@ -182,7 +182,7 @@
       ${E.vat ? `<div>${esc(tr('НДС'))} ${VAT}%: <b>${esc(fmt(t.vat, 0))} ${esc(tr('сум'))}</b></div>` : ''}
       <div class="g">${esc(tr(E.vat ? 'Всего с НДС' : 'Всего'))}: <b>${esc(fmt(Math.round(t.total), 0))} ${esc(tr('сум'))}</b></div>
       ${tw ? `<div class="w">${esc(tw[lang === 'uz' ? 'uz' : 'ru'])}</div>` : ''}</div>
-      <div class="ft">${esc(tr('Составлено в приложении «Калькулятор»'))}</div>`;
+      <div class="ft">${esc(tr('Составлено в приложении «Калькулятор»'))} · <a href="https://toppro.uz">toppro.uz</a></div>`;
     document.body.append(sh);
     const prev = document.title; document.title = 'smeta-' + new Date().toISOString().slice(0, 10);
     document.body.classList.add('print-est');

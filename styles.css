@@ -256,6 +256,7 @@ body.agent-on{overflow:hidden}
   #printSheet .tot .g{font-size:15px;border-top:1px solid #000;padding-top:5px;margin-top:3px}
   #printSheet .tot .w{font-size:11px;font-style:italic;color:#333}
   #printSheet .ft{margin-top:26px;font-size:10px;color:#777}
+  #printSheet .ft a{color:#4338ca;font-weight:700;text-decoration:underline}
   @page{margin:14mm}
 }
 .ag-allest{margin-left:auto;background:#fff;color:var(--pr);border:0;border-radius:10px;padding:7px 12px;font-weight:700;cursor:pointer}

@@ -447,7 +447,7 @@
       ${d.note ? `<p><b>${esc(tr('Замечания'))}:</b> ${esc(d.note)}</p>` : ''}
       <h3>${esc(tr('Сведения от браузера (того устройства, где открыт отчёт)'))}</h3><table>${facts().map(([a, b]) => `<tr><td>${esc(tr(a))}</td><td>${esc(b)}</td></tr>`).join('')}</table>
       ${loadHw() ? `<h2>${esc(tr('Полные характеристики (вставлены вручную)'))}</h2>${hwHtml(loadHw())}` : ''}
-      <p class="ft">toppro.uz · ${esc(tr('Отметки поставлены вручную тем, кто проверял.'))}</p>`;
+      <p class="ft"><a href="https://toppro.uz">toppro.uz</a> · ${esc(tr('Отметки поставлены вручную тем, кто проверял.'))}</p>`;
     document.body.append(sh); document.body.classList.add('print-est');
     const done = () => { document.body.classList.remove('print-est'); sh.remove(); window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done); setTimeout(() => window.print(), 200);

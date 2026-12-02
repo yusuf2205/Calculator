@@ -50,12 +50,13 @@ main{margin-top:-44px;padding-bottom:30px;display:grid;gap:14px}
 .btn{flex:1 1 180px;text-align:center;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:14px;padding:13px 16px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
 .btn.p{background:linear-gradient(135deg,var(--pr),var(--pr2));color:#fff;border-color:transparent}
 .sig{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;border:2px dashed color-mix(in srgb,var(--pr) 45%,var(--bd));background:color-mix(in srgb,var(--pr) 5%,var(--card))}
+.sig small a,footer a{color:var(--pr);font-weight:700}a.brand{color:inherit;text-decoration:none}
 .sig img{width:54px;height:54px;border-radius:14px}.sig b{display:block}.sig small{color:var(--mut);display:block}
 .sig .by{margin-top:6px;font-weight:700}
 .stamp{justify-self:end;grid-column:1/-1;font-size:12px;color:var(--mut);border-top:1px solid var(--bd);padding-top:8px;width:100%;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 28px}
 @media(max-width:520px){.part{grid-template-columns:40px 1fr}.ic{width:40px;height:40px;font-size:22px}.pr{grid-column:2;text-align:left}.pr b{display:inline;margin-right:8px}.pow{grid-template-columns:1fr}}
-@media print{:root{--bg:#fff;--card:#fff;--tx:#000;--mut:#444;--bd:#ccc}body{background:#fff;color:#000}.hero{background:#fff;color:#000;padding:0 0 10px;border-bottom:2px solid #4f46e5}.hero small,.hero p,.tg{color:#000}.tg{display:none}.bar,.want,.lead,footer .no{display:none}main{margin-top:0}.card{box-shadow:none;break-inside:avoid}.tl.g b{color:#000;background:none}}
+@media print{:root{--bg:#fff;--card:#fff;--tx:#000;--mut:#444;--bd:#ccc}body{background:#fff;color:#000}.hero{background:#fff;color:#000;padding:0 0 10px;border-bottom:2px solid #4f46e5}.hero small,.hero p,.tg{color:#000}.tg{display:none}.bar,.want,.lead,footer a,.sig small a{color:#4338ca;text-decoration:underline}main{margin-top:0}.card{box-shadow:none;break-inside:avoid}.tl.g b{color:#000;background:none}}
 `;
 
 const initial = nm => esc(String(nm || '?').trim().charAt(0).toUpperCase());
@@ -83,7 +84,7 @@ function page(doc, id, origin) {
   return `<!doctype html><html lang="${doc.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>${esc(title)} — ${esc(kind)}</title><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:url" content="${esc(origin)}/s/${esc(id)}"><meta name="theme-color" content="#4f46e5">
 <link rel="icon" href="/icon.svg"><style>${CSS}</style><script>try{var t=localStorage.getItem('shtheme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script></head><body>
-<header class="hero"><div class="wrap"><div class="top"><div class="brand"><img src="/icon.svg" alt="">Калькулятор · toppro.uz</div><button class="tg" id="th" title="${esc(L.theme)}" aria-label="${esc(L.theme)}">🌗</button></div><small>${isEst ? '🧾' : '🖥️'} ${esc(kind)}${doc.date ? ' · ' + esc(doc.date) : ''}</small><h1>${esc(title)}</h1><p>${doc.client ? esc(L.client) + ': ' + esc(doc.client) + ' · ' : ''}${esc(isEst ? L.positions : L.parts)}: ${isEst ? doc.items.length : filled}</p></div></header>
+<header class="hero"><div class="wrap"><div class="top"><a class="brand" href="/"><img src="/icon.svg" alt="">Калькулятор · toppro.uz</a><button class="tg" id="th" title="${esc(L.theme)}" aria-label="${esc(L.theme)}">🌗</button></div><small>${isEst ? '🧾' : '🖥️'} ${esc(kind)}${doc.date ? ' · ' + esc(doc.date) : ''}</small><h1>${esc(title)}</h1><p>${doc.client ? esc(L.client) + ': ' + esc(doc.client) + ' · ' : ''}${esc(isEst ? L.positions : L.parts)}: ${isEst ? doc.items.length : filled}</p></div></header>
 <main class="wrap">
 <section class="card"><h2>${isEst ? '📋' : '🧩'} ${esc(isEst ? L.positions : L.parts)}</h2>${parts}</section>
 ${totals}
@@ -91,9 +92,9 @@ ${inst}
 ${terms}
 ${lead}
 ${power || msgs ? `<section class="card"><h2>🛡️ ${esc(L.compat)}</h2>${power}${msgs}</section>` : ''}
-<section class="card sig"><img src="/icon.svg" alt=""><div><b>${esc(L.made)}</b><small>toppro.uz</small>${seller}</div><div class="stamp"><span>${esc(L.doc)} № ${esc(id.toUpperCase())}</span><span>${esc(doc.date)}</span><span>✓ ${esc(L.verify)}</span></div></section>
+<section class="card sig"><img src="/icon.svg" alt=""><div><b>${esc(L.made)}</b><small><a href="/">toppro.uz</a></small>${seller}</div><div class="stamp"><span>${esc(L.doc)} № ${esc(id.toUpperCase())}</span><span>${esc(doc.date)}</span><span>✓ ${esc(L.verify)}</span></div></section>
 <div class="bar"><button class="btn p" onclick="window.print()">🖨️ ${esc(L.print)}</button><button class="btn" id="cp">🔗 ${esc(L.copy)}</button><a class="btn" href="${isEst ? '/#/estimate' : '/#/pc-build'}">🧮 ${esc(L.open)}</a></div>
-</main><footer>${esc(L.made)} · <span class="no">toppro.uz</span></footer>
+</main><footer>${esc(L.made)} · <a href="/">toppro.uz</a></footer>
 <script>(function(){var d=document.documentElement;document.getElementById('th').onclick=function(){var dark=d.dataset.theme?d.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches,n=dark?'light':'dark';d.dataset.theme=n;try{localStorage.setItem('shtheme',n)}catch(e){}};
 var $=function(i){return document.getElementById(i)};
 $('wb').onclick=function(){$('lead').hidden=false;$('wb').style.display='none';$('lead').scrollIntoView({behavior:'smooth',block:'center'});$('ln').focus()};

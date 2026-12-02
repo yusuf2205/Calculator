@@ -425,7 +425,7 @@
       <table><thead><tr><th>№</th><th>${esc(tr('Комплектующее'))}</th><th>${esc(tr('Модель / название'))}</th><th>${esc(tr('Кол-во'))}</th><th>${esc(tr('Цена'))}, ${esc(cs())}</th><th>${esc(tr('Сумма'))}, ${esc(cs())}</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="tot"><div>${esc(tr('Итого'))}: <b>${esc(fmt(t.sub, dec()))} ${esc(cs())}</b></div>${S.vat ? `<div>${esc(tr('НДС'))} ${VAT}%: <b>${esc(fmt(t.vat, dec()))} ${esc(cs())}</b></div>` : ''}<div class="g">${esc(tr(S.vat ? 'Всего с НДС' : 'Всего'))}: <b>${esc(fmt(t.total, dec()))} ${esc(cs())}</b></div>${S.cur === 'usd' && t.total > 0 ? `<div class="w">≈ ${esc(fmt(Math.round(t.uzs), 0))} ${esc(tr('сум'))} (${esc(fmt(rate(), 0))})</div>` : ''}</div>
       ${instNow() ? `<div class="kpterms"><p><b>${esc(tr('Рассрочка'))}:</b> ${esc(instText(instNow()))}</p></div>` : ''}
-      <div class="ft">${esc(tr('Составлено в приложении «Калькулятор»'))}</div>`;
+      <div class="ft">${esc(tr('Составлено в приложении «Калькулятор»'))} · <a href="https://toppro.uz">toppro.uz</a></div>`;
     document.body.append(sh);
     const prev = document.title; document.title = 'pc-build-' + new Date().toISOString().slice(0, 10);
     document.body.classList.add('print-est');

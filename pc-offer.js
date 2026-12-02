@@ -89,7 +89,7 @@
       <div class="tot"><div>${esc(tr('Итого'))}: <b>${esc(d.money(d.sub))}</b></div>${d.vat ? `<div>${esc(tr('НДС'))} 12%: <b>${esc(d.money(d.vatSum))}</b></div>` : ''}<div class="g">${esc(tr(d.vat ? 'Всего с НДС' : 'Всего'))}: <b>${esc(d.money(d.total))}</b></div>${d.uzs ? `<div class="w">≈ ${esc(d.uzs)}</div>` : ''}</div>
       <div class="kpterms">${d.inst ? `<p><b>${esc(tr('Рассрочка'))}:</b> ${esc(tr('Первый взнос'))} ${esc(d.money(d.inst.down))}, ${d.inst.months} ${esc(tr('мес.'))} × ${esc(d.money(d.inst.monthly))} = ${esc(d.money(d.inst.total))}</p>` : ''}${line('Цены действительны до', off.until)}${line('Гарантия', off.warranty)}${line('Доставка', def.delivery)}${line('Порядок оплаты', def.payment)}${line('Примечание', off.note)}</div>
       <div class="kpsign"><span>${esc(tr('Подпись'))} ______________${seller.dir ? ' ' + esc(seller.dir) : ''}</span><span>${esc(tr('М.П.'))}</span></div>
-      <div class="ft">${esc(tr('Составлено в приложении «Калькулятор»'))} · toppro.uz</div>`;
+      <div class="ft">${esc(tr('Составлено в приложении «Калькулятор»'))} · <a href="https://toppro.uz">toppro.uz</a></div>`;
     document.body.append(sh);
     const prev = document.title; document.title = 'kp-' + no;
     document.body.classList.add('print-est');
