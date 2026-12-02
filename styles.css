@@ -417,3 +417,18 @@ body.pcmodal{overflow:hidden}
 .pccmp{overflow:auto}.pccmp table{width:100%;border-collapse:collapse;font-size:14px}.pccmp th,.pccmp td{padding:8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}.pccmp thead th{position:sticky;top:0;background:var(--card)}
 .pccmp td small{display:block;color:var(--mut)}.pcmt td,.pcmt th{font-size:16px}.tag-ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok);border-radius:8px;padding:1px 8px;font-size:12px;font-weight:700}
 .estbasis{margin:-4px 0 0}
+
+/* рассрочка, сборка под бюджет, коммерческое предложение */
+.pcinst{display:grid;gap:8px}.pcinstg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end}.pcinstr{display:grid;gap:6px}
+.pcinstg .pccell small{display:block;line-height:1.25}.pcinstg .pccell{align-self:stretch;align-content:space-between}
+.pcinstg input{width:100%;min-width:0;padding:9px 10px;font-size:16px;border:1.5px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)}
+.bgchk{display:flex;gap:10px;align-items:center;cursor:pointer}.bgchk input{width:20px;height:20px;accent-color:var(--pr);flex:none}
+.pcbody .shf input,.pcbody .shf select{min-width:0}.pcbody .shgo{justify-self:center}
+.kpgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.kplogo{display:flex;gap:12px;align-items:center}.kplogo:empty{display:none}.kplogo img{max-width:180px;max-height:70px;background:#fff;border-radius:8px;padding:4px}
+@media print{
+  #printSheet .kph{display:flex;justify-content:space-between;gap:20px;align-items:center;border-bottom:2px solid #4f46e5;padding-bottom:10px;margin-bottom:14px}
+  #printSheet .kph img{max-height:70px;max-width:200px}#printSheet .kph>div{text-align:right}#printSheet .kph>div b{font-size:16px}
+  #printSheet .kpterms{margin-top:14px}#printSheet .kpterms p{margin:3px 0}
+  #printSheet .kpsign{display:flex;gap:60px;margin-top:34px}
+}

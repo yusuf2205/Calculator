@@ -18,7 +18,7 @@
   });
 
   const readSeller = () => { try { const d = JSON.parse(localStorage.getItem(SKEY)); return d && typeof d === 'object' ? d : {}; } catch { return {}; } };
-  const writeSeller = d => { try { localStorage.setItem(SKEY, JSON.stringify(d)); } catch { /* ignore */ } };
+  const writeSeller = d => { try { localStorage.setItem(SKEY, JSON.stringify(Object.assign(readSeller(), d))); } catch { /* ignore */ } };
 
   function open(payload, title, kind) {
     const ov = el('div', 'pcov'), box = el('div', 'pcpick shbox'); ov.append(box);

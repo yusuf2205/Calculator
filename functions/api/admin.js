@@ -17,7 +17,7 @@ const clip = (s, n) => String(s == null ? '' : s).slice(0, n);
 
 async function buildBackup(env) {
   const q = async s => (await env.DB.prepare(s).all()).results || [];
-  return JSON.stringify({ app: 'calculator', version: 1, ts: Date.now(), users: await q('SELECT * FROM users'), kv: await q('SELECT * FROM kv'), shares: await q('SELECT id, doc, created FROM shares'), catalog: await q('SELECT * FROM catalog'), hits: await q('SELECT * FROM hits') });
+  return JSON.stringify({ app: 'calculator', version: 1, ts: Date.now(), users: await q('SELECT * FROM users'), kv: await q('SELECT * FROM kv'), shares: await q('SELECT id, doc, created FROM shares'), catalog: await q('SELECT * FROM catalog'), hits: await q('SELECT * FROM hits'), leads: await q('SELECT id, share, name, phone, msg, created, done FROM leads').catch(() => []) });
 }
 async function sendBackup(env, ids, why) {
   const body = await buildBackup(env), day = new Date().toISOString().slice(0, 10);
@@ -49,7 +49,8 @@ export async function onRequestGet({ request, env, waitUntil }) {
       await env.DB.prepare("INSERT INTO meta (k, v) VALUES ('backup_try', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(String(now)).run();
       const job = sendBackup(env, adminIds(env), 'автоматически, раз в 7 дней'); if (waitUntil) waitUntil(job);
     }
-    return json({ lastBackup: lastB, users: u, sessions: s.c || 0, shares: sh, kv, catalog: ca, pendingLogins: lg.c || 0, usersDaily, sharesDaily, topCalcs, topKeys, env: { bot: !!env.TELEGRAM_BOT_TOKEN, webhook: !!env.WEBHOOK_SECRET, admins: String(env.ADMIN_TG_IDS || '').split(/[\s,;]+/).filter(Boolean).length }, now });
+    const leads = await one(env, 'SELECT COUNT(*) AS total, SUM(done = 0) AS fresh FROM leads').catch(() => null);
+    return json({ leads, lastBackup: lastB, users: u, sessions: s.c || 0, shares: sh, kv, catalog: ca, pendingLogins: lg.c || 0, usersDaily, sharesDaily, topCalcs, topKeys, env: { bot: !!env.TELEGRAM_BOT_TOKEN, webhook: !!env.WEBHOOK_SECRET, admins: String(env.ADMIN_TG_IDS || '').split(/[\s,;]+/).filter(Boolean).length }, now });
   }
   if (a === 'users') {
     const q0 = clip(url.searchParams.get('q'), 40).trim(), qs = [...new Set([q0, q0.toLowerCase(), q0.charAt(0).toUpperCase() + q0.slice(1).toLowerCase(), q0.toUpperCase()])].map(x => '%' + x.replace(/[%_]/g, '') + '%');
@@ -68,6 +69,10 @@ export async function onRequestGet({ request, env, waitUntil }) {
   if (a === 'shares') {
     const rows = await all(env, 'SELECT id, created, LENGTH(doc) AS size, doc FROM shares ORDER BY created DESC LIMIT 200');
     return json({ shares: rows.map(r => { let d = {}; try { d = JSON.parse(r.doc); } catch { /* пусто */ } return { id: r.id, created: r.created, size: r.size, title: d.title || '', total: d.total || 0, cur: d.cur || '', parts: (d.items || []).filter(i => i.nm).length, lang: d.lang || '' }; }) });
+  }
+  if (a === 'leads') {
+    try { return json({ leads: await all(env, 'SELECT l.id, l.share, l.name, l.phone, l.msg, l.created, l.done, s.doc FROM leads l LEFT JOIN shares s ON s.id = l.share ORDER BY l.done, l.created DESC LIMIT 300').then(rows => rows.map(r => { let d = null; try { d = JSON.parse(r.doc); } catch { /* ссылка удалена */ } return { id: r.id, share: r.share, name: r.name, phone: r.phone, msg: r.msg, created: r.created, done: r.done, title: d ? d.title || '' : '', total: d ? d.total || 0 : 0, cur: d ? d.cur || '' : '', gone: !d }; })) }); }
+    catch { return json({ error: 'no_table' }, 503); }
   }
   if (a === 'analytics') {
     const days = Math.max(7, Math.min(180, Number(url.searchParams.get('days')) || 30)), from = new Date(now - days * DAY).toISOString().slice(0, 10), prev = new Date(now - 2 * days * DAY).toISOString().slice(0, 10);
@@ -103,6 +108,8 @@ export async function onRequestPost({ request, env }) {
       await env.DB.batch([env.DB.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(id), env.DB.prepare('DELETE FROM kv WHERE user_id = ?1').bind(id), env.DB.prepare('DELETE FROM users WHERE id = ?1').bind(id)]);
       return json({ ok: true });
     }
+    case 'lead_done': await env.DB.prepare('UPDATE leads SET done = ?2 WHERE id = ?1').bind(Number(b.id) || 0, b.done ? 1 : 0).run(); return json({ ok: true });
+    case 'lead_delete': await env.DB.prepare('DELETE FROM leads WHERE id = ?1').bind(Number(b.id) || 0).run(); return json({ ok: true });
     case 'share_delete': await env.DB.prepare('DELETE FROM shares WHERE id = ?1').bind(id).run(); return json({ ok: true });
     case 'shares_purge': { const days = Math.max(1, Math.min(3650, Number(b.days) || 90)); const r = await env.DB.prepare('DELETE FROM shares WHERE created < ?1').bind(now - days * DAY).run(); return json({ ok: true, deleted: r.meta && r.meta.changes }); }
     case 'catalog_set': {

@@ -30,6 +30,10 @@
     'Офисный': 'Ofis uchun', 'Бюджетный игровой': 'Byudjetli o‘yin', 'Игровой (оптимальный)': 'O‘yin (optimal)', 'Игровой топ': 'O‘yin (top)', 'Монтаж и 3D (станция)': 'Montaj va 3D (stansiya)',
     'Документы, браузер, видеозвонки. Тихий и экономичный, без видеокарты.': 'Hujjatlar, brauzer, video qo‘ng‘iroqlar. Sokin va tejamkor, videokartasiz.', 'Современные игры в Full HD на средних настройках, недорого.': 'Zamonaviy o‘yinlar Full HD da o‘rtacha sozlamalarda, arzon.',
     'Full HD и QHD на высоких настройках, запас на будущее.': 'Full HD va QHD yuqori sozlamalarda, kelajak uchun zaxira bilan.', 'QHD и 4K, максимальный FPS, стриминг.': 'QHD va 4K, maksimal FPS, striming.', 'Видеомонтаж, рендер, проектирование: много ядер и памяти.': 'Video montaj, render, loyihalash: ko‘p yadro va xotira.',
+    'Сборка под бюджет': 'Byudjetga yig‘ma', 'Ваш бюджет': 'Byudjetingiz', 'Для чего компьютер': 'Kompyuter nima uchun', 'Офис и учёба': 'Ofis va o‘qish', 'Игры': 'O‘yinlar', 'Монтаж, 3D, проектирование': 'Montaj, 3D, loyihalash', 'Добавить монитор, клавиатуру и мышь': 'Monitor, klaviatura va sichqoncha qo‘shish', 'Подобрать': 'Tanlash',
+    'Подбираются только модели с известной ценой: из каталога администратора или введённые вами раньше.': 'Faqat narxi ma’lum modellar tanlanadi: administrator katalogidan yoki siz avval kiritganlaringiz.', 'Моделей с ценой': 'Narxi bor modellar', 'Введите бюджет': 'Byudjetni kiriting',
+    'Не хватает цен для: ': 'Quyidagilar uchun narx yetishmaydi: ', 'Бюджета не хватает. Самая дешёвая подходящая сборка стоит': 'Byudjet yetmaydi. Eng arzon mos yig‘ma narxi', 'Из моделей с ценой нельзя собрать совместимый компьютер. Добавьте цены другим моделям.': 'Narxi bor modellardan mos kompyuter yig‘ib bo‘lmaydi. Boshqa modellarga ham narx qo‘shing.',
+    'Заменить текущую сборку подобранной? Текущую можно сохранить в «Мои сборки».': 'Joriy yig‘ma tanlanganiga almashtirilsinmi? Joriysini «Mening yig‘malarim» ga saqlash mumkin.',
     'Совместимость и мощность': 'Moslik va quvvat', 'Выберите процессор и плату, чтобы проверить совместимость': 'Moslikni tekshirish uchun protsessor va ona platani tanlang',
     'Потребление системы': 'Tizim iste’moli', 'Рекомендуемый блок питания': 'Tavsiya etilgan quvvat bloki', 'от': 'dan', 'Вт': 'Vt', 'ориентир': 'taxminiy',
     'Заполнено': 'To‘ldirilgan', 'Итого': 'Jami', 'Итого в сумах': 'So‘mda jami', 'Прибавить НДС 12%': 'QQS 12% qo‘shish', 'НДС': 'QQS', 'Всего': 'Jami', 'Всего с НДС': 'QQS bilan jami',
@@ -206,6 +210,29 @@
     });
   }
 
+  const BUDGET = [['office', 'Офис и учёба'], ['gaming', 'Игры'], ['work', 'Монтаж, 3D, проектирование']];
+  function openBudget() {
+    const m = modal('💰 ' + esc(tr('Сборка под бюджет')));
+    const price = id => (HIDDEN.has(id) ? 0 : num(savedPrice(id) || refPrice(id)));
+    const priced = C().items.filter(i => price(i.id) > 0).length;
+    m.body.innerHTML = `<label class="field shf"><span>${esc(tr('Ваш бюджет'))}, ${esc(cs())}</span><input type="text" inputmode="decimal" id="bgs"></label>
+      <label class="field shf"><span>${esc(tr('Для чего компьютер'))}</span><select id="bgp">${BUDGET.map(([v, n]) => `<option value="${v}">${esc(tr(n))}</option>`).join('')}</select></label>
+      <label class="bgchk"><input type="checkbox" id="bge"> <span>${esc(tr('Добавить монитор, клавиатуру и мышь'))}</span></label>
+      <button type="button" class="pcbtn pr shgo" id="bgo">✨ ${esc(tr('Подобрать'))}</button><div id="bgm"></div>
+      <p class="shnote">${esc(tr('Подбираются только модели с известной ценой: из каталога администратора или введённые вами раньше.'))} ${esc(tr('Моделей с ценой'))}: ${priced}.</p>`;
+    const q = s => m.body.querySelector(s); let budget = '';
+    A().groupInput(q('#bgs'), c0 => { budget = c0; }); q('#bgp').value = 'gaming';
+    const say = t => { q('#bgm').innerHTML = `<div class="pcmsg warn"><span>⚠</span><span>${esc(t)}</span></div>`; };
+    q('#bgo').onclick = () => {
+      if (!(num(budget) > 0)) { say(tr('Введите бюджет')); return; }
+      const vatK = S.vat ? 1 + VAT / 100 : 1;
+      const r = window.PCAuto.build({ items: C().items, price, budget: num(budget) / vatK, purpose: q('#bgp').value, extras: q('#bge').checked, formRank: C().formRank });
+      if (!r.ok) { say(r.missing ? tr('Не хватает цен для: ') + r.missing.map(t => tr(typeOf(t).name)).join(', ') : r.min ? `${tr('Бюджета не хватает. Самая дешёвая подходящая сборка стоит')} ${fmt(r.min * vatK, dec())} ${cs()}` : tr('Из моделей с ценой нельзя собрать совместимый компьютер. Добавьте цены другим моделям.')); return; }
+      if (S.items.some(it => it.name || num(it.price)) && !confirm(tr('Заменить текущую сборку подобранной? Текущую можно сохранить в «Мои сборки».'))) return;
+      m.close(); applyTemplate({ ids: r.ids, name: 'Сборка под бюджет' });
+    };
+  }
+
   function openSaved() {
     const m = modal('📁 ' + esc(tr('Мои сборки')), true); const picked = new Set();
     const bar = el('div', 'pcsavebar'); const nm = el('input'); nm.type = 'text'; nm.placeholder = tr('Название сборки'); nm.value = S.title || '';
@@ -259,7 +286,7 @@
     sel.onchange = () => { S.cur = sel.value; save(); drawRows(); paintSide(); rateL.hidden = S.cur !== 'usd'; }; curL.append(sel);
     const rateL = mkIn('Курс, сум за 1 $', 'rate', String(Math.round(rate())), true); rateL.hidden = S.cur !== 'usd';
     top.append(mkIn('Название сборки', 'title', 'Например: Рабочая станция'), curL, rateL);
-    const tools = el('div', 'pctools'); const bT = el('button', 'pcbtn', '🎯 ' + esc(tr('Готовые сборки'))), bS = el('button', 'pcbtn', '📁 ' + esc(tr('Мои сборки')) + (readSaved().length ? ' (' + readSaved().length + ')' : '')); bT.type = bS.type = 'button'; bT.onclick = openTemplates; bS.onclick = openSaved; tools.append(bT, bS);
+    const tools = el('div', 'pctools'); const bT = el('button', 'pcbtn', '🎯 ' + esc(tr('Готовые сборки'))), bS = el('button', 'pcbtn', '📁 ' + esc(tr('Мои сборки')) + (readSaved().length ? ' (' + readSaved().length + ')' : '')); bT.type = bS.type = 'button'; bT.onclick = openTemplates; bS.onclick = openSaved; const bB = el('button', 'pcbtn', '💰 ' + esc(tr('Сборка под бюджет'))); bB.type = 'button'; bB.onclick = openBudget; tools.append(bT, bB, bS);
     main.append(tools, top);
 
     const secMain = el('section'), secExtra = el('section'); main.append(secMain, secExtra);
@@ -275,11 +302,24 @@
       sideBox.append(line(S.vat ? 'Всего с НДС' : 'Всего', `${esc(fmt(t.total, dec()))} ${esc(cs())}`, 'grand'));
       if (S.cur === 'usd' && t.total > 0) sideBox.append(line('Итого в сумах', `≈ ${esc(fmt(Math.round(t.uzs), 0))} ${esc(tr('сум'))}`));
       if (!t.filled) sideBox.append(el('div', 'tw', esc(tr('Сборка пуста — введите цены'))));
+      paintInst();
       const cbox = el('div', 'pccompat'); cbox.append(el('h3', '', esc(tr('Совместимость и мощность'))));
       if (!a.has) cbox.append(el('p', 'hint', esc(tr('Выберите процессор и плату, чтобы проверить совместимость'))));
       if (a.power) cbox.append(el('div', 'pcpow', `<span>${esc(tr('Потребление системы'))}: <b>≈ ${a.power} ${esc(tr('Вт'))}</b> <small>(${esc(tr('ориентир'))})</small></span><span>${esc(tr('Рекомендуемый блок питания'))}: <b>${esc(tr('от'))} ${a.rec} ${esc(tr('Вт'))}</b></span>`));
       a.msgs.sort((x, y) => ({ err: 0, warn: 1, ok: 2 }[x.lvl] - { err: 0, warn: 1, ok: 2 }[y.lvl])).forEach(m => cbox.append(el('div', 'pcmsg ' + m.lvl, `<span>${m.lvl === 'ok' ? '✓' : m.lvl === 'err' ? '✖' : '⚠'}</span><span>${esc(m.lvl === 'ok' ? m.text : tr(m.text))}</span>`)));
       sideBox.append(cbox);
+    }
+
+    /* рассрочка: поля перерисовываются вместе с панелью, а при вводе обновляется только результат */
+    function paintInst() {
+      const wrapI = el('div', 'pcinst'); sideBox.append(wrapI);
+      const l = el('label', 'tl chk'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!(S.inst && S.inst.on); l.append(cb, el('span', '', esc(tr('Рассрочка')))); wrapI.append(l);
+      cb.onchange = () => { S.inst = Object.assign({ down: '20', months: '12', mark: '' }, S.inst, { on: cb.checked }); save(); paintSide(); };
+      if (!cb.checked) return;
+      const grid = el('div', 'pcinstg'), res = el('div', 'pcinstr'); wrapI.append(grid, res);
+      const show = () => { const r = window.PCOffer.installment(S.inst, totals().total, dec()); res.innerHTML = r ? `<div class="tl grand"><span>${esc(tr('Платёж в месяц'))}</span><b>${esc(fmt(r.monthly, dec()))} ${esc(cs())}</b></div><div class="tl"><span>${esc(tr('Первый взнос'))}</span><b>${esc(fmt(r.down, dec()))} ${esc(cs())}</b></div><div class="tl"><span>${esc(tr('Всего в рассрочку'))} (${r.months} ${esc(tr('мес.'))})</span><b>${esc(fmt(r.total, dec()))} ${esc(cs())}</b></div>` : ''; };
+      [['down', 'Первый взнос, %'], ['months', 'Срок, месяцев'], ['mark', 'Наценка за весь срок, %']].forEach(([k, n]) => { const c = el('label', 'pccell'); const i = el('input'); i.type = 'text'; i.inputMode = 'decimal'; i.value = S.inst[k] || ''; i.placeholder = '0'; i.onfocus = () => i.select(); i.oninput = () => { S.inst[k] = i.value; save(); show(); }; c.append(el('small', '', esc(tr(n))), i); grid.append(c); });
+      show();
     }
 
     function rowFor(it) {
@@ -318,7 +358,9 @@
 
     const bx = el('button', 'estbtn pr', '⬇ ' + esc(tr('Скачать Excel'))); bx.type = 'button'; bx.onclick = () => downloadXlsx();
     const bp = el('button', 'estbtn', '🖨 ' + esc(tr('PDF / Печать'))); bp.type = 'button'; bp.onclick = () => printSheet();
-    acts.append(bx, bp);
+    const bk = el('button', 'estbtn', '📄 ' + esc(tr('Коммерческое предложение'))); bk.type = 'button';
+    bk.onclick = () => { if (!usable().length) { alert(tr('Сборка пуста — введите цены')); return; } window.PCOffer.open(S.kp, k => { S.kp = k; save(); }, offerData); };
+    acts.append(bx, bp, bk);
     { const bs = el('button', 'estbtn', '↗ ' + esc(tr('Поделиться'))); bs.type = 'button'; bs.onclick = () => shareLink(); acts.append(bs); }
     const bc = el('button', 'estbtn danger', esc(tr('Очистить сборку'))); bc.type = 'button';
     bc.onclick = () => { if (!confirm(tr('Очистить сборку?'))) return; const keep = { cur: S.cur, rate: S.rate }; S = Object.assign(blank(), keep); save(); view.innerHTML = ''; window.dispatchEvent(new HashChangeEvent('hashchange')); };
@@ -331,6 +373,15 @@
   const specOf = it => { const c = cat(it); return c ? c.sp : ''; };
   const dateStr = () => new Date().toLocaleDateString('ru-RU');
   const usable = () => S.items.filter(it => it.name || rowSum(it) > 0);
+  const instNow = () => window.PCOffer.installment(S.inst, totals().total, dec());
+  const instText = i => `${tr('Первый взнос')} ${fmt(i.down, dec())} ${cs()}, ${i.months} ${tr('мес.')} × ${fmt(i.monthly, dec())} ${cs()} = ${fmt(i.total, dec())} ${cs()}`;
+  function offerData() {
+    const t = totals();
+    return {
+      title: S.title, items: usable().map(it => ({ lb: label(it), nm: it.name, sp: specOf(it), q: qtyOf(it), p: num(it.price), sum: rowSum(it) })),
+      money: v => `${fmt(v, dec())} ${cs()}`, sub: t.sub, vat: S.vat, vatSum: t.vat, total: t.total, uzs: S.cur === 'usd' && t.total > 0 ? `${fmt(Math.round(t.uzs), 0)} ${tr('сум')} (${fmt(rate(), 0)})` : '', inst: instNow(),
+    };
+  }
   function printSheet() {
     const t = totals(); let sh = document.getElementById('printSheet'); if (sh) sh.remove();
     sh = el('div'); sh.id = 'printSheet';
@@ -338,6 +389,7 @@
     sh.innerHTML = `<h1>${esc(tr('Конфигуратор ПК'))}${S.title ? ': ' + esc(S.title) : ''}</h1><div class="meta"><span>${esc(tr('Дата'))}: <b>${dateStr()}</b></span></div>
       <table><thead><tr><th>№</th><th>${esc(tr('Комплектующее'))}</th><th>${esc(tr('Модель / название'))}</th><th>${esc(tr('Кол-во'))}</th><th>${esc(tr('Цена'))}, ${esc(cs())}</th><th>${esc(tr('Сумма'))}, ${esc(cs())}</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="tot"><div>${esc(tr('Итого'))}: <b>${esc(fmt(t.sub, dec()))} ${esc(cs())}</b></div>${S.vat ? `<div>${esc(tr('НДС'))} ${VAT}%: <b>${esc(fmt(t.vat, dec()))} ${esc(cs())}</b></div>` : ''}<div class="g">${esc(tr(S.vat ? 'Всего с НДС' : 'Всего'))}: <b>${esc(fmt(t.total, dec()))} ${esc(cs())}</b></div>${S.cur === 'usd' && t.total > 0 ? `<div class="w">≈ ${esc(fmt(Math.round(t.uzs), 0))} ${esc(tr('сум'))} (${esc(fmt(rate(), 0))})</div>` : ''}</div>
+      ${instNow() ? `<div class="kpterms"><p><b>${esc(tr('Рассрочка'))}:</b> ${esc(instText(instNow()))}</p></div>` : ''}
       <div class="ft">${esc(tr('Составлено в приложении «Калькулятор»'))}</div>`;
     document.body.append(sh);
     const prev = document.title; document.title = 'pc-build-' + new Date().toISOString().slice(0, 10);
@@ -361,6 +413,7 @@
     const last = r; r += 2; const sub = r; push([Sx('C', tr('Итого'), 1), Fx('G', `SUM(G${firstRow}:G${last})`, t.sub, 5)]);
     if (S.vat) { r++; push([Sx('C', tr('НДС') + ' ' + VAT + '%', 0), Fx('G', `ROUND(G${sub}*${VAT}/100,2)`, t.vat, 2)]); r++; push([Sx('C', tr('Всего с НДС'), 1), Fx('G', `G${sub}+G${r - 1}`, t.total, 5)]); }
     if (S.cur === 'usd' && t.total > 0) { r++; push([Sx('C', tr('Итого в сумах') + ' (' + fmt(rate(), 0) + ')', 0), Nx('G', Math.round(t.uzs), 2)]); }
+    if (instNow()) { r += 2; push([Sx('B', tr('Рассрочка'), 1), Sx('C', instText(instNow()), 0)]); }
     const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="5" customWidth="1"/><col min="2" max="2" width="22" customWidth="1"/><col min="3" max="3" width="42" customWidth="1"/><col min="4" max="4" width="38" customWidth="1"/><col min="5" max="5" width="9" customWidth="1"/><col min="6" max="6" width="14" customWidth="1"/><col min="7" max="7" width="16" customWidth="1"/></cols><sheetData>${rows.join('')}</sheetData></worksheet>`;
     return X.zip(sheet, tr('Конфигуратор ПК'));
   }
@@ -374,7 +427,7 @@
     const LL = {}; Object.keys(ru).forEach(k => { if (A().lang() === 'ru' || L[k] !== k) LL[ru[k]] = L[k]; }); LL.sum_cur = tr('сум');
     return {
       lang: A().lang(), title: S.title, date: dateStr(), cur: cs(), rate: S.cur === 'usd' ? rate() : 0, vat: !!S.vat, dec: dec(),
-      sub: t.sub, vatSum: t.vat, total: t.total, uzs: Math.round(t.uzs), power: a.power, rec: a.rec,
+      sub: t.sub, vatSum: t.vat, total: t.total, uzs: Math.round(t.uzs), power: a.power, rec: a.rec, inst: instNow(), offer: window.PCOffer.offerOf(S.kp),
       msgs: a.msgs.slice().sort((x, y) => ({ err: 0, warn: 1, ok: 2 }[x.lvl] - { err: 0, warn: 1, ok: 2 }[y.lvl])).map(m => ({ l: m.lvl, t: m.lvl === 'ok' ? m.text : tr(m.text) })),
       items: usable().map(it => ({ ic: typeOf(it.type).icon, lb: label(it), nm: it.name, sp: specOf(it), q: qtyOf(it), p: num(it.price), sum: rowSum(it) })), L: LL,
     };

@@ -10,3 +10,4 @@ _*.html
 _*.js
 _*.json
 !_routes.json
+.playwright-mcp/
