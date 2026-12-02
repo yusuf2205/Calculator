@@ -19,7 +19,7 @@
     'Общая масса': 'Umumiy massa', 'Итого': 'Jami', 'НДС': 'QQS', 'Всего с НДС': 'QQS bilan jami', 'Всего': 'Jami', 'Прибавить НДС 12%': "QQS 12% qo'shish", 'Прописью': "So'z bilan",
     'Скачать Excel': 'Excel yuklab olish', 'PDF / Печать': 'PDF / Chop etish', 'Поделиться': 'Ulashish', 'Очистить смету': 'Smetani tozalash', 'Очистить смету?': 'Smeta tozalansinmi?',
     'Удалить': "O'chirish", 'Дата': 'Sana', 'Составлено в приложении «Калькулятор»': "«Kalkulyator» ilovasida tuzilgan", 'Позиций': 'Pozitsiyalar', 'сум': "so'm",
-    'Для PDF выберите «Сохранить как PDF» в окне печати': "PDF uchun chop etish oynasida «PDF sifatida saqlash» ni tanlang", 'Файл Excel сохранён': 'Excel fayli saqlandi', 'Позиция удалена': "Pozitsiya o'chirildi", 'Отменить': 'Bekor qilish',
+    'Для PDF выберите «Сохранить как PDF» в окне печати': "PDF uchun chop etish oynasida «PDF sifatida saqlash» ni tanlang", 'Файл Excel сохранён': 'Excel fayli saqlandi', 'PDF клиенту': 'PDF mijozga', 'История документов': 'Hujjatlar tarixi', 'Позиция удалена': "Pozitsiya o'chirildi", 'Отменить': 'Bekor qilish',
     'за кг': 'kg uchun', 'за тонну': 'tonna uchun', 'Цена за 1 тонну, сум': "1 tonna narxi, so'm", 'Цена не указана': 'Narx kiritilmagan', 'позиций без цены': 'narxsiz pozitsiyalar',
   });
 
@@ -106,6 +106,7 @@
     const mk = (label, key, ph) => { const l = el('label', 'field'); l.append(el('span', '', esc(tr(label)))); const i = el('input'); i.type = 'text'; i.placeholder = tr(ph); i.value = E[key] || ''; i.oninput = () => { E[key] = i.value; save(); }; l.append(i); return l; };
     info.append(mk('Название / объект', 'title', 'Например: Ограждение двора'), mk('Заказчик', 'client', 'Например: ООО «Строй»'));
     view.append(info);
+    { const pick = window.Journal && window.Journal.picker(c => { E.client = c.n; save(); info.querySelectorAll('input')[1].value = c.n; }); if (pick) info.append(pick); }
 
     const list = el('div', 'estlist'); view.append(list);
     const sumBox = el('div', 'panel esttot'); view.append(sumBox);
@@ -157,8 +158,10 @@
     }
 
     const bx = el('button', 'estbtn pr', '⬇ ' + esc(tr('Скачать Excel'))); bx.type = 'button'; bx.onclick = () => { if (!E.items.length) return; downloadXlsx(); };
-    const bp = el('button', 'estbtn', '🖨 ' + esc(tr('PDF / Печать'))); bp.type = 'button'; bp.onclick = () => { if (!E.items.length) return; printSheet(); };
-    actions.append(bx, bp);
+    const bp = el('button', 'estbtn', '🖨 ' + esc(tr('PDF / Печать'))); bp.type = 'button'; bp.onclick = () => { if (!E.items.length) return; output('print'); };
+    const bt = el('button', 'estbtn', '✈️ ' + esc(tr('PDF клиенту'))); bt.type = 'button'; bt.onclick = () => { if (!E.items.length) return; output('send'); };
+    actions.append(bx, bp, bt);
+    { const a = el('a', 'estbtn', '🗂️ ' + esc(tr('История документов'))); a.href = '#/documents'; actions.append(a); }
     { const bs = el('button', 'estbtn', '↗ ' + esc(tr('Поделиться'))); bs.type = 'button'; bs.onclick = () => shareLink(); actions.append(bs); }
     const bc = el('button', 'estbtn danger', esc(tr('Очистить смету'))); bc.type = 'button';
     bc.onclick = () => { if (!E.items.length || !confirm(tr('Очистить смету?'))) return; E.items = []; save(); drawList(); refreshTotals(); };
@@ -167,30 +170,26 @@
   }
 
   /* ───── печать / PDF ───── */
-  function dateStr() { const d = new Date(); return d.toLocaleDateString('ru-RU'); }
-  function printSheet() {
-    const t = totals();
-    let sh = document.getElementById('printSheet'); if (sh) sh.remove();
-    sh = el('div'); sh.id = 'printSheet';
-    const rows = E.items.map((it, i) => `<tr><td>${i + 1}</td><td><b>${esc(it.name)}</b>${it.det ? `<div class="d">${esc(it.det)}</div>` : ''}</td><td class="r">${esc(fmt(num(it.qty), 3))}</td><td>${esc(tr(it.unit))}</td><td class="r">${num(it.price) ? esc(fmt(num(it.price), 2)) : '—'}</td><td class="r">${esc(fmt(Math.round(lineSum(it)), 0))}</td></tr>`).join('');
-    const tw = window.numToWords && t.total > 0 ? window.numToWords(String(Math.round(t.total)), 'uzs') : null, lang = A().lang();
-    sh.innerHTML = `${window.Profile ? window.Profile.header(window.Profile.read(), true) : ''}<h1>${esc(tr('Смета'))}${E.title ? ': ' + esc(E.title) : ''}</h1>
-      <div class="meta">${E.client ? `<span>${esc(tr('Заказчик'))}: <b>${esc(E.client)}</b></span>` : ''}<span>${esc(tr('Дата'))}: <b>${dateStr()}</b></span></div>
-      <table><thead><tr><th>№</th><th>${esc(tr('Наименование'))}</th><th>${esc(tr('Кол-во'))}</th><th>${esc(tr('Ед.'))}</th><th>${esc(tr('Цена, сум'))}</th><th>${esc(tr('Сумма, сум'))}</th></tr></thead><tbody>${rows}</tbody></table>
-      <div class="tot">${t.kg > 0 ? `<div>${esc(tr('Общая масса'))}: <b>${esc(fmt(t.kg, 3))} ${esc(tr('кг'))}</b> (${esc(fmt(t.kg / 1000, 4))} ${esc(tr('т'))})</div>` : ''}
-      <div>${esc(tr('Итого'))}: <b>${esc(fmt(Math.round(t.sub), 0))} ${esc(tr('сум'))}</b></div>
-      ${E.vat ? `<div>${esc(tr('НДС'))} ${VAT}%: <b>${esc(fmt(t.vat, 0))} ${esc(tr('сум'))}</b></div>` : ''}
-      <div class="g">${esc(tr(E.vat ? 'Всего с НДС' : 'Всего'))}: <b>${esc(fmt(Math.round(t.total), 0))} ${esc(tr('сум'))}</b></div>
-      ${tw ? `<div class="w">${esc(tw[lang === 'uz' ? 'uz' : 'ru'])}</div>` : ''}</div>
-      <div class="ft">${esc(tr('Составлено в приложении «Калькулятор»'))} · <a href="https://toppro.uz">toppro.uz</a></div>`;
-    document.body.append(sh);
-    const prev = document.title; document.title = 'smeta-' + new Date().toISOString().slice(0, 10);
-    document.body.classList.add('print-est');
-    const done = () => { document.body.classList.remove('print-est'); document.title = prev; sh.remove(); window.removeEventListener('afterprint', done); };
-    window.addEventListener('afterprint', done);
-    toast(tr('Для PDF выберите «Сохранить как PDF» в окне печати'));
-    setTimeout(() => window.print(), 350);
+  function sheetModel(no) {
+    const t = totals(), tw = window.numToWords && t.total > 0 ? window.numToWords(String(Math.round(t.total)), 'uzs') : null, lang = A().lang(), sum = v => fmt(Math.round(v), 0) + ' ' + tr('сум');
+    const words = tw && tw[lang === 'uz' ? 'uz' : 'ru'];
+    return {
+      kind: 'est', no, file: 'smeta-' + no, title: tr('Смета') + (E.title ? ': ' + E.title : ''), head: 'req', stamp: false,
+      meta: [['№', no], [tr('Дата'), dateStr()], ...(E.client ? [[tr('Заказчик'), E.client]] : [])],
+      cols: [{ h: '№', w: 5 }, { h: tr('Наименование'), w: 46 }, { h: tr('Кол-во'), w: 12, r: 1 }, { h: tr('Ед.'), w: 8 }, { h: tr('Цена, сум'), w: 13, r: 1 }, { h: tr('Сумма, сум'), w: 16, r: 1 }],
+      rows: E.items.map((it, i) => [String(i + 1), { t: it.name, b: 1, d: it.det || '' }, fmt(num(it.qty), 3), tr(it.unit), num(it.price) ? fmt(num(it.price), 2) : '—', fmt(Math.round(lineSum(it)), 0)]),
+      totals: [...(t.kg > 0 ? [{ l: tr('Общая масса'), v: `${fmt(t.kg, 3)} ${tr('кг')} (${fmt(t.kg / 1000, 4)} ${tr('т')})` }] : []), { l: tr('Итого'), v: sum(t.sub) }, ...(E.vat ? [{ l: `${tr('НДС')} ${VAT}%`, v: sum(t.vat) }] : []), { l: tr(E.vat ? 'Всего с НДС' : 'Всего'), v: sum(t.total), big: 1 }],
+      approx: words || '',
+    };
   }
+  /* how: 'print' или 'send' */
+  function output(how) {
+    const J = window.Journal, t = totals();
+    const info = { client: E.client, total: Math.round(t.total), code: 'uzs', uzs: t.total, data: { items: E.items.map(it => ({ id: it.id, lb: '', nm: it.name, u: it.unit, q: num(it.qty), p: num(it.price), sum: lineSum(it) })), cur: 'uzs', rate: 1, vat: !!E.vat }, src: { t: 'est', state: JSON.parse(JSON.stringify(E)) } };
+    const m = sheetModel(J.numberFor('est', info)); J.record(m, info);
+    if (how === 'send') window.DocFile.send(m, J.findClient(E.client)); else window.DocFile.print(m);
+  }
+  function dateStr() { const d = new Date(); return d.toLocaleDateString('ru-RU'); }
 
   /* ───── настоящий .xlsx без библиотек (zip без сжатия) ───── */
   const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();

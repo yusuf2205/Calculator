@@ -2,7 +2,7 @@
    После входа через Telegram настройки, сметы, сборки ПК, историю и порядок блоков можно синхронизировать между устройствами.
    Побеждает более новое изменение ключа. Перед заменой локальных данных сохраняется резервная копия. */
 (function () {
-  const KEEP = /^(estimate:v1|pc:v1|pc:prices|pc:costs|pc:saved|seller:v1|v2:[\w-]{1,60}|hist2:[\w-]{1,60}|order:[\w:-]{1,70}|estPrice:[\w-]{1,60}|lang|theme|stepsOpen|explainOpen|histOpen|hist)$/;
+  const KEEP = /^(estimate:v1|pc:v1|pc:prices|pc:costs|pc:saved|seller:v1|seller:img|cl:[\w-]{1,40}|jr:[\w-]{1,40}|v2:[\w-]{1,60}|hist2:[\w-]{1,60}|order:[\w:-]{1,70}|estPrice:[\w-]{1,60}|lang|theme|stepsOpen|explainOpen|histOpen|hist)$/;
   const ls = window.localStorage;
   const rawSet = Storage.prototype.setItem, rawRem = Storage.prototype.removeItem, rawGet = Storage.prototype.getItem;
   const cfg = window.APP_CONFIG || {};
@@ -65,13 +65,18 @@
     return changed;
   }
 
+  /* отправляем порциями: сервер принимает не больше 300 ключей за раз, а документы лежат по ключу на каждый */
   async function push() {
-    if (!dirty.size) return;
-    const keys = [...dirty], items = keys.map(k => { const v = rawGet.call(ls, k); return { k, v: v, t: meta[k] || Date.now() }; });
-    const r = await api('/api/sync', { method: 'POST', body: JSON.stringify({ items }) });
-    if (!r.ok) { if (r.status === 401) logoutLocal(); throw new Error('push ' + r.status); }
-    keys.forEach(k => { if ((meta[k] || 0) <= items.find(i => i.k === k).t) dirty.delete(k); });
-    saveMeta();
+    const queue = [...dirty];
+    while (queue.length) {
+      const keys = []; let size = 0;
+      while (queue.length && keys.length < 100 && size < 600000) { const k = queue.shift(); keys.push(k); size += (rawGet.call(ls, k) || '').length; }
+      const items = keys.map(k => ({ k, v: rawGet.call(ls, k), t: meta[k] || Date.now() }));
+      const r = await api('/api/sync', { method: 'POST', body: JSON.stringify({ items }) });
+      if (!r.ok) { if (r.status === 401) logoutLocal(); throw new Error('push ' + r.status); }
+      keys.forEach((k, i) => { if ((meta[k] || 0) <= items[i].t) dirty.delete(k); });
+      saveMeta();
+    }
   }
 
   async function syncNow() {

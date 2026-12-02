@@ -53,7 +53,7 @@ export function sameOriginWrite(req) {
 }
 
 // какие ключи localStorage синхронизируются (ключ Claude и курсы валют — никогда)
-export const KEY_OK = /^(estimate:v1|pc:v1|pc:prices|pc:costs|pc:saved|seller:v1|v2:[\w-]{1,60}|hist2:[\w-]{1,60}|order:[\w:-]{1,70}|estPrice:[\w-]{1,60}|lang|theme|stepsOpen|explainOpen|histOpen|hist)$/;
+export const KEY_OK = /^(estimate:v1|pc:v1|pc:prices|pc:costs|pc:saved|seller:v1|seller:img|cl:[\w-]{1,40}|jr:[\w-]{1,40}|v2:[\w-]{1,60}|hist2:[\w-]{1,60}|order:[\w:-]{1,70}|estPrice:[\w-]{1,60}|lang|theme|stepsOpen|explainOpen|histOpen|hist)$/;
 export const MAX_VALUE = 200000;
 export const SESSION_DAYS = 90;
 
@@ -92,11 +92,11 @@ export async function tgNotify(env, text) {
   await Promise.all(ids.map(id => tgApi(env, 'sendMessage', { chat_id: id, text: String(text).slice(0, 3500), disable_web_page_preview: true })));
 }
 
-// отправка файла в Telegram (резервные копии)
-export async function tgSendDoc(env, chatId, filename, content, caption) {
+// отправка файла в Telegram (резервные копии, документы)
+export async function tgSendDoc(env, chatId, filename, content, caption, type = 'application/json') {
   try {
     const f = new FormData(); f.append('chat_id', String(chatId)); if (caption) f.append('caption', String(caption).slice(0, 900));
-    f.append('document', new Blob([content], { type: 'application/json' }), filename);
+    f.append('document', new Blob([content], { type }), filename);
     const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendDocument`, { method: 'POST', body: f });
     return await r.json();
   } catch { return null; }

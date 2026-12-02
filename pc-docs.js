@@ -15,45 +15,52 @@
     'Выставить в сумах по курсу': 'Kurs bo‘yicha so‘mda yozish', 'Гарантия, месяцев': 'Kafolat, oy', 'Серийные номера (необязательно)': 'Seriya raqamlari (ixtiyoriy)', 'Серийный номер': 'Seriya raqami', 'Условия гарантии': 'Kafolat shartlari',
     [TERMS]: 'Kafolat ushbu talon ko‘rsatilganda amal qiladi. Mexanik shikast, suyuqlik tushishi, sotuvchi servisidan tashqarida ochish va ta’mirlash izlari, kuchlanish sakrashidan shikastlanishga tatbiq etilmaydi.',
     'Напечатать / PDF': 'Chop etish / PDF', 'от': 'dan', 'Наименование': 'Nomi', 'Ед.': 'Birlik', 'шт': 'dona', 'В том числе НДС 12%': 'Shu jumladan QQS 12%', 'НДС 12%': 'QQS 12%', 'Без НДС': 'QQSsiz', 'Всего к оплате': 'To‘lash uchun jami', 'Прописью': 'So‘z bilan',
-    'Всего наименований': 'Jami nomlar', 'Руководитель': 'Rahbar', 'Бухгалтер': 'Buxgalter', 'Отпустил': 'Berdi', 'Получил': 'Oldi', 'Дата продажи': 'Sotilgan sana', 'Продавец (подпись)': 'Sotuvchi (imzo)', 'С условиями ознакомлен (покупатель)': 'Shartlar bilan tanishdim (xaridor)', 'Гарантия': 'Kafolat', 'мес.': 'oy',
+    'Всего наименований': 'Jami nomlar', 'Руководитель': 'Rahbar', 'Бухгалтер': 'Buxgalter', 'Отпустил': 'Berdi', 'Получил': 'Oldi', 'Дата продажи': 'Sotilgan sana', 'Поставить печать и подпись': 'Muhr va imzo qo‘yilsin', 'Добавить печать и подпись в профиле': 'Profilda muhr va imzo qo‘shish', 'Отправить клиенту': 'Mijozga yuborish', 'Продавец (подпись)': 'Sotuvchi (imzo)', 'С условиями ознакомлен (покупатель)': 'Shartlar bilan tanishdim (xaridor)', 'Гарантия': 'Kafolat', 'мес.': 'oy',
   });
 
   /* суммы для документа: при необходимости переводим доллары в сумы построчно, чтобы строки сходились с итогом */
   function calc(d, inSum) {
-    const conv = inSum && d.cur === 'usd', dec = conv || d.cur !== 'usd' ? 0 : 2, k = dec ? 100 : 1;
+    const conv = inSum && d.cur === 'usd', cents = !conv && (d.cur === 'usd' || d.items.some(it => Math.abs(it.p - Math.round(it.p)) > 1e-9)), dec = cents ? 2 : 0, k = dec ? 100 : 1;
     const items = d.items.map(it => { const p = Math.round(it.p * (conv ? d.rate : 1) * k) / k; return Object.assign({}, it, { p, sum: Math.round(p * (it.q || 0) * k) / k }); });
     const sub = Math.round(items.reduce((a, i) => a + i.sum, 0) * k) / k, vat = d.vat ? Math.round(sub * 12 / 100 * k) / k : 0;
     return { items, sub, vat, total: Math.round((sub + vat) * k) / k, dec, code: conv || d.cur !== 'usd' ? 'uzs' : 'usd' };
   }
 
-  function print(type, f, d) {
-    const old = document.getElementById('printSheet'); if (old) old.remove();
-    const sh = el('div'); sh.id = 'printSheet';
+  const TITLES = { inv: 'Счёт на оплату', way: 'Накладная', war: 'Гарантийный талон' }, FILES = { inv: 'schet-', way: 'nakladnaya-', war: 'garantiya-' };
+  /* описание документа и сведения для истории */
+  function build(type, f, d) {
     const s = f.seller, c = calc(d, f.inSum), unit = c.code === 'uzs' ? tr('сум') : '$', money = v => `${A().fmt(v, c.dec)}`;
-    const title = { inv: 'Счёт на оплату', way: 'Накладная', war: 'Гарантийный талон' }[type];
     const req = [s.addr, s.ph, s.mail, s.web, s.inn ? tr('ИНН') + ' ' + s.inn : '', s.acc ? tr('Расчётный счёт') + ' ' + s.acc : '', s.bank ? tr('Банк') + ': ' + s.bank : '', s.mfo ? tr('МФО') + ' ' + s.mfo : ''].filter(Boolean).join(', ');
-    let h = `<div class="kph">${s.logo ? `<img src="${esc(s.logo)}" alt="">` : '<span></span>'}<div><b>${esc(s.n)}</b>${s.ph ? `<div>${esc(s.ph)}</div>` : ''}</div></div>
-      <h1>${esc(tr(title))} № ${esc(f.no)}</h1><div class="meta"><span>${esc(tr('Дата'))}: <b>${new Date().toLocaleDateString('ru-RU')}</b></span></div>
-      <p><b>${esc(tr('Продавец'))}:</b> ${esc(s.n)}${req ? ', ' + esc(req) : ''}</p><p><b>${esc(tr('Покупатель'))}:</b> ${esc(f.buyer || '________________')}${f.binn ? ', ' + esc(tr('ИНН') + ' ' + f.binn) : ''}</p>`;
+    const buyer = f.buyer ? window.Journal.requisites(f.buyer, f.binn) : '________________' + (f.binn ? ', ' + tr('ИНН') + ' ' + f.binn : '');
+    const m = { kind: type, no: f.no, file: FILES[type] + f.no, title: `${tr(TITLES[type])} № ${f.no}`, head: 'short', stamp: f.stamp !== false, meta: [[tr('Дата'), new Date().toLocaleDateString('ru-RU')]], parties: [[tr('Продавец'), [s.n, req].filter(Boolean).join(', ')], [tr('Покупатель'), buyer]] };
     if (type === 'war') {
-      h += `<table><thead><tr><th>№</th><th>${esc(tr('Наименование'))}</th><th>${esc(tr('Кол-во'))}</th><th>${esc(tr('Серийный номер'))}</th><th>${esc(tr('Гарантия'))}</th></tr></thead><tbody>${d.items.map((it, i) => `<tr><td>${i + 1}</td><td><b>${esc(it.nm || it.lb)}</b><div class="d">${esc(it.lb)}</div></td><td class="r">${it.q || 1}</td><td style="min-width:140px">${esc(f.serials[it.id] || '')}</td><td class="r">${esc(f.months)} ${esc(tr('мес.'))}</td></tr>`).join('')}</tbody></table>
-        <div class="kpterms"><p><b>${esc(tr('Условия гарантии'))}:</b> ${esc(f.terms)}</p></div>
-        <div class="kpsign"><span>${esc(tr('Продавец (подпись)'))} ______________</span><span>${esc(tr('М.П.'))}</span></div>
-        <div class="kpsign"><span>${esc(tr('С условиями ознакомлен (покупатель)'))} ______________</span></div>`;
+      Object.assign(m, {
+        cols: [{ h: '№', w: 5 }, { h: tr('Наименование'), w: 45 }, { h: tr('Кол-во'), w: 12, r: 1 }, { h: tr('Серийный номер'), w: 24 }, { h: tr('Гарантия'), w: 14, r: 1 }],
+        rows: d.items.map((it, i) => [String(i + 1), { t: it.nm || it.lb, b: 1, d: it.lb || '' }, String(it.q || 1), f.serials[it.id] || '', `${f.months} ${tr('мес.')}`]),
+        notes: [[tr('Условия гарантии'), f.terms]],
+        signs: [[{ l: tr('Продавец (подпись)'), sign: 1 }, { l: tr('М.П.'), mp: 1 }], [{ l: tr('С условиями ознакомлен (покупатель)') }]],
+      });
     } else {
       const w = window.numToWords(c.total.toFixed(2), c.code), words = w && !w.error ? w[A().lang() === 'uz' ? 'uz' : 'ru'] : '';
-      h += `<table><thead><tr><th>№</th><th>${esc(tr('Наименование'))}</th><th>${esc(tr('Ед.'))}</th><th>${esc(tr('Кол-во'))}</th><th>${esc(tr('Цена'))}, ${esc(unit)}</th><th>${esc(tr('Сумма'))}, ${esc(unit)}</th></tr></thead><tbody>${c.items.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.nm || it.lb)}</td><td>${esc(tr('шт'))}</td><td class="r">${esc(A().fmt(it.q, 2))}</td><td class="r">${money(it.p)}</td><td class="r">${money(it.sum)}</td></tr>`).join('')}</tbody></table>
-        <div class="tot"><div>${esc(tr('Итого'))}: <b>${money(c.sub)} ${esc(unit)}</b></div><div>${d.vat ? `${esc(tr('НДС 12%'))}: <b>${money(c.vat)} ${esc(unit)}</b>` : esc(tr('Без НДС'))}</div><div class="g">${esc(tr('Всего к оплате'))}: <b>${money(c.total)} ${esc(unit)}</b></div></div>
-        <div class="kpterms"><p>${esc(tr('Всего наименований'))}: ${c.items.length}</p><p><b>${esc(tr('Прописью'))}:</b> ${esc(words)}</p></div>
-        <div class="kpsign">${type === 'inv' ? `<span>${esc(tr('Руководитель'))} ______________ ${esc(s.dir)}</span><span>${esc(tr('Бухгалтер'))} ______________ ${esc(s.acct)}</span>` : `<span>${esc(tr('Отпустил'))} ______________</span><span>${esc(tr('Получил'))} ______________</span>`}<span>${esc(tr('М.П.'))}</span></div>`;
+      Object.assign(m, {
+        cols: [{ h: '№', w: 5 }, { h: tr('Наименование'), w: 44 }, { h: tr('Ед.'), w: 8 }, { h: tr('Кол-во'), w: 11, r: 1 }, { h: `${tr('Цена')}, ${unit}`, w: 15, r: 1 }, { h: `${tr('Сумма')}, ${unit}`, w: 17, r: 1 }],
+        rows: c.items.map((it, i) => [String(i + 1), it.nm || it.lb || '', tr(it.u || 'шт'), A().fmt(it.q, 3), money(it.p), money(it.sum)]),
+        totals: [{ l: tr('Итого'), v: `${money(c.sub)} ${unit}` }, d.vat ? { l: tr('НДС 12%'), v: `${money(c.vat)} ${unit}` } : { l: tr('Без НДС') }, { l: tr('Всего к оплате'), v: `${money(c.total)} ${unit}`, big: 1 }],
+        notes: [[tr('Всего наименований'), String(c.items.length)], [tr('Прописью'), words]],
+        signs: [type === 'inv' ? [{ l: tr('Руководитель'), name: s.dir || '', sign: 1 }, { l: tr('Бухгалтер'), name: s.acct || '' }, { l: tr('М.П.'), mp: 1 }] : [{ l: tr('Отпустил'), sign: 1 }, { l: tr('Получил') }, { l: tr('М.П.'), mp: 1 }]],
+      });
     }
-    sh.innerHTML = h; document.body.append(sh);
-    const prev = document.title; document.title = ({ inv: 'schet-', way: 'nakladnaya-', war: 'garantiya-' }[type]) + f.no;
-    document.body.classList.add('print-est');
-    const done = () => { document.body.classList.remove('print-est'); document.title = prev; sh.remove(); window.removeEventListener('afterprint', done); };
-    window.addEventListener('afterprint', done);
-    const img = sh.querySelector('img'), ready = img && img.decode ? img.decode().catch(() => {}) : Promise.resolve();
-    ready.then(() => setTimeout(() => window.print(), 300));
+    /* закупка: из истории приходит уже в сумах, из конфигуратора — в валюте сборки */
+    const pr = d.profit || {}, k = pr.uzs || d.cur !== 'usd' ? 1 : d.rate, total = type === 'war' ? 0 : c.total;
+    const info = { client: f.buyer, inn: f.binn, total, code: c.code, uzs: c.code === 'usd' ? total * d.rate : total, base: (pr.base || 0) * k, cost: (pr.cost || 0) * k, nocost: pr.nocost || 0, data: { items: d.items, cur: d.cur, rate: d.rate, vat: d.vat }, src: d.src || null };
+    return { m, info };
+  }
+  /* how: 'print' или 'send' */
+  function print(type, f, d, how) {
+    const { m, info } = build(type, f, d);
+    if (!f.typed) { m.no = window.Journal.numberFor(type, info); m.title = `${tr(TITLES[type])} № ${m.no}`; m.file = FILES[type] + m.no; }
+    window.Journal.record(m, info);
+    if (how === 'send') window.DocFile.send(m, window.Journal.findClient(f.buyer)); else window.DocFile.print(m);
   }
 
   /* saved — поля из сборки, onSave их сохраняет, d — содержимое сборки */
@@ -64,25 +71,31 @@
     const head = el('div', 'pcph', `<b>🧾 ${esc(tr('Документы'))}</b>`); const x = el('button', 'iconbtn', '✕'); x.type = 'button'; x.onclick = close; head.append(x);
     const body = el('div', 'pcbody'); box.append(head, body); ov.onclick = e => { if (e.target === ov) close(); };
     const field = (id, label, val, max) => `<label class="field shf"><span>${esc(tr(label))}</span><input type="text" id="${id}" maxlength="${max}" value="${esc(val || '')}"></label>`;
-    const now = new Date(), no = now.toISOString().slice(2, 10).replace(/-/g, '') + '-' + String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0');
+    const im = window.DocFile.images(), hasImg = !!(im.stamp || im.sign);
     body.innerHTML = `<label class="field shf"><span>${esc(tr('Вид документа'))}</span><select id="dt"><option value="inv">${esc(tr('Счёт на оплату'))}</option><option value="way">${esc(tr('Накладная'))}</option><option value="war">${esc(tr('Гарантийный талон'))}</option></select></label>
-      <div class="kpgrid">${field('dno', 'Номер документа', no, 30)}${field('dbn', 'Покупатель', st.buyer, 120)}${field('dbi', 'ИНН покупателя', st.binn, 20)}</div>
+      <div id="dcl"></div>
+      <div class="kpgrid">${field('dno', 'Номер документа', '', 30)}${field('dbn', 'Покупатель', st.buyer, 120)}${field('dbi', 'ИНН покупателя', st.binn, 20)}</div>
       <div class="kpgrid">${field('dsn', 'Ваша компания или имя', sv.n, 80)}${field('dsp', 'Телефон или @telegram', sv.ph, 60)}${field('dsa', 'Адрес', sv.addr, 120)}${field('dsi', 'ИНН', sv.inn, 20)}${field('dsc', 'Расчётный счёт', sv.acc, 30)}${field('dsb', 'Банк', sv.bank, 80)}${field('dsm', 'МФО', sv.mfo, 10)}</div>
       <label class="bgchk" id="dsumw"${d.cur === 'usd' ? '' : ' hidden'}><input type="checkbox" id="dsum"${st.inSum ? ' checked' : ''}> <span>${esc(tr('Выставить в сумах по курсу'))} (${esc(A().fmt(d.rate, 0))})</span></label>
+      ${hasImg ? `<label class="bgchk"><input type="checkbox" id="dstm" checked> <span>${esc(tr('Поставить печать и подпись'))}</span></label>` : `<p class="shnote"><a href="#/profile" id="dpf">${esc(tr('Добавить печать и подпись в профиле'))}</a></p>`}
       <div id="dwar" class="kpgrid1">${field('dmo', 'Гарантия, месяцев', st.months, 3)}<p class="shcap">${esc(tr('Серийные номера (необязательно)'))}</p>${d.items.map((it, i) => `<label class="field shf"><span>${i + 1}. ${esc(it.nm || it.lb)}</span><input type="text" class="dser" data-id="${esc(it.id)}" maxlength="60" value="${esc(st.serials[it.id] || '')}"></label>`).join('')}<label class="field shf"><span>${esc(tr('Условия гарантии'))}</span><textarea id="dtm" rows="3" maxlength="600">${esc(st.terms || tr(TERMS))}</textarea></label></div>
-      <div class="shbtns"><button type="button" class="pcbtn pr" id="dgo">🖨 ${esc(tr('Напечатать / PDF'))}</button></div>`;
+      <div class="shbtns"><button type="button" class="pcbtn pr" id="dgo">🖨 ${esc(tr('Напечатать / PDF'))}</button><button type="button" class="pcbtn" id="dsend">✈️ ${esc(tr('Отправить клиенту'))}</button></div>`;
     document.body.append(ov); document.body.classList.add('pcmodal');
     const q = s => body.querySelector(s);
-    const sync = () => { const war = q('#dt').value === 'war'; q('#dwar').hidden = !war; q('#dsumw').hidden = war || d.cur !== 'usd'; };
+    const pick = window.Journal.picker(c => { q('#dbn').value = c.n; q('#dbi').value = c.inn || ''; }); if (pick) q('#dcl').append(pick);
+    const pf = q('#dpf'); if (pf) pf.onclick = close;
+    let typed = false; q('#dno').oninput = () => { typed = !!q('#dno').value.trim(); };
+    const sync = () => { const t = q('#dt').value, war = t === 'war'; q('#dwar').hidden = !war; q('#dsumw').hidden = war || d.cur !== 'usd'; if (!typed) q('#dno').value = window.Journal.nextNo(t); };
     q('#dt').value = st.type; q('#dt').onchange = sync; sync();
-    q('#dgo').onclick = () => {
+    const go = how => {
       const seller = Object.assign(readSeller(), { n: q('#dsn').value.trim(), ph: q('#dsp').value.trim(), addr: q('#dsa').value.trim(), inn: q('#dsi').value.trim(), acc: q('#dsc').value.trim(), bank: q('#dsb').value.trim(), mfo: q('#dsm').value.trim() });
       writeSeller(seller);
       const serials = {}; body.querySelectorAll('.dser').forEach(i => { if (i.value.trim()) serials[i.dataset.id] = i.value.trim(); });
-      const terms = q('#dtm').value.trim(), f = { type: q('#dt').value, buyer: q('#dbn').value.trim(), binn: q('#dbi').value.trim(), months: q('#dmo').value.trim() || '12', serials, terms: terms === tr(TERMS) ? '' : terms, inSum: q('#dsum').checked };
+      const terms = q('#dtm').value.trim(), type = q('#dt').value, f = { type, buyer: q('#dbn').value.trim(), binn: q('#dbi').value.trim(), months: q('#dmo').value.trim() || '12', serials, terms: terms === tr(TERMS) ? '' : terms, inSum: q('#dsum').checked };
       onSave(f); close();
-      print(f.type, Object.assign({}, f, { seller, no: q('#dno').value.trim() || no, terms: terms || tr(TERMS) }), d);
+      print(type, Object.assign({}, f, { seller, no: q('#dno').value.trim() || window.Journal.nextNo(type), typed, stamp: q('#dstm') ? q('#dstm').checked : false, terms: terms || tr(TERMS) }), d, how);
     };
+    q('#dgo').onclick = () => go('print'); q('#dsend').onclick = () => go('send');
   }
 
   window.PCDocs = { open, print, calc };

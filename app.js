@@ -477,6 +477,9 @@
     if (id === 'estimate' && window.Estimate) return window.Estimate.open(view);
     if (/^account/.test(id) && window.Account) return window.Account.open(view);
     if (id === 'my' && window.My) return window.My.open(view);
+    if (id === 'clients' && window.Journal) return window.Journal.openClients(view);
+    const dm = /^documents(?:\/(\w+))?$/.exec(id);
+    if (dm && window.Journal) return window.Journal.openDocs(view, dm[1]);
     const pm = /^profile(?:\/(\w+))?$/.exec(id);
     if (pm && window.Profile) return window.Profile.open(view, pm[1]);
     const cm = /^c\/(.+)$/.exec(id);

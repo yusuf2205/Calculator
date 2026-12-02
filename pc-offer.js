@@ -56,11 +56,16 @@
       <div class="kplogo" id="kpv"></div>
       <div class="kpgrid">${field('kpc', 'Заказчик', kp.client, '', 120)}${field('kpd', 'Цены действуют, дней', kp.days, '', 3)}${field('kpw', 'Гарантия', kp.warranty, 'Например: 12 месяцев', 80)}${field('kpm', 'Примечание', kp.note, 'Например: доставка и сборка бесплатно', 200)}</div>
       <p class="shnote">${esc(tr('Срок действия и гарантия попадут и на страницу по ссылке «Поделиться».'))}</p>
-      <div class="shbtns"><button type="button" class="pcbtn pr" id="kpgo">🖨 ${esc(tr('Создать PDF'))}</button><button type="button" class="pcbtn" id="kpsv">💾 ${esc(tr('Сохранить'))}</button></div>`;
+      <div id="kpst"></div>
+      <div class="shbtns"><button type="button" class="pcbtn pr" id="kpgo">🖨 ${esc(tr('Создать PDF'))}</button><button type="button" class="pcbtn" id="kpsend">✈️ ${esc(tr('Отправить клиенту'))}</button><button type="button" class="pcbtn" id="kpsv">💾 ${esc(tr('Сохранить'))}</button></div>`;
     document.body.append(ov); document.body.classList.add('pcmodal');
     const q = s => body.querySelector(s);
     const drawLogo = () => { const v = q('#kpv'); v.innerHTML = ''; if (!logo) return; const i = el('img'); i.src = logo; i.alt = ''; const b = el('button', 'pclink', esc(tr('Убрать логотип'))); b.type = 'button'; b.onclick = () => { logo = ''; q('#kpl').value = ''; drawLogo(); }; v.append(i, b); };
     drawLogo();
+    const im = window.DocFile.images();
+    if (im.stamp || im.sign) q('#kpst').innerHTML = `<label class="bgchk"><input type="checkbox" id="kpstm" checked> <span>${esc(tr('Поставить печать и подпись'))}</span></label>`;
+    else { const a = el('a', 'shnote', esc(tr('Добавить печать и подпись в профиле'))); a.href = '#/profile'; a.onclick = close; q('#kpst').append(a); }
+    const pick = window.Journal.picker(c => { q('#kpc').value = c.n; }); if (pick) q('#kpst').before(pick);
     q('#kpl').onchange = e => { const f = e.target.files[0]; if (f) shrinkLogo(f).then(d => { logo = d; drawLogo(); }).catch(() => alert(tr('Не удалось прочитать картинку'))); };
     const store = () => {
       const seller = { n: q('#kpn').value.trim(), ph: q('#kpp').value.trim(), addr: q('#kpa').value.trim(), logo };
@@ -70,33 +75,33 @@
       onSave(k); return { seller: Object.assign(full, seller), kp: k };
     };
     q('#kpsv').onclick = () => { store(); close(); };
-    q('#kpgo').onclick = () => { const s = store(); close(); print(s.seller, s.kp, data()); };
+    const go = how => { const stamp = q('#kpstm') ? q('#kpstm').checked : false, s = store(); close(); print(s.seller, Object.assign({}, s.kp, { stamp }), data(), how); };
+    q('#kpgo').onclick = () => go('print'); q('#kpsend').onclick = () => go('send');
   }
 
-  /* d: { title, items: [{lb, nm, sp, q, p, sum}], money(v), sub, vat, vatSum, total, uzs (строка), inst } */
-  function print(seller, kp, d) {
-    const old = document.getElementById('printSheet'); if (old) old.remove();
-    const sh = el('div'); sh.id = 'printSheet';
-    const now = new Date(), no = now.toISOString().slice(2, 10).replace(/-/g, '') + '-' + String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0');
-    const off = offerOf(kp) || {};
-    const rows = d.items.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.lb)}</td><td><b>${esc(it.nm)}</b>${it.sp ? `<div class="d">${esc(it.sp)}</div>` : ''}</td><td class="r">${it.q ? esc(A().fmt(it.q, 2)) : ''}</td><td class="r">${it.p ? esc(d.money(it.p)) : '—'}</td><td class="r">${it.sum ? esc(d.money(it.sum)) : '—'}</td></tr>`).join('');
-    const line = (l, v) => (v ? `<p><b>${esc(tr(l))}:</b> ${esc(v)}</p>` : '');
-    const def = seller.def || {};
-    sh.innerHTML = `${window.Profile.header(seller, true)}
-      <h1>${esc(tr('Коммерческое предложение'))}${d.title ? ': ' + esc(d.title) : ''}</h1>
-      <div class="meta"><span>${esc(tr('Предложение №'))} <b>${no}</b></span><span>${esc(tr('Дата'))}: <b>${now.toLocaleDateString('ru-RU')}</b></span>${kp.client ? `<span>${esc(tr('Заказчик'))}: <b>${esc(kp.client)}</b></span>` : ''}</div>
-      <table><thead><tr><th>№</th><th>${esc(tr('Комплектующее'))}</th><th>${esc(tr('Модель / название'))}</th><th>${esc(tr('Кол-во'))}</th><th>${esc(tr('Цена'))}</th><th>${esc(tr('Сумма'))}</th></tr></thead><tbody>${rows}</tbody></table>
-      <div class="tot"><div>${esc(tr('Итого'))}: <b>${esc(d.money(d.sub))}</b></div>${d.vat ? `<div>${esc(tr('НДС'))} 12%: <b>${esc(d.money(d.vatSum))}</b></div>` : ''}<div class="g">${esc(tr(d.vat ? 'Всего с НДС' : 'Всего'))}: <b>${esc(d.money(d.total))}</b></div>${d.uzs ? `<div class="w">≈ ${esc(d.uzs)}</div>` : ''}</div>
-      <div class="kpterms">${d.inst ? `<p><b>${esc(tr('Рассрочка'))}:</b> ${esc(tr('Первый взнос'))} ${esc(d.money(d.inst.down))}, ${d.inst.months} ${esc(tr('мес.'))} × ${esc(d.money(d.inst.monthly))} = ${esc(d.money(d.inst.total))}</p>` : ''}${line('Цены действительны до', off.until)}${line('Гарантия', off.warranty)}${line('Доставка', def.delivery)}${line('Порядок оплаты', def.payment)}${line('Примечание', off.note)}</div>
-      <div class="kpsign"><span>${esc(tr('Подпись'))} ______________${seller.dir ? ' ' + esc(seller.dir) : ''}</span><span>${esc(tr('М.П.'))}</span></div>
-      <div class="ft">${esc(tr('Составлено в приложении «Калькулятор»'))} · <a href="https://toppro.uz">toppro.uz</a></div>`;
-    document.body.append(sh);
-    const prev = document.title; document.title = 'kp-' + no;
-    document.body.classList.add('print-est');
-    const done = () => { document.body.classList.remove('print-est'); document.title = prev; sh.remove(); window.removeEventListener('afterprint', done); };
-    window.addEventListener('afterprint', done);
-    const img = sh.querySelector('img'), ready = img && img.decode ? img.decode().catch(() => {}) : Promise.resolve();
-    ready.then(() => setTimeout(() => window.print(), 300));
+  /* d: { title, items: [{lb, nm, sp, q, p, sum}], money(v), cur, rate, sub, vat, vatSum, total, uzs (строка), inst, src, profit, sample } */
+  function build(seller, kp, d, no) {
+    const off = offerOf(kp) || {}, def = seller.def || {};
+    const notes = [];
+    const line = (l, v) => { if (v) notes.push([tr(l), v]); };
+    if (d.inst) line('Рассрочка', `${tr('Первый взнос')} ${d.money(d.inst.down)}, ${d.inst.months} ${tr('мес.')} × ${d.money(d.inst.monthly)} = ${d.money(d.inst.total)}`);
+    line('Цены действительны до', off.until); line('Гарантия', off.warranty); line('Доставка', def.delivery); line('Порядок оплаты', def.payment); line('Примечание', off.note);
+    return {
+      kind: 'kp', no, file: 'kp-' + no, title: tr('Коммерческое предложение') + (d.title ? ': ' + d.title : ''), head: 'req', stamp: kp.stamp !== false,
+      meta: [[tr('Предложение №'), no], [tr('Дата'), new Date().toLocaleDateString('ru-RU')], ...(kp.client ? [[tr('Заказчик'), kp.client]] : [])],
+      cols: [{ h: '№', w: 5 }, { h: tr('Комплектующее'), w: 19 }, { h: tr('Модель / название'), w: 38 }, { h: tr('Кол-во'), w: 9, r: 1 }, { h: tr('Цена'), w: 14, r: 1 }, { h: tr('Сумма'), w: 15, r: 1 }],
+      rows: d.items.map((it, i) => [String(i + 1), it.lb || '', { t: it.nm || '', b: 1, d: it.sp || '' }, it.q ? A().fmt(it.q, 2) : '', it.p ? d.money(it.p) : '—', it.sum ? d.money(it.sum) : '—']),
+      totals: [{ l: tr('Итого'), v: d.money(d.sub) }, ...(d.vat ? [{ l: tr('НДС') + ' 12%', v: d.money(d.vatSum) }] : []), { l: tr(d.vat ? 'Всего с НДС' : 'Всего'), v: d.money(d.total), big: 1 }],
+      approx: d.uzs ? '≈ ' + d.uzs : '', notes, signs: [[{ l: tr('Подпись'), name: seller.dir || '', sign: 1 }, { l: tr('М.П.'), mp: 1 }]],
+    };
+  }
+  /* how: 'print' или 'send' */
+  function print(seller, kp, d, how) {
+    const J = window.Journal, usd = d.cur === 'usd', k = usd ? d.rate : 1, pr = d.profit || {};
+    const info = { client: kp.client, total: d.total, code: usd ? 'usd' : 'uzs', uzs: d.total * k, base: (pr.base || 0) * k, cost: (pr.cost || 0) * k, nocost: pr.nocost || 0, data: { items: d.items, cur: d.cur, rate: d.rate, vat: d.vat }, src: d.src || null };
+    const m = build(seller, kp, d, d.sample ? '0' : J.numberFor('kp', info));
+    if (!d.sample) J.record(m, info);
+    if (how === 'send') window.DocFile.send(m, J.findClient(kp.client)); else window.DocFile.print(m);
   }
 
   window.PCOffer = { installment, offerOf, open, print, shrinkLogo, _readSeller: readSeller };

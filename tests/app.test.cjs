@@ -162,3 +162,59 @@ test('шкала спидометра', () => {
   assert.equal(p(0), 0); assert.equal(p(-5), 0); assert.equal(p(1e9), 1);
   assert.ok(p(10) > p(1) && p(100) > p(10));
 });
+
+test('клиенты, номера документов, оплаты и отчёт', () => {
+  const J = window.Journal;
+  J.saveClient({ n: 'ООО «Альфа»', inn: '111', addr: 'Ташкент', bank: 'Банк' });
+  assert.match(J.requisites('ооо альфа', ''), /111.*Ташкент.*Банк/);
+  J.remember('Бета', '222'); J.remember('бета', ''); assert.equal(J.clients().length, 2);
+  const now = Date.now(), yy = String(new Date(now).getFullYear()).slice(2);
+  assert.equal(J.nextNo('inv'), yy + '-001');
+  const info = { client: 'Бета', total: 112, code: 'uzs', uzs: 1120000, base: 1000000, cost: 700000, data: { items: [{ nm: 'x', q: 1, p: 1 }], vat: true } };
+  const r = J.record({ kind: 'inv', no: J.numberFor('inv', info) }, info);
+  assert.equal(J.numberFor('inv', info), r.no);
+  assert.equal(J.nextNo('inv'), yy + '-002'); assert.equal(J.nextNo('kp'), yy + '-001');
+  assert.deepEqual(plain(J.report()), { months: [], wait: 1, waitSum: 1120000 });
+  J.setPaid(r, true, new Date(2026, 2, 5).getTime());
+  const rp = J.report(); assert.equal(rp.months[0].key, '2026-03'); assert.equal(rp.months[0].profit, 300000); assert.equal(rp.wait, 0);
+  J.record({ kind: 'inv', no: r.no }, info); assert.equal(J.records().length, 1); assert.ok(J.records()[0].paid);
+  J.setCost(J.records()[0], '800 000'); assert.equal(J.report().months[0].profit, 200000);
+});
+
+test('PDF-файл: структура, ссылки и таблица смещений', () => {
+  const D = window.DocFile;
+  const bytes = D.pdfBytes([{ jpeg: new Uint8Array([255, 216, 255, 217]), w: 1240, h: 1754, links: [{ x: 10, y: 20, w: 100, h: 30, url: 'https://toppro.uz' }] }, { jpeg: new Uint8Array([255, 216]), w: 1240, h: 1754, links: [] }]);
+  const text = Buffer.from(bytes).toString('latin1');
+  assert.ok(text.startsWith('%PDF-1.4') && text.endsWith('%%EOF'));
+  assert.match(text, /\/Count 2/); assert.match(text, /\/URI \(https:\/\/toppro\.uz\)/);
+  const xref = +/startxref\n(\d+)/.exec(text)[1]; assert.ok(text.slice(xref).startsWith('xref'));
+  [...text.slice(xref).matchAll(/^(\d{10}) 00000 n /gm)].forEach((m, i) => assert.ok(text.slice(+m[1]).startsWith(`${i + 1} 0 obj`), 'объект ' + (i + 1)));
+});
+
+test('QR внизу документов и прозрачный фон печати', () => {
+  const D = window.DocFile;
+  assert.equal(D.tgName({ tg: 'ivan_shop' }), 'ivan_shop'); assert.equal(D.tgName({ ph: '+998 90 000 00 00, @ivan_shop' }), 'ivan_shop'); assert.equal(D.tgName({ ph: 'mail@site.uz' }), '');
+  assert.deepEqual(plain(D.qrTargets({ tg: '@ivan_shop' }).map(x => x.url)), ['https://t.me/ivan_shop', 'https://toppro.uz']);
+  assert.equal(D.qrTargets({ def: { noqr: true } }).length, 0);
+  const px = new Uint8ClampedArray(10 * 10 * 4).fill(240); for (let i = 3; i < px.length; i += 4) px[i] = 255;
+  const at = (5 * 10 + 4) * 4; px.set([20, 40, 160, 255], at);
+  assert.deepEqual(plain(window.Profile.clearLight(px, 10, 10)), { x: 4, y: 5, w: 1, h: 1 });
+  assert.equal(px[3], 0); assert.equal(px[at + 3], 255);
+});
+
+test('PDF в Telegram: только свой чат, только PDF, лимит в час', async () => {
+  const mod = await import(pathToFileURL(path.join(ROOT, 'functions/api/senddoc.js')));
+  const meta = new Map(); let user = { id: '5' }; const sent = [];
+  const env = { TELEGRAM_BOT_TOKEN: 't', DB: { prepare: sql => ({ bind: (...a) => ({ first: async () => (/FROM sessions/.test(sql) ? user : meta.has(a[0]) ? { v: meta.get(a[0]) } : null), run: async () => { meta.set(a[0], a[1]); } }) }) } };
+  const real = global.fetch; global.fetch = async (url, o) => { sent.push([url, o.body.get('chat_id'), o.body.get('document').type]); return { json: async () => ({ ok: true }) }; };
+  const req = (body, h = {}) => new Request('https://x.uz/api/senddoc?name=schet-1&title=t', { method: 'POST', body, headers: Object.assign({ origin: 'https://x.uz', 'x-requested-with': 'app', cookie: 'sid=' + 'a'.repeat(64) }, h) });
+  try {
+    const st = async r => (await mod.onRequestPost({ request: r, env })).status;
+    assert.equal(await st(req('%PDF-1.4 x')), 200); assert.deepEqual(sent[0].slice(1), ['5', 'application/pdf']);
+    assert.equal(await st(req('<html>')), 400);
+    assert.equal(await st(req('%PDF-1.4', { origin: 'https://evil.com' })), 403);
+    assert.equal(await st(req('%PDF-1.4', { cookie: '' })), 401);
+    meta.set('send:5', JSON.stringify(Array(30).fill(Date.now()))); assert.equal(await st(req('%PDF-1.4')), 429);
+  } finally { global.fetch = real; }
+  assert.equal(mod.fileName('../a b.pdf'), '..-a-b.pdf');
+});

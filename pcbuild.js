@@ -390,12 +390,14 @@
     function drawRows() { section(secMain, 'main', 'Основные комплектующие'); section(secExtra, 'extra', 'Периферия и прочее'); }
 
     const bx = el('button', 'estbtn pr', '⬇ ' + esc(tr('Скачать Excel'))); bx.type = 'button'; bx.onclick = () => downloadXlsx();
-    const bp = el('button', 'estbtn', '🖨 ' + esc(tr('PDF / Печать'))); bp.type = 'button'; bp.onclick = () => printSheet();
+    const bp = el('button', 'estbtn', '🖨 ' + esc(tr('PDF / Печать'))); bp.type = 'button'; bp.onclick = () => output('print');
+    const bt = el('button', 'estbtn', '✈️ ' + esc(tr('PDF клиенту'))); bt.type = 'button'; bt.onclick = () => { if (!usable().length) { alert(tr('Сборка пуста — введите цены')); return; } output('send'); };
+    const bh = el('a', 'estbtn', '🗂️ ' + esc(tr('История документов'))); bh.href = '#/documents';
     const bk = el('button', 'estbtn', '📄 ' + esc(tr('Коммерческое предложение'))); bk.type = 'button';
     bk.onclick = () => { if (!usable().length) { alert(tr('Сборка пуста — введите цены')); return; } window.PCOffer.open(S.kp, k => { S.kp = k; save(); }, offerData); };
     const bd = el('button', 'estbtn', '🧾 ' + esc(tr('Счёт, накладная, гарантия'))); bd.type = 'button';
     bd.onclick = () => { if (!usable().length) { alert(tr('Сборка пуста — введите цены')); return; } window.PCDocs.open(S.docs, f => { S.docs = f; save(); }, offerData()); };
-    acts.append(bx, bp, bk, bd);
+    acts.append(bx, bp, bt, bk, bd, bh);
     { const bs = el('button', 'estbtn', '↗ ' + esc(tr('Поделиться'))); bs.type = 'button'; bs.onclick = () => shareLink(); acts.append(bs); }
     const bc = el('button', 'estbtn danger', esc(tr('Очистить сборку'))); bc.type = 'button';
     bc.onclick = () => { if (!confirm(tr('Очистить сборку?'))) return; const keep = { cur: S.cur, rate: S.rate }; S = Object.assign(blank(), keep); save(); view.innerHTML = ''; window.dispatchEvent(new HashChangeEvent('hashchange')); };
@@ -413,25 +415,21 @@
   function offerData() {
     const t = totals();
     return {
-      title: S.title, cur: S.cur, rate: rate(), items: usable().map(it => ({ id: it.id, lb: label(it), nm: it.name, sp: specOf(it), q: qtyOf(it), p: num(it.price), sum: rowSum(it) })),
+      title: S.title, cur: S.cur, rate: rate(), src: { t: 'pc', state: clone(S) }, profit: (g => ({ base: g.sell, cost: g.buy, nocost: g.no }))(profit()), items: usable().map(it => ({ id: it.id, lb: label(it), nm: it.name, sp: specOf(it), q: qtyOf(it), p: num(it.price), sum: rowSum(it) })),
       money: v => `${fmt(v, dec())} ${cs()}`, sub: t.sub, vat: S.vat, vatSum: t.vat, total: t.total, uzs: S.cur === 'usd' && t.total > 0 ? `${fmt(Math.round(t.uzs), 0)} ${tr('сум')} (${fmt(rate(), 0)})` : '', inst: instNow(),
     };
   }
-  function printSheet() {
-    const t = totals(); let sh = document.getElementById('printSheet'); if (sh) sh.remove();
-    sh = el('div'); sh.id = 'printSheet';
-    const rows = usable().map((it, i) => `<tr><td>${i + 1}</td><td>${esc(label(it))}</td><td><b>${esc(it.name)}</b>${specOf(it) ? `<div class="d">${esc(specOf(it))}</div>` : ''}</td><td class="r">${qtyOf(it) ? esc(fmt(qtyOf(it), 2)) : ''}</td><td class="r">${num(it.price) ? esc(fmt(num(it.price), dec())) : '—'}</td><td class="r">${rowSum(it) ? esc(fmt(rowSum(it), dec())) : '—'}</td></tr>`).join('');
-    sh.innerHTML = `<h1>${esc(tr('Конфигуратор ПК'))}${S.title ? ': ' + esc(S.title) : ''}</h1><div class="meta"><span>${esc(tr('Дата'))}: <b>${dateStr()}</b></span></div>
-      <table><thead><tr><th>№</th><th>${esc(tr('Комплектующее'))}</th><th>${esc(tr('Модель / название'))}</th><th>${esc(tr('Кол-во'))}</th><th>${esc(tr('Цена'))}, ${esc(cs())}</th><th>${esc(tr('Сумма'))}, ${esc(cs())}</th></tr></thead><tbody>${rows}</tbody></table>
-      <div class="tot"><div>${esc(tr('Итого'))}: <b>${esc(fmt(t.sub, dec()))} ${esc(cs())}</b></div>${S.vat ? `<div>${esc(tr('НДС'))} ${VAT}%: <b>${esc(fmt(t.vat, dec()))} ${esc(cs())}</b></div>` : ''}<div class="g">${esc(tr(S.vat ? 'Всего с НДС' : 'Всего'))}: <b>${esc(fmt(t.total, dec()))} ${esc(cs())}</b></div>${S.cur === 'usd' && t.total > 0 ? `<div class="w">≈ ${esc(fmt(Math.round(t.uzs), 0))} ${esc(tr('сум'))} (${esc(fmt(rate(), 0))})</div>` : ''}</div>
-      ${instNow() ? `<div class="kpterms"><p><b>${esc(tr('Рассрочка'))}:</b> ${esc(instText(instNow()))}</p></div>` : ''}
-      <div class="ft">${esc(tr('Составлено в приложении «Калькулятор»'))} · <a href="https://toppro.uz">toppro.uz</a></div>`;
-    document.body.append(sh);
-    const prev = document.title; document.title = 'pc-build-' + new Date().toISOString().slice(0, 10);
-    document.body.classList.add('print-est');
-    const done = () => { document.body.classList.remove('print-est'); document.title = prev; sh.remove(); window.removeEventListener('afterprint', done); };
-    window.addEventListener('afterprint', done);
-    setTimeout(() => window.print(), 300);
+  /* how: 'print' или 'send' */
+  function output(how) {
+    const t = totals(), inst = instNow();
+    const m = {
+      kind: 'pcb', file: 'pc-build-' + new Date().toISOString().slice(0, 10), title: tr('Конфигуратор ПК') + (S.title ? ': ' + S.title : ''), head: 'full', stamp: false, meta: [[tr('Дата'), dateStr()]],
+      cols: [{ h: '№', w: 5 }, { h: tr('Комплектующее'), w: 19 }, { h: tr('Модель / название'), w: 38 }, { h: tr('Кол-во'), w: 9, r: 1 }, { h: `${tr('Цена')}, ${cs()}`, w: 14, r: 1 }, { h: `${tr('Сумма')}, ${cs()}`, w: 15, r: 1 }],
+      rows: usable().map((it, i) => [String(i + 1), label(it), { t: it.name || '', b: 1, d: specOf(it) }, qtyOf(it) ? fmt(qtyOf(it), 2) : '', num(it.price) ? fmt(num(it.price), dec()) : '—', rowSum(it) ? fmt(rowSum(it), dec()) : '—']),
+      totals: [{ l: tr('Итого'), v: `${fmt(t.sub, dec())} ${cs()}` }, ...(S.vat ? [{ l: `${tr('НДС')} ${VAT}%`, v: `${fmt(t.vat, dec())} ${cs()}` }] : []), { l: tr(S.vat ? 'Всего с НДС' : 'Всего'), v: `${fmt(t.total, dec())} ${cs()}`, big: 1 }],
+      approx: S.cur === 'usd' && t.total > 0 ? `≈ ${fmt(Math.round(t.uzs), 0)} ${tr('сум')} (${fmt(rate(), 0)})` : '', notes: inst ? [[tr('Рассрочка'), instText(inst)]] : [],
+    };
+    if (how === 'send') window.DocFile.send(m); else window.DocFile.print(m);
   }
   function buildXlsx() {
     const X = window.Estimate && window.Estimate._x; if (!X) return null;
