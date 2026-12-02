@@ -88,7 +88,7 @@
     try {
       const r = await api('/api/me'); if (!r.ok) return;
       configured = r.data.configured !== false;
-      if (r.data.user) { const first = !user; user = Object.assign({}, r.data.user, { admin: !!r.data.admin }); W('sync:user', user); paintHeader(); if (first) { await syncNow(); } else syncNow(); }
+      if (r.data.user) { const first = !user, wasAdmin = !!(user && user.admin); user = Object.assign({}, r.data.user, { admin: !!r.data.admin }); W('sync:user', user); paintHeader(); if (/^#\/account/.test(location.hash) && (first || wasAdmin !== user.admin)) open(document.getElementById('view')); if (first) { await syncNow(); } else syncNow(); }
       else if (user) logoutLocal();
     } catch { /* офлайн */ }
   }
@@ -120,7 +120,7 @@
     try {
       const r = await api('/api/auth/poll', { method: 'POST', body: JSON.stringify({ token: p.token }) });
       const d = r.data || {};
-      if (d.ok) { clearPending(); user = d.user; W('sync:user', user); paintHeader(); syncNow(); if (view && /^#\/account/.test(location.hash)) open(view); else toast(tr('Вы вошли')); }
+      if (d.ok) { clearPending(); user = d.user; W('sync:user', user); paintHeader(); loadUser(); if (view && /^#\/account/.test(location.hash)) open(view); else toast(tr('Вы вошли')); }
       else if (d.denied || d.expired) { clearPending(); if (view && /^#\/account/.test(location.hash)) open(view); }
     } catch { /* офлайн — попробуем позже */ } finally { pollBusy = false; }
   }
@@ -146,6 +146,7 @@
     const head = el('div', 'head'); head.innerHTML = `<span class="ico big" style="--c:#0ea5e9">👤</span><div><h1>${esc(tr('Вход и синхронизация'))}</h1><p class="sub">${esc(tr('Данные на всех устройствах'))}</p></div>`;
     view.append(back, head);
     const box = el('div', 'panel acc'); view.append(box);
+    if (window.Profile) view.append(window.Profile.menu(user));
     const err = /err=/.test(location.hash) ? el('div', 'syncerr big', esc(tr('Ошибка входа. Попробуйте ещё раз.'))) : null;
     if (err) box.append(err);
     if (!user) {
@@ -180,8 +181,6 @@
       const b3 = el('button', 'estbtn danger', esc(tr('Удалить мои данные из облака'))); b3.type = 'button';
       b3.onclick = async () => { if (!confirm(tr('Удалить данные из облака и аккаунт? На устройствах данные останутся.'))) return; try { await api('/api/sync', { method: 'DELETE' }); } catch { /* ignore */ } logoutLocal(); open(view); };
       row.append(b1, b2, b3); box.append(row);
-      { const my = el('a', 'estbtn pr', '📂 ' + esc(tr('Мои ссылки и заявки'))); my.href = '#/my'; my.style.textDecoration = 'none'; my.style.display = 'inline-block'; box.append(my); }
-      if (user.admin) { const ad = el('a', 'estbtn pr', '🛠 Админ-панель'); ad.href = '/admin.html'; ad.style.textDecoration = 'none'; ad.style.display = 'inline-block'; box.append(ad); }
       box.append(el('p', 'accinfo small', esc(tr('Не синхронизируются: ключ Claude и курсы валют. Они остаются только на устройстве.'))));
       const bk = backups();
       if (bk.length) {

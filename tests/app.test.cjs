@@ -146,3 +146,13 @@ test('характеристики компьютера из вывода ком
   assert.equal(d.cleanGpu('Adreno (TM) 740'), 'Adreno (TM) 740');
   assert.ok(!/[\r\n"]/.test(d.WIN_CMD));
 });
+
+test('профиль продавца и резервная копия', () => {
+  const p = window.Profile;
+  assert.equal(p.filled({}), 0);
+  assert.equal(p.filled({ n: 'a', ph: 'b', addr: 'c', inn: 'd', acc: 'e', bank: 'f', mfo: 'g', logo: 'h', def: { warranty: 'i', payment: 'j' } }), 100);
+  assert.match(p.header({ n: '<b>ООО</b>', mail: 'a@b.uz' }), /&lt;b&gt;ООО[\s\S]*a@b\.uz/);
+  assert.equal(p.header({}), '');
+  assert.deepEqual(plain(p.parseBackup(JSON.stringify({ toppro: 'backup', data: { 'seller:v1': '{}', 'sync:user': 'x', 'agent:key': 'y' } }))), [['seller:v1', '{}']]);
+  assert.equal(p.parseBackup('{}'), null); assert.equal(p.parseBackup('x'), null);
+});

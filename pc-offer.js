@@ -44,7 +44,7 @@
 
   /* окно с данными предложения. data() возвращает содержимое сборки, onSave(kp) сохраняет поля в сборку */
   function open(kp0, onSave, data) {
-    const sv = readSeller(), kp = Object.assign({ client: '', days: '7', warranty: '', note: '' }, kp0 || {});
+    const sv = readSeller(), def = sv.def || {}, kp = Object.assign({ client: '', days: def.days || '7', warranty: def.warranty || '', note: def.note || '' }, kp0 || {});
     let logo = sv.logo || '';
     const ov = el('div', 'pcov'), box = el('div', 'pcpick'); ov.append(box);
     const close = () => { ov.remove(); document.body.classList.remove('pcmodal'); };
@@ -65,8 +65,9 @@
     const store = () => {
       const seller = { n: q('#kpn').value.trim(), ph: q('#kpp').value.trim(), addr: q('#kpa').value.trim(), logo };
       writeSeller(seller);
+      const full = readSeller();
       const k = { client: q('#kpc').value.trim(), days: q('#kpd').value.trim(), warranty: q('#kpw').value.trim(), note: q('#kpm').value.trim() };
-      onSave(k); return { seller, kp: k };
+      onSave(k); return { seller: Object.assign(full, seller), kp: k };
     };
     q('#kpsv').onclick = () => { store(); close(); };
     q('#kpgo').onclick = () => { const s = store(); close(); print(s.seller, s.kp, data()); };
@@ -80,13 +81,14 @@
     const off = offerOf(kp) || {};
     const rows = d.items.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.lb)}</td><td><b>${esc(it.nm)}</b>${it.sp ? `<div class="d">${esc(it.sp)}</div>` : ''}</td><td class="r">${it.q ? esc(A().fmt(it.q, 2)) : ''}</td><td class="r">${it.p ? esc(d.money(it.p)) : '—'}</td><td class="r">${it.sum ? esc(d.money(it.sum)) : '—'}</td></tr>`).join('');
     const line = (l, v) => (v ? `<p><b>${esc(tr(l))}:</b> ${esc(v)}</p>` : '');
-    sh.innerHTML = `<div class="kph">${seller.logo ? `<img src="${esc(seller.logo)}" alt="">` : '<span></span>'}<div><b>${esc(seller.n)}</b>${seller.ph ? `<div>${esc(seller.ph)}</div>` : ''}${seller.addr ? `<div>${esc(seller.addr)}</div>` : ''}</div></div>
+    const def = seller.def || {};
+    sh.innerHTML = `${window.Profile.header(seller, true)}
       <h1>${esc(tr('Коммерческое предложение'))}${d.title ? ': ' + esc(d.title) : ''}</h1>
       <div class="meta"><span>${esc(tr('Предложение №'))} <b>${no}</b></span><span>${esc(tr('Дата'))}: <b>${now.toLocaleDateString('ru-RU')}</b></span>${kp.client ? `<span>${esc(tr('Заказчик'))}: <b>${esc(kp.client)}</b></span>` : ''}</div>
       <table><thead><tr><th>№</th><th>${esc(tr('Комплектующее'))}</th><th>${esc(tr('Модель / название'))}</th><th>${esc(tr('Кол-во'))}</th><th>${esc(tr('Цена'))}</th><th>${esc(tr('Сумма'))}</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="tot"><div>${esc(tr('Итого'))}: <b>${esc(d.money(d.sub))}</b></div>${d.vat ? `<div>${esc(tr('НДС'))} 12%: <b>${esc(d.money(d.vatSum))}</b></div>` : ''}<div class="g">${esc(tr(d.vat ? 'Всего с НДС' : 'Всего'))}: <b>${esc(d.money(d.total))}</b></div>${d.uzs ? `<div class="w">≈ ${esc(d.uzs)}</div>` : ''}</div>
-      <div class="kpterms">${d.inst ? `<p><b>${esc(tr('Рассрочка'))}:</b> ${esc(tr('Первый взнос'))} ${esc(d.money(d.inst.down))}, ${d.inst.months} ${esc(tr('мес.'))} × ${esc(d.money(d.inst.monthly))} = ${esc(d.money(d.inst.total))}</p>` : ''}${line('Цены действительны до', off.until)}${line('Гарантия', off.warranty)}${line('Примечание', off.note)}</div>
-      <div class="kpsign"><span>${esc(tr('Подпись'))} ______________</span><span>${esc(tr('М.П.'))}</span></div>
+      <div class="kpterms">${d.inst ? `<p><b>${esc(tr('Рассрочка'))}:</b> ${esc(tr('Первый взнос'))} ${esc(d.money(d.inst.down))}, ${d.inst.months} ${esc(tr('мес.'))} × ${esc(d.money(d.inst.monthly))} = ${esc(d.money(d.inst.total))}</p>` : ''}${line('Цены действительны до', off.until)}${line('Гарантия', off.warranty)}${line('Доставка', def.delivery)}${line('Порядок оплаты', def.payment)}${line('Примечание', off.note)}</div>
+      <div class="kpsign"><span>${esc(tr('Подпись'))} ______________${seller.dir ? ' ' + esc(seller.dir) : ''}</span><span>${esc(tr('М.П.'))}</span></div>
       <div class="ft">${esc(tr('Составлено в приложении «Калькулятор»'))} · toppro.uz</div>`;
     document.body.append(sh);
     const prev = document.title; document.title = 'kp-' + no;
@@ -97,5 +99,5 @@
     ready.then(() => setTimeout(() => window.print(), 300));
   }
 
-  window.PCOffer = { installment, offerOf, open, print, _readSeller: readSeller };
+  window.PCOffer = { installment, offerOf, open, print, shrinkLogo, _readSeller: readSeller };
 })();

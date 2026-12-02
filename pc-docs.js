@@ -31,7 +31,7 @@
     const sh = el('div'); sh.id = 'printSheet';
     const s = f.seller, c = calc(d, f.inSum), unit = c.code === 'uzs' ? tr('сум') : '$', money = v => `${A().fmt(v, c.dec)}`;
     const title = { inv: 'Счёт на оплату', way: 'Накладная', war: 'Гарантийный талон' }[type];
-    const req = [s.addr, s.ph, s.inn ? tr('ИНН') + ' ' + s.inn : '', s.acc ? tr('Расчётный счёт') + ' ' + s.acc : '', s.bank ? tr('Банк') + ': ' + s.bank : '', s.mfo ? tr('МФО') + ' ' + s.mfo : ''].filter(Boolean).join(', ');
+    const req = [s.addr, s.ph, s.mail, s.web, s.inn ? tr('ИНН') + ' ' + s.inn : '', s.acc ? tr('Расчётный счёт') + ' ' + s.acc : '', s.bank ? tr('Банк') + ': ' + s.bank : '', s.mfo ? tr('МФО') + ' ' + s.mfo : ''].filter(Boolean).join(', ');
     let h = `<div class="kph">${s.logo ? `<img src="${esc(s.logo)}" alt="">` : '<span></span>'}<div><b>${esc(s.n)}</b>${s.ph ? `<div>${esc(s.ph)}</div>` : ''}</div></div>
       <h1>${esc(tr(title))} № ${esc(f.no)}</h1><div class="meta"><span>${esc(tr('Дата'))}: <b>${new Date().toLocaleDateString('ru-RU')}</b></span></div>
       <p><b>${esc(tr('Продавец'))}:</b> ${esc(s.n)}${req ? ', ' + esc(req) : ''}</p><p><b>${esc(tr('Покупатель'))}:</b> ${esc(f.buyer || '________________')}${f.binn ? ', ' + esc(tr('ИНН') + ' ' + f.binn) : ''}</p>`;
@@ -45,7 +45,7 @@
       h += `<table><thead><tr><th>№</th><th>${esc(tr('Наименование'))}</th><th>${esc(tr('Ед.'))}</th><th>${esc(tr('Кол-во'))}</th><th>${esc(tr('Цена'))}, ${esc(unit)}</th><th>${esc(tr('Сумма'))}, ${esc(unit)}</th></tr></thead><tbody>${c.items.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.nm || it.lb)}</td><td>${esc(tr('шт'))}</td><td class="r">${esc(A().fmt(it.q, 2))}</td><td class="r">${money(it.p)}</td><td class="r">${money(it.sum)}</td></tr>`).join('')}</tbody></table>
         <div class="tot"><div>${esc(tr('Итого'))}: <b>${money(c.sub)} ${esc(unit)}</b></div><div>${d.vat ? `${esc(tr('НДС 12%'))}: <b>${money(c.vat)} ${esc(unit)}</b>` : esc(tr('Без НДС'))}</div><div class="g">${esc(tr('Всего к оплате'))}: <b>${money(c.total)} ${esc(unit)}</b></div></div>
         <div class="kpterms"><p>${esc(tr('Всего наименований'))}: ${c.items.length}</p><p><b>${esc(tr('Прописью'))}:</b> ${esc(words)}</p></div>
-        <div class="kpsign">${type === 'inv' ? `<span>${esc(tr('Руководитель'))} ______________</span><span>${esc(tr('Бухгалтер'))} ______________</span>` : `<span>${esc(tr('Отпустил'))} ______________</span><span>${esc(tr('Получил'))} ______________</span>`}<span>${esc(tr('М.П.'))}</span></div>`;
+        <div class="kpsign">${type === 'inv' ? `<span>${esc(tr('Руководитель'))} ______________ ${esc(s.dir)}</span><span>${esc(tr('Бухгалтер'))} ______________ ${esc(s.acct)}</span>` : `<span>${esc(tr('Отпустил'))} ______________</span><span>${esc(tr('Получил'))} ______________</span>`}<span>${esc(tr('М.П.'))}</span></div>`;
     }
     sh.innerHTML = h; document.body.append(sh);
     const prev = document.title; document.title = ({ inv: 'schet-', way: 'nakladnaya-', war: 'garantiya-' }[type]) + f.no;
@@ -58,7 +58,7 @@
 
   /* saved — поля из сборки, onSave их сохраняет, d — содержимое сборки */
   function open(saved, onSave, d) {
-    const sv = readSeller(), st = Object.assign({ type: 'inv', buyer: '', binn: '', months: '12', serials: {}, terms: '', inSum: true }, saved || {});
+    const sv = readSeller(), def = sv.def || {}, st = Object.assign({ type: 'inv', buyer: '', binn: '', months: def.wmonths || '12', serials: {}, terms: def.wterms || '', inSum: true }, saved || {});
     const ov = el('div', 'pcov'), box = el('div', 'pcpick'); ov.append(box);
     const close = () => { ov.remove(); document.body.classList.remove('pcmodal'); };
     const head = el('div', 'pcph', `<b>🧾 ${esc(tr('Документы'))}</b>`); const x = el('button', 'iconbtn', '✕'); x.type = 'button'; x.onclick = close; head.append(x);

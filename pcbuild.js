@@ -47,7 +47,8 @@
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const typeOf = id => C().types.find(t => t.id === id) || C().types[C().types.length - 1];
   const labelToType = lab => (C().types.find(t => t.name === lab) || { id: 'other' }).id;
-  const blank = () => ({ title: '', cur: 'usd', rate: '', vat: false, items: START.map(t => ({ id: uid(), type: t, model: '', name: '', qty: '', price: '' })) });
+  const pdef = () => (window.Profile ? window.Profile.defaults() : {});
+  const blank = () => ({ title: '', cur: 'usd', rate: '', vat: !!pdef().vat, items: START.map(t => ({ id: uid(), type: t, model: '', name: '', qty: '', price: '' })) });
   function load() {
     try {
       const d = JSON.parse(localStorage.getItem(KEY));
@@ -330,7 +331,7 @@
     function paintInst() {
       const wrapI = el('div', 'pcinst'); sideBox.append(wrapI);
       const l = el('label', 'tl chk'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!(S.inst && S.inst.on); l.append(cb, el('span', '', esc(tr('Рассрочка')))); wrapI.append(l);
-      cb.onchange = () => { S.inst = Object.assign({ down: '20', months: '12', mark: '' }, S.inst, { on: cb.checked }); save(); paintSide(); };
+      cb.onchange = () => { S.inst = Object.assign({ down: pdef().down || '20', months: pdef().months || '12', mark: pdef().mark || '' }, S.inst, { on: cb.checked }); save(); paintSide(); };
       if (!cb.checked) return;
       const grid = el('div', 'pcinstg'), res = el('div', 'pcinstr'); wrapI.append(grid, res);
       const show = () => { const r = window.PCOffer.installment(S.inst, totals().total, dec()); res.innerHTML = r ? `<div class="tl grand"><span>${esc(tr('Платёж в месяц'))}</span><b>${esc(fmt(r.monthly, dec()))} ${esc(cs())}</b></div><div class="tl"><span>${esc(tr('Первый взнос'))}</span><b>${esc(fmt(r.down, dec()))} ${esc(cs())}</b></div><div class="tl"><span>${esc(tr('Всего в рассрочку'))} (${r.months} ${esc(tr('мес.'))})</span><b>${esc(fmt(r.total, dec()))} ${esc(cs())}</b></div>` : ''; };
@@ -346,7 +347,7 @@
       const p = profit(), line = (n, v, cls) => wrapP.append(el('div', 'tl ' + (cls || ''), `<span>${esc(tr(n))}</span><b>${v}</b>`));
       line('Закупка всего', `${esc(fmt(p.buy, dec()))} ${esc(cs())}`); line('Прибыль', `${esc(fmt(p.gain, dec()))} ${esc(cs())}`, 'grand' + (p.gain < 0 ? ' neg' : '')); line('Маржа', `${esc(fmt(p.margin, 1))} %`);
       if (p.no) line('Без закупочной цены', `${p.no} ${esc(tr('поз.'))}`);
-      const bar = el('div', 'pcmark'); const i = el('input'); i.type = 'text'; i.inputMode = 'decimal'; i.value = S.markup || ''; i.placeholder = tr('Наценка, %'); i.oninput = () => { S.markup = i.value; save(); };
+      const bar = el('div', 'pcmark'); const i = el('input'); i.type = 'text'; i.inputMode = 'decimal'; if (S.markup == null && pdef().markup) S.markup = pdef().markup; i.value = S.markup || ''; i.placeholder = tr('Наценка, %'); i.oninput = () => { S.markup = i.value; save(); };
       const b = el('button', 'pcbtn', esc(tr('Цены = закупка + наценка'))); b.type = 'button';
       b.onclick = () => { const have = S.items.filter(it => num(it.cost) > 0); if (!have.length) { alert(tr('Сначала введите закупочные цены')); return; } if (have.some(it => num(it.price) > 0) && !confirm(tr('Заменить цены продажи по наценке?'))) return; const k = dec() ? 100 : 1; have.forEach(it => { it.price = String(Math.round(num(it.cost) * (1 + num(S.markup) / 100) * k) / k); if (it.qty === '') it.qty = '1'; savePrice(it.model, it.price); }); save(); drawRows(); paintSide(); };
       bar.append(i, b); wrapP.append(bar);

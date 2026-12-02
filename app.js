@@ -477,6 +477,8 @@
     if (id === 'estimate' && window.Estimate) return window.Estimate.open(view);
     if (/^account/.test(id) && window.Account) return window.Account.open(view);
     if (id === 'my' && window.My) return window.My.open(view);
+    const pm = /^profile(?:\/(\w+))?$/.exec(id);
+    if (pm && window.Profile) return window.Profile.open(view, pm[1]);
     const cm = /^c\/(.+)$/.exec(id);
     if (cm && CATS.find(x => x.id === cm[1])) return home(cm[1]);
     c ? openCalc(c) : home();

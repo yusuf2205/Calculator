@@ -174,7 +174,7 @@
     sh = el('div'); sh.id = 'printSheet';
     const rows = E.items.map((it, i) => `<tr><td>${i + 1}</td><td><b>${esc(it.name)}</b>${it.det ? `<div class="d">${esc(it.det)}</div>` : ''}</td><td class="r">${esc(fmt(num(it.qty), 3))}</td><td>${esc(tr(it.unit))}</td><td class="r">${num(it.price) ? esc(fmt(num(it.price), 2)) : '—'}</td><td class="r">${esc(fmt(Math.round(lineSum(it)), 0))}</td></tr>`).join('');
     const tw = window.numToWords && t.total > 0 ? window.numToWords(String(Math.round(t.total)), 'uzs') : null, lang = A().lang();
-    sh.innerHTML = `<h1>${esc(tr('Смета'))}${E.title ? ': ' + esc(E.title) : ''}</h1>
+    sh.innerHTML = `${window.Profile ? window.Profile.header(window.Profile.read(), true) : ''}<h1>${esc(tr('Смета'))}${E.title ? ': ' + esc(E.title) : ''}</h1>
       <div class="meta">${E.client ? `<span>${esc(tr('Заказчик'))}: <b>${esc(E.client)}</b></span>` : ''}<span>${esc(tr('Дата'))}: <b>${dateStr()}</b></span></div>
       <table><thead><tr><th>№</th><th>${esc(tr('Наименование'))}</th><th>${esc(tr('Кол-во'))}</th><th>${esc(tr('Ед.'))}</th><th>${esc(tr('Цена, сум'))}</th><th>${esc(tr('Сумма, сум'))}</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="tot">${t.kg > 0 ? `<div>${esc(tr('Общая масса'))}: <b>${esc(fmt(t.kg, 3))} ${esc(tr('кг'))}</b> (${esc(fmt(t.kg / 1000, 4))} ${esc(tr('т'))})</div>` : ''}
