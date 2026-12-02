@@ -156,3 +156,9 @@ test('профиль продавца и резервная копия', () => {
   assert.deepEqual(plain(p.parseBackup(JSON.stringify({ toppro: 'backup', data: { 'seller:v1': '{}', 'sync:user': 'x', 'agent:key': 'y' } }))), [['seller:v1', '{}']]);
   assert.equal(p.parseBackup('{}'), null); assert.equal(p.parseBackup('x'), null);
 });
+
+test('шкала спидометра', () => {
+  const p = window.DevTests.gaugePos;
+  assert.equal(p(0), 0); assert.equal(p(-5), 0); assert.equal(p(1e9), 1);
+  assert.ok(p(10) > p(1) && p(100) > p(10));
+});

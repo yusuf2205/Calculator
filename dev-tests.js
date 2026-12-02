@@ -42,6 +42,19 @@
   const every = (ms, fn) => { const t = setInterval(fn, ms); onStop(() => clearInterval(t)); };
   const frames = fn => { let on = true; const step = t => { if (!on) return; fn(t); requestAnimationFrame(step); }; requestAnimationFrame(step); const stop = () => { on = false; }; onStop(stop); return stop; };
 
+  /* ───── анимации во время тестов ───── */
+  const stage = (kind, html) => { const a = el('div', 'dtanim ' + kind, html); a.hidden = true; a.setAttribute('aria-hidden', 'true'); a.q = s => a.querySelector(s); return a; };
+  const busy = (b, on) => { if (!b.dataset.label) b.dataset.label = b.textContent; b.disabled = on; b.classList.toggle('dtbusy', on); b.textContent = on ? tr('Идёт тест…') : b.dataset.label; };
+  /* шкала спидометра логарифмическая: 1, 10, 100 и 1000 Мбит/с через равные промежутки */
+  const gaugePos = v => Math.max(0, Math.min(1, Math.log10(1 + Math.max(0, v || 0)) / 3));
+  function gauge() {
+    const a = stage('dtgauge', '<svg viewBox="0 0 200 116"><path class="bg" d="M20 100A80 80 0 0 1 180 100" pathLength="100"/><path class="fg" d="M20 100A80 80 0 0 1 180 100" pathLength="100"/><line x1="100" y1="100" x2="38" y2="100"/><circle cx="100" cy="100" r="6"/></svg><div class="dtflow"><i></i><i></i><i></i><i></i><i></i></div><b></b><small></small><div class="dtprog"><i></i></div>');
+    a.phase = (kind, label) => { a.dataset.phase = kind; a.q('small').textContent = tr(label); };
+    a.value = (v, text) => { const x = gaugePos(v); a.q('.fg').style.strokeDasharray = x * 100 + ' 100'; a.q('line').style.transform = `rotate(${x * 180}deg)`; a.q('b').textContent = text; };
+    a.progress = x => { a.q('.dtprog i').style.width = Math.round(x * 100) + '%'; };
+    return a;
+  }
+
   /* слой на весь экран */
   function overlay(cls) {
     const o = el('div', 'dtfull ' + (cls || '')); document.body.append(o);
@@ -86,7 +99,9 @@
       const grid = el('div', 'dtgrid'); grid.style.gridTemplate = `repeat(${rows},1fr)/repeat(${cols},1fr)`;
       const cells = Array.from({ length: cols * rows }, () => el('i')); grid.append(...cells);
       const info = el('div', 'dtinfo'), pct = el('b', null, '0 %'); info.append(pct, btn('Закрыть', f.close));
-      f.o.append(grid, info);
+      const hand = el('span', 'dthand', '👆');
+      f.o.append(grid, info, hand);
+      grid.addEventListener('pointerdown', () => hand.remove(), { once: true });
       let done = 0, max = 0;
       const mark = (x, y) => { const r = grid.getBoundingClientRect(), c = Math.floor((x - r.left) / r.width * cols), n = Math.floor((y - r.top) / r.height * rows), cell = c >= 0 && c < cols && n >= 0 && n < rows && cells[n * cols + c]; if (cell && !cell.className) { cell.className = 'on'; const p = Math.round(++done / cells.length * 100) + ' %'; pct.textContent = done === cells.length ? '✅ 100 %' : p; t.set('Закрашено', p); } };
       grid.addEventListener('pointerdown', e => { try { grid.releasePointerCapture(e.pointerId); } catch { /* не захвачен */ } mark(e.clientX, e.clientY); });
@@ -152,7 +167,10 @@
   function soundTest(box) {
     box.append(note('Сначала поставьте небольшую громкость. Левая кнопка должна звучать только слева, правая — только справа. При переборе частот не должно быть хрипа и дребезга.'));
     let ac = null, cur = null;
-    const stop = () => { if (cur) { try { cur.stop(); } catch { /* уже */ } cur = null; } };
+    const a = stage('dtsound', '<span class="spk l">🔈<small>L</small></span><div class="dteq">' + '<i></i>'.repeat(14) + '</div><span class="spk r">🔈<small>R</small></span>');
+    [...a.q('.dteq').children].forEach((x, i) => { x.style.animationDelay = -(i * 7 % 14) / 20 + 's'; });
+    const quiet = () => { a.classList.remove('run', 'left', 'right'); };
+    const stop = () => { if (cur) { try { cur.stop(); } catch { /* уже */ } cur = null; } quiet(); };
     onStop(() => { stop(); if (ac) ac.close(); });
     const t = table();
     const play = (pan, from, to, sec) => {
@@ -164,10 +182,12 @@
       l.gain.value = pan > 0 ? 0 : 1; r.gain.value = pan < 0 ? 0 : 1;
       o.connect(g); g.connect(l); g.connect(r); l.connect(m, 0, 0); r.connect(m, 0, 1); m.connect(ac.destination);
       o.start(); o.stop(now + sec); cur = o;
-      const tick = () => { if (cur !== o) return; t.set('Частота сейчас', Math.round(from * Math.pow(to / from, Math.min(1, (ac.currentTime - now) / sec))) + ' ' + tr('Гц')); if (ac.currentTime < now + sec) setTimeout(tick, 100); }; tick();
+      a.hidden = false; a.classList.add('run'); a.classList.toggle('left', pan <= 0); a.classList.toggle('right', pan >= 0);
+      o.onended = () => { if (cur === o) { cur = null; quiet(); } };
+      const tick = () => { if (cur !== o) return; const hz = from * Math.pow(to / from, Math.min(1, (ac.currentTime - now) / sec)); t.set('Частота сейчас', Math.round(hz) + ' ' + tr('Гц')); a.style.setProperty('--beat', Math.max(.25, 1.1 - Math.log10(hz / 20) / 3).toFixed(2) + 's'); if (ac.currentTime < now + sec) setTimeout(tick, 100); }; tick();
     };
     box.append(row(btn('◀ Левый', () => play(-1, 440, 440, 1.5)), btn('Оба', () => play(0, 440, 440, 1.5), 'pr'), btn('Правый ▶', () => play(1, 440, 440, 1.5))),
-      row(btn('Перебор 20 → 20 000 Гц', () => play(0, 20, 20000, 15)), btn('Низкие 60 Гц', () => play(0, 60, 60, 2)), btn('Высокие 12 000 Гц', () => play(0, 12000, 12000, 2)), btn('■ Стоп', stop)), t);
+      row(btn('Перебор 20 → 20 000 Гц', () => play(0, 20, 20000, 15)), btn('Низкие 60 Гц', () => play(0, 60, 60, 2)), btn('Высокие 12 000 Гц', () => play(0, 12000, 12000, 2)), btn('■ Стоп', stop)), a, t);
   }
 
   /* ───── микрофон и камера ───── */
@@ -181,8 +201,12 @@
   function micTest(box) {
     box.append(note('Нажмите «Включить» и говорите: полоса должна двигаться. Звук никуда не отправляется.'));
     const meter = el('div', 'dtmeter', '<i></i>'), t = table(), err = el('p', 'err'), au = el('audio'); au.controls = true; au.hidden = true;
+    const a = stage('dtmicbox', '<span class="dtmic"><i></i>🎤</span><b></b>');
     let stream = null; const rec = btn('● Записать 5 секунд', b => {
       if (!window.MediaRecorder) return; const r = new MediaRecorder(stream), parts = []; b.disabled = true;
+      let left = 5; a.classList.add('rec'); a.q('b').textContent = 'REC ' + left;
+      const count = setInterval(() => { a.q('b').textContent = --left > 0 ? 'REC ' + left : ''; if (left <= 0) { clearInterval(count); a.classList.remove('rec'); } }, 1000);
+      onStop(() => clearInterval(count));
       r.ondataavailable = e => parts.push(e.data);
       r.onstop = () => { b.disabled = false; if (!b.isConnected) return; if (au.src) URL.revokeObjectURL(au.src); au.src = URL.createObjectURL(new Blob(parts, { type: r.mimeType })); au.hidden = false; au.play().catch(() => {}); };
       r.start(); setTimeout(() => { if (r.state !== 'inactive') r.stop(); }, 5000);
@@ -190,22 +214,24 @@
     box.append(row(btn('🎤 Включить', async b => {
       err.textContent = '';
       try {
-        stream = await media({ audio: true }); b.disabled = true; rec.disabled = false;
+        stream = await media({ audio: true }); b.disabled = true; rec.disabled = false; a.hidden = false;
         const ac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser(); ac.createMediaStreamSource(stream).connect(an); onStop(() => ac.close());
         const buf = new Uint8Array(an.fftSize); let peak = 0;
         t.set('Микрофон', stream.getAudioTracks()[0].label || '—');
-        frames(() => { an.getByteTimeDomainData(buf); let s = 0; for (const v of buf) s += (v - 128) ** 2; const lv = Math.min(100, Math.round(Math.sqrt(s / buf.length) / 128 * 300)); meter.firstChild.style.width = lv + '%'; if (lv > peak) { peak = lv; t.set('Пиковый уровень', peak + ' %'); } });
+        frames(() => { an.getByteTimeDomainData(buf); let s = 0; for (const v of buf) s += (v - 128) ** 2; const lv = Math.min(100, Math.round(Math.sqrt(s / buf.length) / 128 * 300)); meter.firstChild.style.width = lv + '%'; a.q('.dtmic i').style.transform = `scale(${1 + lv / 100})`; if (lv > peak) { peak = lv; t.set('Пиковый уровень', peak + ' %'); } });
       } catch (e) { err.textContent = mediaError(e); }
-    }, 'pr'), rec), meter, au, t, err);
+    }, 'pr'), rec), a, meter, au, t, err);
   }
   function cameraTest(box) {
     box.append(note('Проверьте резкость, пятна и цвета. Видео никуда не отправляется.'));
     const v = el('video', 'dtvideo'); v.autoplay = true; v.muted = true; v.playsInline = true;
     const sel = el('select', 'dtsel'); sel.hidden = true;
     const t = table(), err = el('p', 'err'), shots = el('div');
+    const wait = stage('dtwait', '<span>📷</span>'), view = el('div', 'dtview'); view.append(v, wait);
     let stream = null;
     const start = async id => {
       err.textContent = ''; if (stream) stream.getTracks().forEach(x => x.stop());
+      wait.hidden = false;
       try {
         stream = await media({ video: Object.assign({ width: { ideal: 4096 }, height: { ideal: 2160 } }, id ? { deviceId: { exact: id } } : {}) });
         v.srcObject = stream; const tk = stream.getVideoTracks()[0], s = tk.getSettings();
@@ -214,11 +240,12 @@
         sel.innerHTML = list.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || tr('Камера') + ' ' + (i + 1))}</option>`).join(''); sel.value = s.deviceId || ''; sel.hidden = list.length < 2;
         shot.disabled = false;
       } catch (e) { err.textContent = mediaError(e); }
+      wait.hidden = true;
     };
     sel.onchange = () => start(sel.value);
-    const shot = btn('📸 Снимок', () => { const c = el('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); const url = c.toDataURL('image/jpeg', .92), img = el('img', 'dtvideo'); img.src = url; const a = el('a', 'pcbtn', '⬇ ' + esc(tr('Сохранить снимок'))); a.href = url; a.download = 'camera-test.jpg'; shots.innerHTML = ''; shots.append(img, row(a)); });
+    const shot = btn('📸 Снимок', () => { const c = el('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); const url = c.toDataURL('image/jpeg', .92), img = el('img', 'dtvideo'); img.src = url; const a = el('a', 'pcbtn', '⬇ ' + esc(tr('Сохранить снимок'))); a.href = url; a.download = 'camera-test.jpg'; shots.innerHTML = ''; shots.append(img, row(a)); view.classList.remove('flash'); void view.offsetWidth; view.classList.add('flash'); });
     shot.disabled = true;
-    box.append(row(btn('📷 Включить камеру', () => start(), 'pr'), shot, sel), v, t, shots, err);
+    box.append(row(btn('📷 Включить камеру', () => start(), 'pr'), shot, sel), view, t, shots, err);
   }
 
   /* ───── батарея ───── */
@@ -247,35 +274,55 @@
   function phoneTest(box) {
     box.append(note('Эти проверки рассчитаны на телефон или планшет.'));
     const t = table(), f = x => (x == null ? '—' : x.toFixed(1));
-    box.append(row(btn('📳 Вибрация', () => { const ok = navigator.vibrate && navigator.vibrate([200, 100, 200, 100, 500]); t.set('Вибрация', tr(ok ? 'сигнал отправлен' : 'браузер не поддерживает (iPhone вибрацию из браузера не даёт)')); }),
+    const a = stage('dtphone', '<span class="ph">📱</span><span class="radar"></span>');
+    let timer = 0; onStop(() => clearTimeout(timer));
+    const show = (mode, ms) => { clearTimeout(timer); a.hidden = false; a.classList.remove('shake', 'tilt', 'gps'); a.q('.ph').style.transform = ''; void a.offsetWidth; a.classList.add(mode); if (ms) timer = setTimeout(() => { a.hidden = true; }, ms); };
+    box.append(row(btn('📳 Вибрация', () => { const ok = navigator.vibrate && navigator.vibrate([200, 100, 200, 100, 500]); t.set('Вибрация', tr(ok ? 'сигнал отправлен' : 'браузер не поддерживает (iPhone вибрацию из браузера не даёт)')); if (ok) show('shake', 1200); }),
       btn('🧭 Гироскоп и акселерометр', async () => {
         try { for (const E of [window.DeviceOrientationEvent, window.DeviceMotionEvent]) if (E && E.requestPermission && await E.requestPermission() !== 'granted') return t.set('Датчики', tr('доступ запрещён')); } catch { return t.set('Датчики', tr('доступ запрещён')); }
-        t.set('Датчики', tr('поворачивайте телефон…'));
-        listen(window, 'deviceorientation', e => { if (e.beta == null) return; t.set('Датчики', tr('работают')); t.set('Наклон (альфа / бета / гамма)', `${f(e.alpha)}° / ${f(e.beta)}° / ${f(e.gamma)}°`); });
+        t.set('Датчики', tr('поворачивайте телефон…')); show('tilt');
+        listen(window, 'deviceorientation', e => { if (e.beta == null) return; t.set('Датчики', tr('работают')); if (a.classList.contains('tilt')) a.q('.ph').style.transform = `perspective(400px) rotateX(${Math.max(-60, Math.min(60, e.beta || 0))}deg) rotateY(${Math.max(-60, Math.min(60, e.gamma || 0))}deg)`; t.set('Наклон (альфа / бета / гамма)', `${f(e.alpha)}° / ${f(e.beta)}° / ${f(e.gamma)}°`); });
         listen(window, 'devicemotion', e => { const a = e.accelerationIncludingGravity; if (a && a.x != null) t.set('Ускорение (x / y / z)', `${f(a.x)} / ${f(a.y)} / ${f(a.z)}`); });
       }),
-      btn('📍 GPS', () => { if (!navigator.geolocation) return t.set('GPS', tr('не поддерживается')); t.set('GPS', tr('определяю…')); navigator.geolocation.getCurrentPosition(p => t.set('GPS', `${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)} (±${Math.round(p.coords.accuracy)} ${tr('м')})`), () => t.set('GPS', tr('не удалось определить')), { enableHighAccuracy: true, timeout: 20000 }); })), t);
+      btn('📍 GPS', () => { if (!navigator.geolocation) return t.set('GPS', tr('не поддерживается')); t.set('GPS', tr('определяю…')); show('gps'); const done = text => { if (a.classList.contains('gps')) a.hidden = true; t.set('GPS', text); }; navigator.geolocation.getCurrentPosition(p => done(`${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)} (±${Math.round(p.coords.accuracy)} ${tr('м')})`), () => done(tr('не удалось определить')), { enableHighAccuracy: true, timeout: 20000 }); })), a, t);
   }
 
   /* ───── интернет ───── */
   function netTest(box) {
     box.append(note('Тест скачивает и отправляет до 30 МБ случайных данных на сервер сайта. На мобильном интернете это расходует трафик.'));
     const t = table(), ctl = new AbortController(); onStop(() => ctl.abort());
-    const mbit = (bytes, ms) => (bytes * 8 / ms / 1000).toFixed(1) + ' ' + tr('Мбит/с');
+    const speed = (bytes, ms) => bytes * 8 / Math.max(ms, 1) / 1000;
+    const g = gauge(), show = (name, v) => { const text = v.toFixed(1) + ' ' + tr('Мбит/с'); t.set(name, text); g.value(v, text); };
     const req = async (q, opt) => { const r = await fetch('/api/speed' + q, Object.assign({ cache: 'no-store', signal: ctl.signal, headers: { 'x-requested-with': 'app' } }, opt)); if (!r.ok) throw new Error(r.status); return r; };
+    /* отправка через XMLHttpRequest: fetch не сообщает, сколько уже ушло */
+    const send = (body, progress) => new Promise((ok, no) => {
+      const x = new XMLHttpRequest(), stop = () => x.abort(); x.open('POST', '/api/speed'); x.setRequestHeader('x-requested-with', 'app');
+      x.upload.onprogress = ev => progress(ev.loaded);
+      x.onload = () => (x.status >= 200 && x.status < 300 ? ok() : no(new Error(x.status))); x.onerror = () => no(new Error('net'));
+      x.onabort = () => no(Object.assign(new Error('abort'), { name: 'AbortError' }));
+      ctl.signal.addEventListener('abort', stop, { once: true }); x.onloadend = () => ctl.signal.removeEventListener('abort', stop); x.send(body);
+    });
     box.append(row(btn('▶ Начать тест', async b => {
-      b.disabled = true; ['Задержка (пинг)', 'Загрузка', 'Отдача'].forEach(x => t.set(x, '…'));
+      busy(b, true); ['Задержка (пинг)', 'Загрузка', 'Отдача'].forEach(x => t.set(x, '…'));
+      g.hidden = false; g.progress(0);
       try {
-        const pings = []; for (let i = 0; i < 6; i++) { const s = performance.now(); await (await req('?mb=0&n=' + i)).arrayBuffer(); pings.push(performance.now() - s); }
-        pings.sort((a, c) => a - c); t.set('Задержка (пинг)', Math.round(pings[2]) + ' ' + tr('мс'));
+        g.phase('ping', 'Задержка (пинг)'); g.value(0, '…');
+        const pings = []; for (let i = 0; i < 6; i++) { const s = performance.now(); await (await req('?mb=0&n=' + i)).arrayBuffer(); pings.push(performance.now() - s); g.progress((i + 1) / 60); }
+        pings.sort((a, c) => a - c); const ping = Math.round(pings[2]) + ' ' + tr('мс'); t.set('Задержка (пинг)', ping); g.value(0, ping);
+        g.phase('down', 'Загрузка');
         let got = 0, s = performance.now();
-        for (let i = 0; i < 4 && performance.now() - s < 8000; i++) { const reader = (await req('?mb=5&n=' + i)).body.getReader(); for (;;) { const c = await reader.read(); if (c.done) break; got += c.value.length; t.set('Загрузка', mbit(got, performance.now() - s)); } }
+        for (let i = 0; i < 4 && performance.now() - s < 8000; i++) { const reader = (await req('?mb=5&n=' + i)).body.getReader(); for (;;) { const c = await reader.read(); if (c.done) break; got += c.value.length; const ms = performance.now() - s; show('Загрузка', speed(got, ms)); g.progress(.1 + .5 * Math.min(1, Math.max(ms / 8000, got / 20971520))); } }
         const chunk = new Uint8Array(2 * 1048576); for (let i = 0; i < chunk.length; i += 65536) crypto.getRandomValues(chunk.subarray(i, i + 65536));
+        g.phase('up', 'Отдача'); g.value(0, '…'); g.progress(.6);
         let sent = 0; s = performance.now();
-        for (let i = 0; i < 5 && performance.now() - s < 6000; i++) { await (await req('', { method: 'POST', body: chunk })).arrayBuffer(); sent += chunk.length; t.set('Отдача', mbit(sent, performance.now() - s)); }
-      } catch (e) { if (e.name !== 'AbortError') t.set('Ошибка', tr('Нет связи с сервером')); }
-      b.disabled = false;
-    }, 'pr')), t);
+        for (let i = 0; i < 5 && performance.now() - s < 6000; i++) {
+          await send(chunk, n => { const ms = performance.now() - s; if (ms > 200) show('Отдача', speed(sent + n, ms)); g.progress(.6 + .4 * Math.min(1, Math.max(ms / 6000, (sent + n) / 10485760))); });
+          sent += chunk.length; show('Отдача', speed(sent, performance.now() - s));
+        }
+        g.phase('done', 'Готово'); g.progress(1);
+      } catch (e) { g.hidden = true; if (e.name !== 'AbortError') t.set('Ошибка', tr('Нет связи с сервером')); }
+      busy(b, false);
+    }, 'pr')), g, t);
     const c = navigator.connection; if (c && c.effectiveType) t.set('Тип соединения', c.effectiveType + (c.type ? ' · ' + c.type : ''));
   }
 
@@ -286,11 +333,14 @@
     const t = table(), url = URL.createObjectURL(new Blob([WORK], { type: 'text/javascript' })); onStop(() => URL.revokeObjectURL(url));
     const run = (n, ms) => new Promise((ok, no) => { let left = n, sum = 0; for (let i = 0; i < n; i++) { const w = new Worker(url); onStop(() => w.terminate()); w.onmessage = e => { sum += e.data; w.terminate(); if (!--left) ok(Math.round(sum / ms * 1000)); }; w.onerror = no; w.postMessage(ms); } });
     const cores = navigator.hardwareConcurrency || 4;
+    const a = stage('dtcpu', '<div class="dtcores">' + '<i></i>'.repeat(Math.min(cores, 64)) + '</div><small></small><div class="dtprog"><i></i></div>');
+    const cells = [...a.q('.dtcores').children]; cells.forEach((x, i) => { x.style.animationDelay = -(i * 5 % 11) / 14 + 's'; });
+    const phase = (label, hot, ms) => { a.q('small').textContent = tr(label); cells.forEach((x, i) => x.classList.toggle('hot', i < hot)); const bar = a.q('.dtprog i'); bar.style.transition = 'none'; bar.style.width = '0'; void bar.offsetWidth; bar.style.transition = `width ${ms}ms linear`; bar.style.width = '100%'; };
     box.append(row(btn('▶ Начать тест', async b => {
-      b.disabled = true; t.set('Одно ядро', '…'); t.set('Все ядра', '…'); t.set('Прирост от всех ядер', '…');
-      try { const one = await run(1, 3000); t.set('Одно ядро', one.toLocaleString('ru-RU')); const all = await run(cores, 4000); t.set('Все ядра', all.toLocaleString('ru-RU')); t.set('Прирост от всех ядер', '× ' + (all / one).toFixed(1)); } catch { t.set('Ошибка', tr('не поддерживается')); }
-      b.disabled = false;
-    }, 'pr')), t);
+      busy(b, true); t.set('Одно ядро', '…'); t.set('Все ядра', '…'); t.set('Прирост от всех ядер', '…'); a.hidden = false;
+      try { phase('Одно ядро', 1, 3000); const one = await run(1, 3000); t.set('Одно ядро', one.toLocaleString('ru-RU')); phase('Все ядра', cells.length, 4000); const all = await run(cores, 4000); t.set('Все ядра', all.toLocaleString('ru-RU')); t.set('Прирост от всех ядер', '× ' + (all / one).toFixed(1)); phase('Готово', 0, 0); } catch { a.hidden = true; t.set('Ошибка', tr('не поддерживается')); }
+      busy(b, false);
+    }, 'pr')), a, t);
     t.set('Потоков процессора', String(cores));
   }
 
@@ -428,7 +478,7 @@
     if (CHECKS.some(x => x[0] === id)) box.append(verdict(id));
   }
 
-  window.DevTests = { open, wear, system, parseHw, cleanGpu, WIN_CMD, TESTS };
+  window.DevTests = { gaugePos, open, wear, system, parseHw, cleanGpu, WIN_CMD, TESTS };
 
   Object.assign(window.UZ || (window.UZ = {}), {
     'Проверка устройств': 'Qurilmalarni tekshirish', 'Тесты для ноутбука, компьютера и телефона': 'Noutbuk, kompyuter va telefon uchun testlar',
@@ -465,7 +515,7 @@
     'Меню Apple → Системные настройки → Аккумулятор → состояние аккумулятора. Число циклов: «Об этом Mac» → Отчёт о системе → Электропитание.': 'Apple menyusi → Tizim sozlamalari → Akkumulyator → holati. Sikllar soni: «Mac haqida» → Tizim hisoboti → Quvvat.',
     'Настройки → Аккумулятор → Состояние аккумулятора: там показана максимальная ёмкость в процентах.': 'Sozlamalar → Akkumulyator → Akkumulyator holati: maksimal sig‘im foizda.', 'Зависит от производителя: поищите «Аккумулятор» или «Уход за устройством» в настройках. Не все телефоны показывают износ.': 'Ishlab chiqaruvchiga bog‘liq: sozlamalardan «Batareya» yoki «Qurilma parvarishi» ni qidiring. Hamma telefon ham eskirishni ko‘rsatmaydi.',
     'Эти проверки рассчитаны на телефон или планшет.': 'Bu tekshiruvlar telefon yoki planshet uchun.', '📳 Вибрация': '📳 Tebranish', 'Вибрация': 'Tebranish', 'сигнал отправлен': 'signal yuborildi', 'браузер не поддерживает (iPhone вибрацию из браузера не даёт)': 'brauzer qo‘llamaydi (iPhone brauzerdan tebranishga ruxsat bermaydi)', '🧭 Гироскоп и акселерометр': '🧭 Giroskop va akselerometr', 'Датчики': 'Datchiklar', 'доступ запрещён': 'ruxsat yo‘q', 'поворачивайте телефон…': 'telefonni aylantiring…', 'работают': 'ishlayapti', 'Наклон (альфа / бета / гамма)': 'Qiyalik (alfa / beta / gamma)', 'Ускорение (x / y / z)': 'Tezlanish (x / y / z)', 'определяю…': 'aniqlanmoqda…', 'не удалось определить': 'aniqlab bo‘lmadi', 'м': 'm',
-    'Тест скачивает и отправляет до 30 МБ случайных данных на сервер сайта. На мобильном интернете это расходует трафик.': 'Test sayt serveridan 30 MB gacha ma’lumot yuklaydi va yuboradi. Mobil internetda trafik sarflanadi.', '▶ Начать тест': '▶ Testni boshlash', 'Задержка (пинг)': 'Kechikish (ping)', 'Загрузка': 'Yuklab olish', 'Отдача': 'Yuborish', 'Мбит/с': 'Mbit/s', 'мс': 'ms', 'Ошибка': 'Xato', 'Нет связи с сервером': 'Server bilan aloqa yo‘q', 'Тип соединения': 'Ulanish turi',
+    'Тест скачивает и отправляет до 30 МБ случайных данных на сервер сайта. На мобильном интернете это расходует трафик.': 'Test sayt serveridan 30 MB gacha ma’lumot yuklaydi va yuboradi. Mobil internetda trafik sarflanadi.', '▶ Начать тест': '▶ Testni boshlash', 'Идёт тест…': 'Test ketmoqda…', 'Готово': 'Tayyor', 'Задержка (пинг)': 'Kechikish (ping)', 'Загрузка': 'Yuklab olish', 'Отдача': 'Yuborish', 'Мбит/с': 'Mbit/s', 'мс': 'ms', 'Ошибка': 'Xato', 'Нет связи с сервером': 'Server bilan aloqa yo‘q', 'Тип соединения': 'Ulanish turi',
     'Результат — условные баллы: чем больше, тем быстрее. Сравнивайте устройства в одном и том же браузере, подключив их к розетке и закрыв тяжёлые программы.': 'Natija — shartli ball: qancha ko‘p bo‘lsa, shuncha tez. Qurilmalarni bir xil brauzerda, tokka ulab va og‘ir dasturlarni yopib solishtiring.', 'Одно ядро': 'Bitta yadro', 'Все ядра': 'Barcha yadrolar', 'Прирост от всех ядер': 'Barcha yadrolardan o‘sish', 'Потоков процессора': 'Protsessor oqimlari',
     'Это то, что сообщает браузер. Он округляет объём памяти и не показывает модель процессора и дисков.': 'Bu brauzer bildirgan ma’lumot. U xotirani yaxlitlaydi, protsessor va disk modelini ko‘rsatmaydi.', 'Система': 'Tizim', 'Браузер': 'Brauzer', 'Оперативная память': 'Tezkor xotira', '8 ГБ или больше': '8 GB yoki ko‘proq', 'ГБ': 'GB', 'Видеокарта': 'Videokarta', 'Сенсорный экран': 'Sensorli ekran', 'Язык системы': 'Tizim tili', 'Место, доступное сайту': 'Sayt uchun joy', 'Копировать': 'Nusxalash', 'Скопировано': 'Nusxalandi',
     'работает': 'ishlaydi', 'есть проблема': 'muammo bor', 'не проверялось': 'tekshirilmagan', 'Отчёт о проверке устройства': 'Qurilma tekshiruvi hisoboti', 'Модель': 'Model', 'Серийный номер': 'Seriya raqami', 'Проверка': 'Tekshiruv', 'Итог': 'Natija', 'Замечания': 'Izohlar', 'Дата': 'Sana',
