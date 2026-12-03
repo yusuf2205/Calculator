@@ -726,3 +726,9 @@ body:has(.fab:not([hidden])){padding-bottom:70px}
 .myreply.ok{border-color:#10b981;background:rgba(16,185,129,.12)}
 .myreply.ask{border-color:#f59e0b;background:rgba(245,158,11,.12)}
 .myreply.no{border-color:#ef4444;background:rgba(239,68,68,.1)}
+
+/* «Очистить» у списка «Недавние» */
+.quickclear{border:1px solid var(--bd);background:var(--card);color:var(--mut);border-radius:99px;padding:5px 12px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.quickclear:hover{color:var(--pr);border-color:var(--pr)}
+h2.cat .quickclear{margin-left:auto}
+.quickundo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}

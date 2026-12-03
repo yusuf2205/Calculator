@@ -112,6 +112,14 @@ async function main() {
       await go('#/'); await b.js("window.AppAPI.openWith('metal-weight', { fam: 'steel', shape: 'pipe', d: '57', t: '3.5', len: '12' })");
       await b.until("/55,4\\d/.test(document.body.innerText)", 'масса 12 м трубы 57×3,5');
     });
+    await check('очистить «Недавние»', async () => {
+      await go('#/metal-weight'); await go('#/');
+      await b.until("document.querySelector('.quickbox .quickclear') && document.querySelectorAll('.quickbox .quick a').length", 'список «Недавние»');
+      await b.js("document.querySelector('.quickbox .quickclear').click()");
+      if (await b.js("document.querySelectorAll('.quickbox .quick a').length || JSON.parse(localStorage.getItem('recent:v1')).length")) throw new Error('список не очистился');
+      await b.js("document.querySelector('.quickundo button').click()");
+      if (!(await b.js("document.querySelectorAll('.quickbox .quick a').length"))) throw new Error('список не вернулся');
+    });
     await check('поиск по смыслу', async () => {
       await go('#/'); await b.until("document.querySelector('input[type=search], .search input, #search')", 'поле поиска');
       await b.js("(() => { const i = document.querySelector('input[type=search], .search input, #search'); i.value = 'склеить пдф'; i.dispatchEvent(new Event('input', { bubbles: true })) })()");
@@ -143,7 +151,7 @@ async function main() {
     });
     await check('админка без входа', async () => { await open('/admin.html'); await b.until("/войдите/i.test(document.body.innerText)", 'приглашение войти'); });
     await check('политика конфиденциальности', async () => { await open('/privacy.html'); await b.until("document.body.innerText.length > 400", 'текст'); });
-    console.log(`\nПроверено разделов: ${routes.length} и ещё 9 сценариев. Ошибок: ${fails.length}.`);
+    console.log(`\nПроверено разделов: ${routes.length} и ещё 10 сценариев. Ошибок: ${fails.length}.`);
   } finally {
     await b.close(); server.closeAllConnections(); server.close();
   }

@@ -158,15 +158,30 @@
     const a = el('a', 'card', `<span class="cico" aria-hidden="true">${iconOf(x, cat)}</span><span class="ctx"><b>${esc(tr(x.title))}</b><small>${esc(tr(x.desc))}</small></span>`);
     a.href = '#/' + x.id; a.dataset.id = x.id; a.style.setProperty('--c', cat.color); return a;
   }
-  function quickBlock(box) {
+  function quickBlock(parent) {
+    const box = el('div', 'quickbox'); parent.prepend(box); drawQuick(box);
+  }
+  /* cleared: список «Недавние» до очистки, пока его ещё можно вернуть */
+  function drawQuick(box, cleared) {
+    box.innerHTML = '';
     const favs = byId(list('fav:v1')), recent = byId(list('recent:v1').filter(id => !isFav(id))).slice(0, 6);
     const chips = (title, items) => {
       const g = el('div', 'quick'); items.forEach(x => { const cat = CATS.find(c => c.id === x.cat) || {}, a = el('a', '', `<span aria-hidden="true">${iconOf(x, cat)}</span><b>${esc(tr(x.title))}</b>`); a.href = '#/' + x.id; a.style.setProperty('--c', cat.color); g.append(a); });
       box.append(el('h2', 'cat plain', esc(title)), g);
     };
     if (favs.length) chips('⭐ ' + tr('Избранное'), favs);
-    if (recent.length) chips('🕘 ' + tr('Недавние'), recent);
+    if (recent.length) {
+      chips('🕘 ' + tr('Недавние'), recent);
+      const wipe = el('button', 'quickclear', '✕ ' + esc(tr('Очистить'))); wipe.type = 'button'; wipe.title = tr('Очистить недавние'); wipe.setAttribute('aria-label', wipe.title);
+      wipe.onclick = () => { const was = list('recent:v1'); store.set('recent:v1', []); drawQuick(box, was); };
+      box.lastChild.previousSibling.append(wipe);
+    }
     if (!favs.length && recent.length) box.append(el('p', 'orderhint homehint', esc(tr('Нажмите ☆ на странице инструмента, чтобы он всегда был здесь'))));
+    if (cleared) {
+      const note = el('p', 'orderhint quickundo', esc(tr('Список «Недавние» очищен')) + ' '), back = el('button', 'quickclear', '↩ ' + esc(tr('Вернуть'))); back.type = 'button';
+      back.onclick = () => { store.set('recent:v1', cleared); drawQuick(box); };
+      note.append(back); box.append(note);
+    }
   }
 
   function home(catId) {
