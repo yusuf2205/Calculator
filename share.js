@@ -46,6 +46,7 @@
         .then(r => r.json().then(j => ({ ok: r.ok, status: r.status, j })))
         .then(({ ok, status, j }) => {
           if (!ok || !j.url) { fail(status === 429 ? 'Слишком много ссылок за час. Попробуйте позже.' : 'Не удалось создать ссылку. Попробуйте позже.'); return; }
+          if (A() && A().hit) A().hit('share');
           const url = j.url, text = title || tr('Конфигуратор ПК');
           let qr = ''; try { qr = window.QR.svg(url, { size: 240, margin: 2 }); } catch { qr = ''; }
           body.innerHTML = `${qr ? `<div class="shqr">${qr}</div><p class="shcap">${esc(tr('Наведите камеру телефона на QR-код'))}</p>` : ''}

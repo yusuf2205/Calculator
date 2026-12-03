@@ -1,4 +1,4 @@
-# git push в main → проверка расчётов → обновление базы и сайта toppro.uz.
+# git push в main → проверка расчётов и всех разделов в браузере → обновление базы и сайта toppro.uz.
 # Нужны секреты репозитория GitHub: CLOUDFLARE_API_TOKEN и CLOUDFLARE_ACCOUNT_ID (см. docs/publish.md).
 name: Проверка и публикация
 
@@ -27,8 +27,21 @@ jobs:
       - name: Проверка расчётов
         run: node --test tests/app.test.cjs
 
+  # все разделы открываются в настоящем браузере: поломанная страница на сайт не попадёт
+  browser:
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Проверка в браузере
+        run: node tools/smoke.cjs
+
   deploy:
-    needs: test
+    needs: [test, browser]
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

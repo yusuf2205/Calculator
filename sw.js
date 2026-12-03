@@ -1,4 +1,4 @@
-const CACHE = 'calc-v65';
+const CACHE = 'calc-v66';
 // библиотеки с jsDelivr: у каждой в адресе номер версии, поэтому храним их отдельно и между обновлениями приложения
 const LIBS = 'calc-lib-v1';
 const isLib = u => u.origin === 'https://cdn.jsdelivr.net' && /^\/npm\/((@[\w.-]+\/)?[\w.-]+@v?\d|@tesseract\.js-data\/)/.test(u.pathname);

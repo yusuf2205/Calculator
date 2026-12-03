@@ -143,7 +143,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
   async function shares(m) {
     const d = await api('/api/admin?a=shares');
     m.innerHTML = `<div class="card"><div class="row"><b>Всего показано: ${d.shares.length}</b><span style="flex:1"></span><span class="mut">Удалить ссылки старше</span><input id="days" class="sm" type="number" value="90" min="1"><span class="mut">дней</span><button class="b d" id="purge">Очистить старые</button></div></div>
-    <div class="card">${d.shares.length ? `<table><thead><tr><th>Ссылка</th><th>Название</th><th class="r">Сумма</th><th class="r">Позиций</th><th>Создана</th><th class="r">Открытий</th><th class="r">Размер</th><th></th></tr></thead><tbody>${d.shares.map(s => `<tr data-id="${esc(s.id)}"><td><a href="/s/${esc(s.id)}" target="_blank" rel="noopener">/s/${esc(s.id)}</a></td><td>${esc(s.title || '—')}</td><td class="r">${fmtN(s.total)} ${esc(s.cur)}</td><td class="r">${s.parts}</td><td>${esc(dt(s.created))}</td><td class="r">${s.views}</td><td class="r">${kb(s.size)}</td><td><button class="b d">Удалить</button></td></tr>`).join('')}</tbody></table>` : '<p class="mut">Ссылок пока нет</p>'}</div>`;
+    <div class="card">${d.shares.length ? `<table><thead><tr><th>Ссылка</th><th>Название</th><th class="r">Сумма</th><th class="r">Позиций</th><th>Создана</th><th class="r">Открытий</th><th>Ответ</th><th class="r">Размер</th><th></th></tr></thead><tbody>${d.shares.map(s => `<tr data-id="${esc(s.id)}"><td><a href="/s/${esc(s.id)}" target="_blank" rel="noopener">/s/${esc(s.id)}</a></td><td>${esc(s.title || '—')}</td><td class="r">${fmtN(s.total)} ${esc(s.cur)}</td><td class="r">${s.parts}</td><td>${esc(dt(s.created))}</td><td class="r">${s.views}</td><td>${{ yes: '✅ согласен', ask: '❓ вопрос', no: '✖ не подходит' }[s.answer] || '—'}</td><td class="r">${kb(s.size)}</td><td><button class="b d">Удалить</button></td></tr>`).join('')}</tbody></table>` : '<p class="mut">Ссылок пока нет</p>'}</div>`;
     m.onclick = async e => { const b = e.target.closest('button.d'); if (!b || b.id === 'purge') return; if (confirm('Удалить ссылку? Страница перестанет открываться.')) { await api('/api/admin', { a: 'share_delete', id: b.closest('tr').dataset.id }); shares(m); } };
     $('#purge').onclick = async () => { const n = Number($('#days').value) || 90; if (confirm(`Удалить все ссылки старше ${n} дн.?`)) { const r = await api('/api/admin', { a: 'shares_purge', days: n }); alert('Удалено: ' + (r.deleted || 0)); shares(m); } };
   }
@@ -188,19 +188,33 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;b
     const max = Math.max(...rows.map(r => r.c)) || 1;
     return `<table>${rows.map(r => `<tr><td style="width:46%">${esc(label ? label(r) : r.k)}</td><td><div style="background:linear-gradient(90deg,var(--pr),var(--pr2));height:12px;border-radius:6px;width:${Math.max(3, r.c / max * 100)}%"></div></td><td class="r"><b>${fmtN(r.c)}</b></td></tr>`).join('')}</table>`;
   };
+  const ACTS = { 'act:share': '🔗 Создали ссылку «Поделиться»', 'act:xlsx': '📗 Скачали смету в Excel', 'act:print': '🖨 Печать / PDF', 'act:pdf': '📄 Обработали PDF', 'act:estimate': '🧾 Добавили в смету', 'act:fav': '★ Добавили в избранное', 'act:search_miss': '🔍 Поиск ничего не нашёл', 'act:install': '📲 Установили приложение', 'reply:yes': '✅ Клиент согласен', 'reply:ask': '❓ Вопрос клиента', 'reply:no': '✖ Клиенту не подходит', 'bot:metal': '🔩 Металл', 'bot:build': '🏗 Стройка', 'bot:money': '💰 Деньги', 'bot:rate': '💱 Курс', 'bot:text': '✍️ Прописью', 'bot:math': '🟰 Пример', 'bot:miss': '🤷 Не понял запрос' };
+  function usageCards(d, names) {
+    const was = new Map((d.before || []).map(r => [r.id, r.c])), now = new Map((d.usage || []).map(r => [r.id, r.c]));
+    const moves = [...new Set([...now.keys(), ...was.keys()])].map(id => ({ id, c: now.get(id) || 0, d: (now.get(id) || 0) - (was.get(id) || 0) })).filter(r => r.d);
+    const list = rows => rows.length ? `<table>${rows.map(r => `<tr><td>${esc(names[r.id] || r.id)}</td><td class="r">${fmtN(r.c)}</td><td class="r"><b>${r.d > 0 ? '▲ +' : '▼ '}${fmtN(r.d)}</b></td></tr>`).join('')}</table>` : '<p class="mut">Пока не с чем сравнивать</p>';
+    const unused = Object.keys(names).filter(id => !now.has(id)).map(id => names[id]).sort((a, b) => a.localeCompare(b, 'ru'));
+    const acts = pre => (d.acts || []).filter(r => r.k.startsWith(pre));
+    const card = (t, body) => `<div class="card"><h2>${t}</h2>${body}</div>`;
+    return '<div class="grid">' + card('📈 Растут', list(moves.filter(r => r.d > 0).sort((a, b) => b.d - a.d).slice(0, 10))) + card('📉 Падают', list(moves.filter(r => r.d < 0).sort((a, b) => a.d - b.d).slice(0, 10))) + '</div><div class="grid">'
+      + card('⚡ Действия в приложении', hbars(acts('act:'), r => ACTS[r.k] || r.k)) + card('🤖 Расчёты в Telegram-боте', hbars(acts('bot:'), r => ACTS[r.k] || r.k)) + card('🤝 Ответы клиентов', hbars(acts('reply:'), r => ACTS[r.k] || r.k)) + '</div>'
+      + card(`💤 Не открывали за период: ${unused.length} из ${Object.keys(names).length}`, unused.length ? `<details><summary>Показать список</summary><p>${unused.map(esc).join(' · ')}</p></details>` : '<p class="mut">Открывали всё</p>');
+  }
   async function analytics(m) {
     const days = Number(sessionStorage.getItem('adays')) || 30;
     const d = await api('/api/admin?a=analytics&days=' + days), names = await calcNames();
     const dp = d.prevTotal ? Math.round((d.total - d.prevTotal) / d.prevTotal * 100) : null;
     const grp = pre => d.split.filter(r => r.k.startsWith(pre)).map(r => ({ k: r.k.slice(pre.length), c: r.c }));
     const lang = grp('lang:'), dev = grp('dev:'), pwa = grp('pwa:'), pages = grp('page:');
-    const L = { ru: 'Русский', uz: 'O‘zbekcha', mobile: '📱 Телефон / планшет', desktop: '🖥 Компьютер', 1: 'Установлено (PWA)', 0: 'В браузере', home: 'Главная', estimate: 'Смета', account: 'Аккаунт' };
+    const cats = Object.fromEntries((window.CATS || []).map(c => ['cat-' + c.id, 'Категория: ' + c.title]));
+    const L = { ...cats, my: 'Мои ссылки', clients: 'Клиенты', documents: 'Документы', profile: 'Профиль', offline: 'Работа без интернета', feedback: 'Обратная связь', ru: 'Русский', uz: 'O‘zbekcha', mobile: '📱 Телефон / планшет', desktop: '🖥 Компьютер', 1: 'Установлено (PWA)', 0: 'В браузере', home: 'Главная', estimate: 'Смета', account: 'Аккаунт' };
     m.innerHTML = `<div class="card"><div class="row"><b>Период:</b>${[7, 30, 90, 180].map(n => `<button class="b${n === d.days ? ' p' : ''}" data-d="${n}">${n} дн.</button>`).join('')}<span class="mut">Счётчики анонимные: без cookie и IP, только «что открыли» и «когда». Считаются с момента публикации этой версии.</span></div></div>
     <div class="grid"><div class="kpi"><small>Визитов за период</small><b>${fmtN(d.total)}</b><small>${dp == null ? 'нет данных за прошлый период' : (dp >= 0 ? '▲ +' : '▼ ') + dp + '% к прошлому периоду'}</small></div><div class="kpi"><small>Открытий калькуляторов</small><b>${fmtN(d.views.reduce((a, r) => a + r.c, 0))}</b></div><div class="kpi"><small>Новых пользователей</small><b>${fmtN(d.newUsers.reduce((a, r) => a + r.c, 0))}</b></div><div class="kpi"><small>Ссылок «Поделиться»</small><b>${fmtN(d.shares.reduce((a, r) => a + r.c, 0))}</b></div></div>
     <div class="grid"><div class="card"><h2>Визиты по дням</h2>${bars(d.visits)}</div><div class="card"><h2>Открытия калькуляторов по дням</h2>${bars(d.views)}</div></div>
     <div class="grid"><div class="card"><h2>Активные пользователи (с синхронизацией)</h2>${bars(d.active)}</div><div class="card"><h2>Новые пользователи</h2>${bars(d.newUsers)}</div></div>
     <div class="card"><h2>🔥 Самые открываемые калькуляторы</h2>${hbars(d.topCalcs, r => names[r.id] || r.id)}</div>
     <div class="grid"><div class="card"><h2>Язык</h2>${hbars(lang, r => L[r.k] || r.k)}</div><div class="card"><h2>Устройство</h2>${hbars(dev, r => L[r.k] || r.k)}</div><div class="card"><h2>Как открывают</h2>${hbars(pwa, r => L[r.k] || r.k)}</div><div class="card"><h2>Разделы</h2>${hbars(pages, r => L[r.k] || r.k)}</div></div>`;
+    m.insertAdjacentHTML('beforeend', usageCards(d, names));
     m.querySelectorAll('button[data-d]').forEach(b => { b.onclick = () => { sessionStorage.setItem('adays', b.dataset.d); analytics(m); }; });
   }
 

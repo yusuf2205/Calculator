@@ -142,13 +142,14 @@
   /* ───── избранное и недавние ───── */
   const list = k => { const v = store.get(k); return Array.isArray(v) ? v : []; };
   const byId = ids => ids.map(id => CALCS.find(c => c.id === id)).filter(Boolean);
+  let missTimer = 0;
   const isFav = id => list('fav:v1').includes(id);
   const toggleFav = id => { const f = list('fav:v1'); store.set('fav:v1', f.includes(id) ? f.filter(x => x !== id) : [id, ...f].slice(0, 40)); return isFav(id); };
   const remember = id => store.set('recent:v1', [id, ...list('recent:v1').filter(x => x !== id)].slice(0, 12));
   function favButton(id) {
     const b = el('button', 'favbtn');
     const paint = () => { const on = isFav(id); b.textContent = on ? '★' : '☆'; b.classList.toggle('on', on); b.title = tr(on ? 'Убрать из избранного' : 'Добавить в избранное'); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', b.title); };
-    b.type = 'button'; b.onclick = () => { toast(tr(toggleFav(id) ? 'Добавлено в избранное' : 'Убрано из избранного')); paint(); }; paint();
+    b.type = 'button'; b.onclick = () => { const on = toggleFav(id); if (on) hit('fav'); toast(tr(on ? 'Добавлено в избранное' : 'Убрано из избранного')); paint(); }; paint();
     return b;
   }
   const iconOf = (c, cat) => (window.CALC_ICONS || {})[c.id] || cat.icon;
@@ -212,6 +213,7 @@
       if (ql) {
         // поиск по смыслу: самое подходящее сверху
         const found = window.Search.find(CALCS, input.value, tr);
+        clearTimeout(missTimer); if (!found.length && ql.length > 2) missTimer = setTimeout(() => hit('search_miss'), 1500); // сам запрос не передаётся
         if (!found.length) { const p = el('p', 'empty', esc(tr('Ничего не найдено')) + ' '); const a = el('a', '', esc(tr('Чего не хватает? Напишите нам'))); a.href = '#/feedback'; p.append(el('br'), a); area.append(p); return; }
         const g = el('div', 'grid'); found.forEach(x => g.append(card(x)));
         area.append(el('h2', 'cat plain', esc(tr('Найдено')) + ' · ' + found.length), g);
@@ -532,7 +534,7 @@
     return { ok: true, items: res.filter(r => !r.steps).map(r => ({ l: r.l, v: typeof r.v === 'string' ? r.v : fmt(r.v, r.d ?? 6), n: typeof r.v === 'number' ? r.v : null, u: r.u || '', main: !!r.main })) };
   }
   function openWith(id, vals) { store.set('v2:' + id, vals || {}); if (location.hash === '#/' + id) route(); else location.hash = '#/' + id; }
-  window.AppAPI = { toggleFav, isFav, groupInput, groupNum, cleanNum, evalExpr, calcs: CALCS, cats: CATS, tr, fmt, fieldsOf, normalizeSelects, matchOption, applyValues, preview, openWith, lang: () => lang };
+  window.AppAPI = { hit: a => hit(a), toggleFav, isFav, groupInput, groupNum, cleanNum, evalExpr, calcs: CALCS, cats: CATS, tr, fmt, fieldsOf, normalizeSelects, matchOption, applyValues, preview, openWith, lang: () => lang };
 
   /* введённые значения не сохраняются между заходами: при уходе со страницы калькулятора поля очищаются */
   let leaveKey = null, lastPage = '';
@@ -563,9 +565,17 @@
   function track() {
     if (navigator.doNotTrack === '1' || navigator.onLine === false) return;
     const id = location.hash.replace(/^#\//, ''), keys = []; let k = '';
-    if (!id || /^c\//.test(id)) k = 'page:home'; else if (id === 'estimate') k = 'page:estimate'; else if (/^account/.test(id)) k = 'page:account'; else if (CALCS.some(c => c.id === id)) k = 'calc:' + id;
+    const sec = /^(estimate|account|my|clients|documents|profile|offline|feedback)(\/|$)/.exec(id), cat = /^c\/([a-z]{2,12})$/.exec(id);
+    if (!id) k = 'page:home'; else if (cat) k = 'page:cat-' + cat[1]; else if (sec) k = 'page:' + sec[1]; else if (CALCS.some(c => c.id === id)) k = 'calc:' + id;
     if (k && k !== lastHit) { lastHit = k; keys.push(k); }
     try { if (!sessionStorage.getItem('hit1')) { sessionStorage.setItem('hit1', '1'); keys.push('visit', 'lang:' + lang, 'dev:' + (matchMedia('(max-width:820px)').matches ? 'mobile' : 'desktop'), 'pwa:' + (matchMedia('(display-mode:standalone)').matches ? 1 : 0)); } } catch { /* ignore */ }
+    send(keys);
+  }
+  /* действия («поделился», «скачал Excel»): тоже только ключ и день */
+  function hit(action) { if (navigator.doNotTrack !== '1' && navigator.onLine !== false) send(['act:' + action]); }
+  window.addEventListener('beforeprint', () => hit('print'));
+  window.addEventListener('appinstalled', () => hit('install'));
+  function send(keys) {
     if (!keys.length) return;
     try { fetch('/api/hit', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json', 'x-requested-with': 'app' }, body: JSON.stringify({ k: keys.slice(0, 6) }) }).catch(() => {}); } catch { /* ignore */ }
   }

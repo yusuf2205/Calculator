@@ -720,3 +720,9 @@ body:has(.fab:not([hidden])){padding-bottom:70px}
   body.pcmodal .pcdock,.pcdock.away{display:none}
 }
 @media(max-width:480px){.offrow{flex-wrap:wrap}.offbody{flex-basis:calc(100% - 50px)}.offrow>button{flex:1}}
+
+/* ответ клиента в «Моих ссылках» */
+.myreply{margin:8px 0 0;padding:8px 10px;border-radius:10px;border:1px solid var(--bd,#e2e8f0);overflow-wrap:anywhere}
+.myreply.ok{border-color:#10b981;background:rgba(16,185,129,.12)}
+.myreply.ask{border-color:#f59e0b;background:rgba(245,158,11,.12)}
+.myreply.no{border-color:#ef4444;background:rgba(239,68,68,.1)}

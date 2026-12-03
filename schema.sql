@@ -118,3 +118,14 @@ CREATE TABLE IF NOT EXISTS feedback (
   ip TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_feedback_ip ON feedback(ip, created);
+CREATE TABLE IF NOT EXISTS replies (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  share TEXT NOT NULL,
+  answer TEXT NOT NULL,
+  name TEXT,
+  msg TEXT,
+  created INTEGER NOT NULL,
+  ip TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_replies_share ON replies(share, created);
+CREATE INDEX IF NOT EXISTS idx_replies_ip ON replies(ip, created);

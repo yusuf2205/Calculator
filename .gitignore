@@ -11,3 +11,12 @@ _*.js
 _*.json
 !_routes.json
 .playwright-mcp/
+# Android: сборка и ключ подписи (ключ не должен попасть в репозиторий)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.keystore
+*.jks
+*.apk
+*.aab

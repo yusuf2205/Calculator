@@ -596,3 +596,71 @@ test('офлайн: библиотеки из списка скачивания 
   assert.ok(urls.length > 20); assert.deepEqual(plain(urls.filter(u => !isLib(new URL(u)))), []);
   assert.ok(!isLib(new URL('https://cbu.uz/ru/arkhiv-kursov-valyut/json/')));
 });
+
+test('бот: сортамент, масса в метры, цена, стройка, кредит, узбекский', async () => {
+  const { reply, answer, needsRates } = await mod('functions/_lib/botcalc.js');
+  assert.match(answer('уголок 50х50х5 6 м'), /1 метр: 3,77 кг[\s\S]*Масса 6 м: 22,62 кг[\s\S]*ГОСТ 8509-93/);
+  assert.match(answer('швеллер 12 24 м'), /Швеллер 12У[\s\S]*Масса 24 м: 249,6 кг/);
+  assert.match(answer('балка 20 12 м'), /Двутавр 20 \(ГОСТ 8239-89\)[\s\S]*252 кг/);
+  assert.match(answer('балка 20Б1'), /ГОСТ 26020-83/);
+  assert.match(answer('швеллер 999'), /не найден/);
+  assert.match(answer('труба 57х3,5 500 кг'), /500 кг = 108,2\d м/);
+  assert.match(answer('арматура 12 100 м по 12 000'), /Сумма \(12 000 сум\/кг\): 1 065 \d{3} сум/);
+  assert.match(answer('лист 10 1000х1000 1 шт по 12000000 за тонну'), /Сумма: 942 000 сум/);
+  assert.match(answer('труба алюминий 40х2 10 м'), /алюминий[\s\S]*1 метр: 0,64\d? кг/);
+  assert.match(answer('квадрат 20'), /1 метр: 3,14 кг/);
+  assert.match(answer('полоса 40х4 6 м'), /Масса 6 м: 7,5\d? кг/);
+  assert.match(answer('бетон 6х4х0,2'), /Объём: 4,8 м³/);
+  assert.match(answer('площадь 4х5'), /Площадь: 20 м²/);
+  assert.match(answer('кредит 10 000 000 24% 12'), /Платёж в месяц: 945 596/);
+  assert.match(answer('quvur 57x3,5 12 m'), /Dumaloq quvur[\s\S]*Massa 12 m: 55,41 kg/);
+  assert.equal(reply('arматура 12', null), null);
+  assert.equal(reply('бетон 6х4х0,2').route, 'concrete');
+  assert.equal(needsRates('арматура 12 100 м по 12000 сум'), false);
+  assert.equal(needsRates('100 usd'), true);
+  const { window } = load();
+  for (const q of ['уголок 50х5', 'бетон 1х1х1', 'площадь 1х1', 'кредит 100 10% 2', 'ндс 100', '10% от 5', 'прописью 5', 'курс', '2+2']) {
+    const r = reply(q, { USD: 1, EUR: 1, RUB: 1 });
+    assert.ok(window.CALCS.some(c => c.id === r.route), 'нет раздела ' + r.route);
+  }
+});
+
+test('ответ клиента: согласие, вопрос, отказ и проверка полей', async () => {
+  const { onRequestPost } = await mod('functions/api/lead.js');
+  const rows = [];
+  const env = { DB: { prepare: sql => ({ bind: (...b) => ({ first: async () => (/FROM shares/.test(sql) ? { doc: '{"kind":"est","total":5}' } : { c: 0 }), run: async () => { rows.push([sql, b]); } }) }) } };
+  const send = body => onRequestPost({ env, request: new Request('https://toppro.uz/api/lead', { method: 'POST', headers: { origin: 'https://toppro.uz', 'x-requested-with': 'app' }, body: JSON.stringify(body) }) });
+  const into = t => rows.filter(r => r[0].includes('INSERT INTO ' + t)).length;
+  assert.equal((await send({ id: 'abcdef12', answer: 'yes', name: 'Али', phone: '+998901234567' })).status, 200);
+  assert.equal(into('leads'), 1); assert.equal(into('replies'), 1);
+  assert.equal((await send({ id: 'abcdef12', answer: 'no', msg: 'дорого' })).status, 200);
+  assert.equal(into('leads'), 1); assert.equal(into('replies'), 2);
+  assert.equal((await send({ id: 'abcdef12', answer: 'ask', name: 'Али', phone: '+998901234567' })).status, 400);
+  assert.equal((await send({ id: 'abcdef12', answer: 'toString', name: 'Али', phone: '+998901234567' })).status, 400);
+  assert.equal((await send({ id: 'abcdef12', name: 'Али', phone: '+998901234567' })).status, 200); // старая страница
+});
+
+test('страница предложения: три ответа, отметка «принято», скрипт без ошибок', async () => {
+  const { onRequestGet } = await mod('functions/s/[id].js');
+  const { cleanDoc } = await mod('functions/api/share.js');
+  for (const lang of ['ru', 'uz']) {
+    const doc = JSON.stringify(cleanDoc({ kind: 'est', lang, items: [{ nm: 'x', q: 1, p: 2, sum: 2 }], total: 2 }));
+    const env = { DB: { prepare: sql => ({ bind: () => ({ first: async () => (/FROM shares/.test(sql) ? { doc } : /FROM replies/.test(sql) ? { answer: 'yes', created: Date.UTC(2026, 11, 4) } : null), run: async () => {} }) }) } };
+    const res = await onRequestGet({ params: { id: 'abcdef12' }, request: new Request('https://toppro.uz/s/abcdef12'), env });
+    const html = await res.text();
+    for (const a of ['yes', 'ask', 'no']) assert.ok(html.includes(`data-a="${a}"`));
+    assert.match(html, lang === 'uz' ? /Taklif qabul qilingan/ : /Предложение принято/);
+    assert.match(html, /04\.12\.2026/);
+    new Function(html.split('<script>').pop().split('</script>')[0]);
+  }
+});
+
+test('статистика: все разделы и действия проходят фильтр, чужие строки — нет', async () => {
+  const { onRequestPost } = await mod('functions/api/hit.js');
+  const seen = [];
+  const env = { DB: { prepare: () => ({ bind: (d, k) => k }), batch: async list => seen.push(...list) } };
+  const send = k => onRequestPost({ env, request: new Request('https://toppro.uz/api/hit', { method: 'POST', headers: { origin: 'https://toppro.uz', 'x-requested-with': 'app' }, body: JSON.stringify({ k }) }) });
+  await send(['page:cat-metal', 'page:offline', 'act:share', 'act:search_miss']);
+  assert.equal(seen.length, 4);
+  assert.equal((await send(['act:что искали', 'page:../x', 'bot:metal'])).status, 400);
+});

@@ -2,7 +2,7 @@
 
 ## Автоматически (после однократной настройки)
 
-`git push` в GitHub запускает проверку расчётов, обновляет таблицы базы, публикует сайт и проверяет, что на toppro.uz появилась новая версия.
+`git push` в GitHub запускает проверку расчётов, открывает все разделы в настоящем браузере, обновляет таблицы базы, публикует сайт и проверяет, что на toppro.uz появилась новая версия.
 
 Пока секреты не заданы, сайт **не публикуется**: в запуске на вкладке Actions будет предупреждение «Сайт НЕ опубликован».
 
@@ -32,9 +32,15 @@ git remote set-url --add --push all https://mygithub.uz/joseph/Calculator.git
 ## Вручную
 ```
 node --test tests/app.test.cjs
+node tools/smoke.cjs
 npx wrangler d1 execute calculator-sync --remote --file=schema.sql
 npx wrangler pages deploy . --project-name calculator
 ```
+
+## Telegram-бот
+После публикации один раз откройте `https://toppro.uz/api/tg/setup?s=<WEBHOOK_SECRET>`: бот получит список команд и расчёты в любом чате. Адрес с секретом никому не пересылайте.
+
+Чтобы работало «@calculatoru_bot труба 57х3,5 12 м» в других чатах, в [@BotFather](https://t.me/BotFather) выполните `/setinline` для бота.
 
 ## После изменения калькуляторов
 Обновите страницы для поисковиков, список отложенных разделов и версию офлайн-кэша (`CACHE` в `sw.js`):

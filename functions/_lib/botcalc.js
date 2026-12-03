@@ -1,28 +1,76 @@
 // Расчёты прямо в Telegram-боте: разбор короткой фразы и ответ. Без доступа к базе, легко проверяется тестами.
 import './shim.js';
 import '../../words.js';
+import '../../gost-data.js';
 
 const num = s => Number(String(s).replace(/\s/g, '').replace(',', '.'));
-const fmt = (x, d = 2) => { const p = (Math.round(x * 10 ** d) / 10 ** d).toFixed(d).replace(/\.?0+$/, ''); const [i, f] = (d ? p : String(Math.round(x))).split('.'); return i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (f ? ',' + f : ''); };
+const fmt = (x, d = 2) => { const p = (Math.round(x * 10 ** d) / 10 ** d).toFixed(d); const [i, f] = p.split('.'); const frac = (f || '').replace(/0+$/, ''); return i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (frac ? ',' + frac : ''); };
 const N = '(\\d+(?:[.,]\\d+)?)';
 const X = '\\s*[xх×*]\\s*';
-const RHO = 7850;
+/* число с пробелами между тысячами: «12 000» */
+const BIG = '(\\d{1,3}(?:[ \\u00a0]\\d{3})+(?:[.,]\\d+)?|\\d+(?:[.,]\\d+)?)';
+const GOSTS = () => globalThis.window.GOSTS || {};
+
+const MATERIALS = [
+  [/нерж\S*|zanglamas\S*/, 'нержавейка', 'zanglamas po‘lat', 7900], [/алюм\S*|alyumin\S*/, 'алюминий', 'alyuminiy', 2700], [/медн?\S*|\bmis\b/, 'медь', 'mis', 8900],
+  [/латун\S*|jez\b/, 'латунь', 'jez', 8500], [/бронз\S*|bronza/, 'бронза', 'bronza', 8800], [/титан\S*|titan/, 'титан', 'titan', 4500],
+];
+const STEEL = [null, 'сталь', 'po‘lat', 7850];
+
+const UZ_HINT = /(quvur|burchak|shveller|qo'shtavr|balka\b|armatura|\blist\b|doira|kvadrat|polosa|olti qirra|beton|maydon|kredit|\bqqs\b|so'?m\b|\bkg\b|\bdona\b|narx|so'z bilan|soz bilan|\bkurs\b)/;
 
 export const HELP = `🧮 Считаю прямо в чате. Примеры:
+
+🔩 Металл
 • труба 57х3,5 12 м
 • профиль 40х20х2 6 м
+• уголок 50х50х5 6 м
+• швеллер 12 24 м
+• балка 20 12 м
 • лист 3 мм 1500х6000 2 шт
 • арматура 12 100 м
-• круг 20 6 м
-• 20% от 500000
-• 500000 + 12%
+• круг 20 6 м · квадрат 20 · шестигранник 24
+• полоса 40х4 6 м
+
+Добавьте к любой строке:
+• материал: труба алюминий 40х2 6 м
+• массу, чтобы узнать метры: труба 57х3,5 500 кг
+• цену за кг или тонну: арматура 12 100 м по 12 000
+
+🏗 Стройка
+• бетон 6х4х0,2
+• площадь 4х5
+
+💰 Деньги
+• 20% от 500000 · 500000 + 12%
 • ндс 1000000
+• кредит 10 000 000 24% 12
 • прописью 1250000
-• 100 usd  (курс ЦБ)
+• 100 usd (курс ЦБ)
 • 2500*12+300
 
+🇺🇿 O‘zbekcha: quvur 57x3,5 12 m
 Все калькуляторы: toppro.uz
 Вопрос или удалить свои данные: /support и текст сообщения.`;
+
+export const HELP_UZ = `🧮 Chatning o‘zida hisoblayman. Misollar:
+
+🔩 Metall
+• quvur 57x3,5 12 m
+• profil 40x20x2 6 m
+• burchak 50x50x5 6 m
+• shveller 12 24 m
+• balka 20 12 m
+• list 3 mm 1500x6000 2 dona
+• armatura 12 100 m
+• doira 20 6 m · kvadrat 20 · polosa 40x4 6 m
+
+Qo‘shimcha: massa (quvur 57x3,5 500 kg) yoki narx (armatura 12 100 m narx 12 000)
+
+🏗 beton 6x4x0,2 · maydon 4x5
+💰 20% 500000 · qqs 1000000 · kredit 10000000 24% 12 · so'z bilan 1250000 · 100 usd
+
+Barcha kalkulyatorlar: toppro.uz`;
 
 /* простой разбор арифметики без eval */
 export function evalMath(src) {
@@ -36,65 +84,138 @@ export function evalMath(src) {
   try { const v = expr(0); return i === s.length && isFinite(v) ? v : null; } catch { return null; }
 }
 
-/* длина в метрах и количество из «хвоста» фразы */
+/* «хвост» фразы после размеров: длина, количество, масса и цена */
 function tail(t) {
-  const len = new RegExp(N + '\\s*(?:м|m|метр\\S*|metr)(?![a-zа-я²2])', 'i').exec(t), qty = new RegExp(N + '\\s*(?:шт\\S*|dona|ta)(?![a-zа-я])', 'i').exec(t);
-  return { len: len ? num(len[1]) : null, qty: qty ? num(qty[1]) : 1 };
-}
-function metal(title, perM, t) {
-  if (!(perM > 0)) return null;
-  const { len, qty } = tail(t), out = [`🔩 ${title}`, `1 метр: ${fmt(perM, 3)} кг`, `В тонне: ${fmt(1000 / perM, 1)} м`];
-  if (len) out.push(`Масса ${fmt(len)} м${qty > 1 ? ` × ${fmt(qty, 0)} шт` : ''}: ${fmt(perM * len * qty, 2)} кг`);
-  return out.join('\n') + '\n\nСталь 7850 кг/м³, по номинальным размерам.';
+  let price = null, perTon = false;
+  const pm = new RegExp('(?:^|\\s)(?:по|цена|narxi?)\\s*' + BIG + "\\s*(?:сум|сўм|so'?m|som)?\\s*(\\/\\s*(?:кг|kg|т|t)|за\\s+(?:кг|тонну|т)|tonnasi)?", 'i').exec(t);
+  if (pm) { price = num(pm[1]); perTon = /т|ton|\/\s*t/i.test(pm[2] || ''); t = t.slice(0, pm.index) + ' ' + t.slice(pm.index + pm[0].length); }
+  const len = new RegExp(N + '\\s*(?:м|m|метр\\S*|metr)(?![a-zа-я²2/])', 'i').exec(t), qty = new RegExp(N + '\\s*(?:шт\\S*|dona|ta)(?![a-zа-я])', 'i').exec(t);
+  const kg = new RegExp(BIG + '\\s*(?:кг|kg)(?![a-zа-я])', 'i').exec(t), ton = new RegExp(N + '\\s*(?:т|тн|тонн\\S*|tonna|t)(?![a-zа-я])', 'i').exec(t);
+  return { len: len ? num(len[1]) : null, qty: qty ? num(qty[1]) : 1, mass: kg ? num(kg[1]) : ton ? num(ton[1]) * 1000 : null, price: price > 0 ? price : null, perTon };
 }
 
-export function answer(text, rates) {
-  const t = String(text || '').trim().toLowerCase().replace(/ё/g, 'е').slice(0, 200);
+function metal(c, title, perM7850, rest, note) {
+  if (!(perM7850 > 0)) return null;
+  const [, mru, muz, rho] = c.mat, perM = perM7850 * rho / 7850, { len, qty, mass, price, perTon } = tail(rest);
+  const U = c.uz, kg = U ? 'kg' : 'кг', mt = U ? 'm' : 'м', pcs = U ? 'dona' : 'шт', sum = U ? 'so‘m' : 'сум';
+  const out = [`🔩 ${title}${mru !== 'сталь' ? ', ' + (U ? muz : mru) : ''}`, `${U ? '1 metr' : '1 метр'}: ${fmt(perM, 3)} ${kg}`, `${U ? 'Bir tonnada' : 'В тонне'}: ${fmt(1000 / perM, 1)} ${mt}`];
+  let total = null;
+  if (len) { total = perM * len * qty; out.push(`${U ? 'Massa' : 'Масса'} ${fmt(len)} ${mt}${qty > 1 ? ` × ${fmt(qty, 0)} ${pcs}` : ''}: ${fmt(total, 2)} ${kg}`); }
+  else if (mass) { total = mass; out.push(`${fmt(mass, 2)} ${kg} = ${fmt(mass / perM, 2)} ${mt}`); }
+  if (price) {
+    const perKg = perTon ? price / 1000 : price, label = `${fmt(price, 2)} ${sum}/${perTon ? (U ? 't' : 'т') : kg}`;
+    if (total) out.push(`💵 ${U ? 'Summa' : 'Сумма'} (${label}): ${fmt(total * perKg, 0)} ${sum}`);
+    else out.push(`💵 ${U ? '1 metr narxi' : 'Цена 1 метра'} (${label}): ${fmt(perM * perKg, 0)} ${sum}`);
+  }
+  const foot = note || (U ? `${muz}, ${rho} kg/m³, nominal o‘lchamlar bo‘yicha.` : `${mru.charAt(0).toUpperCase() + mru.slice(1)} ${rho} кг/м³, по номинальным размерам.`);
+  return out.join('\n') + '\n\n' + foot;
+}
+
+/* швеллер и двутавр берутся из таблиц ГОСТ */
+const normN = s => String(s).toUpperCase().replace(/\s/g, '').replace('.', ',').replace(/Y/g, 'У').replace(/U/g, 'У').replace(/P/g, 'П');
+function fromTable(c, key, wanted, title, rest) {
+  const tables = key === 'channel' ? [GOSTS().channel] : [GOSTS().ibeam8239, GOSTS().ibeam26020];
+  const w = normN(wanted);
+  for (const t of tables) {
+    if (!t) continue;
+    const r = t.rows.find(x => normN(x.n) === w) || (key === 'channel' && t.rows.find(x => normN(x.n) === w + 'У'));
+    if (r) return metal(c, `${title} ${r.n} (${t.gost})`, r.m, rest, c.uz ? `${t.gost} jadvali bo‘yicha.` : `Масса по таблице ${t.gost}${c.mat[1] === 'сталь' ? '' : ', пересчитана по плотности'}.`);
+  }
+  return c.uz ? `${title} ${wanted} jadvalda topilmadi. Masalan: shveller 12, balka 20, balka 20Б1.` : `${title} № ${wanted} не найден в таблицах ГОСТ. Например: швеллер 12, швеллер 12П, балка 20, балка 20Б1.`;
+}
+
+/* возвращает { text, route, kind } или null */
+export function reply(text, rates, lang) {
+  let t = String(text || '').trim().toLowerCase().replace(/ё/g, 'е').replace(/[‘’ʻʼ`]/g, "'").slice(0, 200);
   if (!t) return null;
+  const uz = lang === 'uz' || UZ_HINT.test(t);
+  const hit = MATERIALS.find(x => x[0].test(t)), c = { uz, mat: hit || STEEL };
+  if (hit) t = t.replace(hit[0], ' ').replace(/\s+/g, ' ').trim();
+  const done = (text, route, kind) => (text ? { text, route, kind } : null);
+  const M = (text) => done(text, 'metal-weight', 'metal');
   let m;
   if ((m = new RegExp('(?:профиль|профильная|profil)\\D*?' + N + X + N + X + N).exec(t))) {
-    const [a, b, s] = m.slice(1).map(num); if (s * 2 >= Math.min(a, b)) return 'Стенка слишком толстая для этого профиля.';
-    return metal(`Профильная труба ${fmt(a)}×${fmt(b)}×${fmt(s)}`, 2 * s * (a + b - 2 * s) * RHO * 1e-6, t.slice(m.index + m[0].length));
+    const [a, b, s] = m.slice(1).map(num); if (s * 2 >= Math.min(a, b)) return M(uz ? 'Devor bu profil uchun juda qalin.' : 'Стенка слишком толстая для этого профиля.');
+    return M(metal(c, `${uz ? 'Profil quvur' : 'Профильная труба'} ${fmt(a)}×${fmt(b)}×${fmt(s)}`, 2 * s * (a + b - 2 * s) * 7850e-6, t.slice(m.index + m[0].length)));
   }
   if ((m = new RegExp('(?:труб\\S*|quvur)\\D*?' + N + X + N + '(?:' + X + N + ')?').exec(t))) {
     const rest = t.slice(m.index + m[0].length);
-    if (m[3]) { const [a, b, s] = m.slice(1).map(num); return metal(`Профильная труба ${fmt(a)}×${fmt(b)}×${fmt(s)}`, 2 * s * (a + b - 2 * s) * RHO * 1e-6, rest); }
-    const D = num(m[1]), s = num(m[2]); if (s * 2 >= D) return 'Стенка должна быть меньше половины диаметра.';
-    return metal(`Труба круглая ${fmt(D)}×${fmt(s)}`, Math.PI * (D - s) * s * RHO * 1e-6, rest);
+    if (m[3]) { const [a, b, s] = m.slice(1).map(num); return M(metal(c, `${uz ? 'Profil quvur' : 'Профильная труба'} ${fmt(a)}×${fmt(b)}×${fmt(s)}`, 2 * s * (a + b - 2 * s) * 7850e-6, rest)); }
+    const D = num(m[1]), s = num(m[2]); if (s * 2 >= D) return M(uz ? 'Devor diametrning yarmidan kichik bo‘lishi kerak.' : 'Стенка должна быть меньше половины диаметра.');
+    return M(metal(c, `${uz ? 'Dumaloq quvur' : 'Труба круглая'} ${fmt(D)}×${fmt(s)}`, Math.PI * (D - s) * s * 7850e-6, rest));
   }
-  if ((m = new RegExp('(?:лист|list)\\D*?' + N + '\\s*(?:мм|mm)?\\s+' + N + X + N).exec(t))) {
-    const [s, a, b] = m.slice(1).map(num), one = s * a * b * RHO * 1e-9, { qty } = tail(t.slice(m.index + m[0].length));
+  if ((m = new RegExp('(?:уголок|уголка|burchak)\\D*?' + N + X + N + '(?:' + X + N + ')?').exec(t))) {
+    const rest = t.slice(m.index + m[0].length), a = num(m[1]), b = m[3] ? num(m[2]) : a, s = num(m[3] || m[2]);
+    if (s >= Math.min(a, b)) return M(uz ? 'Qalinlik tokchadan kichik bo‘lishi kerak.' : 'Толщина должна быть меньше полки.');
+    const tb = a === b ? GOSTS().angleEq : null, row = tb && tb.rows.find(r => r.b === a && r.t === s);
+    const name = `${uz ? 'Burchak' : 'Уголок'} ${fmt(a)}×${fmt(b)}×${fmt(s)}`;
+    if (row) return M(metal(c, name, row.m, rest, uz ? `${tb.gost} jadvali bo‘yicha.` : `Масса по таблице ${tb.gost}${hit ? ', пересчитана по плотности' : ''}.`));
+    return M(metal(c, name, s * (a + b - s) * 7850e-6, rest));
+  }
+  if ((m = /(?:швеллер\S*|shveller)\s*(?:№|n)?\s*(\d+(?:[.,]\d+)?\s?[уупpuy]?)(?![a-zа-я\d])/.exec(t))) return M(fromTable(c, 'channel', m[1], uz ? 'Shveller' : 'Швеллер', t.slice(m.index + m[0].length)));
+  if ((m = /(?:двутавр\S*|балк\S*|balka|qo'shtavr)\s*(?:№|n)?\s*(\d+(?:[бшкхдм]\d?)?)(?![a-zа-я\d])/.exec(t))) return M(fromTable(c, 'ibeam', m[1], uz ? 'Qo‘shtavr' : 'Двутавр', t.slice(m.index + m[0].length)));
+  if ((m = new RegExp('(?:^|\\s)(?:лист|list)\\D*?' + N + '\\s*(?:мм|mm)?\\s+' + N + X + N).exec(t))) {
+    const [s, a, b] = m.slice(1).map(num), rho = c.mat[3], one = s * a * b * rho * 1e-9, { qty, price, perTon } = tail(t.slice(m.index + m[0].length));
     if (!(one > 0)) return null;
-    return `🟦 Лист ${fmt(s)} мм, ${fmt(a)}×${fmt(b)}\n1 лист: ${fmt(one, 2)} кг\n1 м²: ${fmt(s * RHO / 1000, 2)} кг${qty > 1 ? `\n${fmt(qty, 0)} шт: ${fmt(one * qty, 2)} кг` : ''}\n\nСталь 7850 кг/м³.`;
+    const kg = uz ? 'kg' : 'кг', out = [`🟦 ${uz ? 'List' : 'Лист'} ${fmt(s)} ${uz ? 'mm' : 'мм'}, ${fmt(a)}×${fmt(b)}${hit ? ', ' + (uz ? c.mat[2] : c.mat[1]) : ''}`, `${uz ? '1 list' : '1 лист'}: ${fmt(one, 2)} ${kg}`, `1 ${uz ? 'm²' : 'м²'}: ${fmt(s * rho / 1000, 2)} ${kg}`];
+    if (qty > 1) out.push(`${fmt(qty, 0)} ${uz ? 'dona' : 'шт'}: ${fmt(one * qty, 2)} ${kg}`);
+    if (price) out.push(`💵 ${uz ? 'Summa' : 'Сумма'}: ${fmt(one * qty * (perTon ? price / 1000 : price), 0)} ${uz ? 'so‘m' : 'сум'}`);
+    return done(out.join('\n') + `\n\n${rho} ${uz ? 'kg/m³' : 'кг/м³'}.`, 'metal-weight', 'metal');
   }
-  if ((m = new RegExp('(арматур\\S*|armatura|круг|пруток)\\D*?' + N).exec(t))) {
-    const d = num(m[2]); return metal(`${/^арм|^arm/.test(m[1]) ? 'Арматура' : 'Круг'} Ø${fmt(d)} мм`, Math.PI * d * d / 4 * RHO * 1e-6, t.slice(m.index + m[0].length));
+  if ((m = new RegExp('(?:полос\\S*|polosa)\\D*?' + N + X + N).exec(t))) {
+    const a = num(m[1]), s = num(m[2]); return M(metal(c, `${uz ? 'Polosa' : 'Полоса'} ${fmt(a)}×${fmt(s)}`, a * s * 7850e-6, t.slice(m.index + m[0].length)));
+  }
+  if ((m = new RegExp('(квадрат|kvadrat|шестигранник|olti qirra)\\D*?' + N).exec(t))) {
+    const a = num(m[2]), hex = /шест|olti/.test(m[1]);
+    return M(metal(c, `${hex ? (uz ? 'Olti qirrali' : 'Шестигранник') : (uz ? 'Kvadrat' : 'Квадрат')} ${fmt(a)} ${uz ? 'mm' : 'мм'}`, (hex ? Math.sqrt(3) / 2 : 1) * a * a * 7850e-6, t.slice(m.index + m[0].length)));
+  }
+  if ((m = new RegExp('(арматур\\S*|armatura|круг|пруток|doira)\\D*?' + N).exec(t))) {
+    const d = num(m[2]); return M(metal(c, `${/^арм|^arm/.test(m[1]) ? (uz ? 'Armatura' : 'Арматура') : (uz ? 'Doira' : 'Круг')} Ø${fmt(d)} ${uz ? 'mm' : 'мм'}`, Math.PI * d * d / 4 * 7850e-6, t.slice(m.index + m[0].length)));
+  }
+  if ((m = new RegExp('^(?:бетон|beton)\\s+' + N + X + N + X + N).exec(t))) {
+    const [a, b, h] = m.slice(1).map(num), v = a * b * h;
+    return done(uz ? `🏗 Beton ${fmt(a)}×${fmt(b)}×${fmt(h)} m\nHajmi: ${fmt(v, 3)} m³\nTaxminiy massa: ${fmt(v * 2.4, 2)} t\n5% zaxira bilan: ${fmt(v * 1.05, 3)} m³` : `🏗 Бетон ${fmt(a)}×${fmt(b)}×${fmt(h)} м\nОбъём: ${fmt(v, 3)} м³\nМасса примерно: ${fmt(v * 2.4, 2)} т\nС запасом 5%: ${fmt(v * 1.05, 3)} м³\n\nЦемент, песок и щебень — в калькуляторе по ссылке.`, 'concrete', 'build');
+  }
+  if ((m = new RegExp('^(?:площадь|maydon)\\s+' + N + X + N).exec(t))) {
+    const [a, b] = m.slice(1).map(num);
+    return done(uz ? `📐 ${fmt(a)}×${fmt(b)}\nMaydon: ${fmt(a * b, 3)} m²\nPerimetr: ${fmt(2 * (a + b), 3)} m` : `📐 ${fmt(a)}×${fmt(b)}\nПлощадь: ${fmt(a * b, 3)} м²\nПериметр: ${fmt(2 * (a + b), 3)} м`, 'area', 'build');
+  }
+  if ((m = new RegExp('^(?:кредит|kredit|рассрочка)\\s+' + BIG + '\\s+' + N + '\\s*%\\s*(?:на\\s+)?(\\d{1,3})\\s*(?:мес\\S*|oy)?$').exec(t))) {
+    const sum = num(m[1]), rate = num(m[2]) / 1200, n = Number(m[3]); if (!(sum > 0) || !(n > 0)) return null;
+    const pay = rate ? sum * rate / (1 - (1 + rate) ** -n) : sum / n;
+    return done(uz ? `🏦 Kredit ${fmt(sum, 0)} so‘m, ${m[2]}%, ${n} oy\nOylik to‘lov: ${fmt(pay, 0)}\nJami to‘lov: ${fmt(pay * n, 0)}\nOrtiqcha to‘lov: ${fmt(pay * n - sum, 0)}` : `🏦 Кредит ${fmt(sum, 0)} сум, ${m[2]}% годовых, ${n} мес.\nПлатёж в месяц: ${fmt(pay, 0)}\nВсего выплат: ${fmt(pay * n, 0)}\nПереплата: ${fmt(pay * n - sum, 0)}\n\nАннуитетный расчёт без комиссий и страховок.`, 'loan', 'money');
   }
   if ((m = /^(?:прописью|сумма прописью|so'z bilan|soz bilan)\s+(-?[\d\s]+(?:[.,]\d+)?)/.exec(t))) {
-    const w = globalThis.window.numToWords(m[1], 'uzs'); return w.error ? w.error : `✍️ ${w.digits}\n\n${w.ru}\n\n${w.uz}`;
+    const w = globalThis.window.numToWords(m[1], 'uzs'); return done(w.error ? w.error : `✍️ ${w.digits}\n\n${w.ru}\n\n${w.uz}`, 'num2words', 'text');
   }
   if ((m = /^(?:ндс|qqs)\s+([\d\s]+(?:[.,]\d+)?)$/.exec(t))) {
     const s = num(m[1]);
-    return `🧾 НДС 12%\n\nЕсли ${fmt(s)} — без НДС:\nНДС ${fmt(s * .12)}, всего ${fmt(s * 1.12)}\n\nЕсли ${fmt(s)} — с НДС:\nНДС ${fmt(s - s / 1.12)}, без НДС ${fmt(s / 1.12)}`;
+    return done(uz ? `🧾 QQS 12%\n\nAgar ${fmt(s)} — QQSsiz:\nQQS ${fmt(s * .12)}, jami ${fmt(s * 1.12)}\n\nAgar ${fmt(s)} — QQS bilan:\nQQS ${fmt(s - s / 1.12)}, QQSsiz ${fmt(s / 1.12)}` : `🧾 НДС 12%\n\nЕсли ${fmt(s)} — без НДС:\nНДС ${fmt(s * .12)}, всего ${fmt(s * 1.12)}\n\nЕсли ${fmt(s)} — с НДС:\nНДС ${fmt(s - s / 1.12)}, без НДС ${fmt(s / 1.12)}`, 'vat', 'money');
   }
-  if ((m = /^([\d\s]+(?:[.,]\d+)?)\s*%\s*(?:от|из|of)?\s+([\d\s]+(?:[.,]\d+)?)$/.exec(t))) return `％ ${fmt(num(m[1]))}% от ${fmt(num(m[2]))} = ${fmt(num(m[2]) * num(m[1]) / 100)}`;
+  if ((m = /^([\d\s]+(?:[.,]\d+)?)\s*%\s*(?:от|из|of|dan)?\s+([\d\s]+(?:[.,]\d+)?)$/.exec(t))) return done(`％ ${fmt(num(m[1]))}% ${uz ? '×' : 'от'} ${fmt(num(m[2]))} = ${fmt(num(m[2]) * num(m[1]) / 100)}`, 'percent-of', 'money');
   if ((m = /^([\d\s]+(?:[.,]\d+)?)\s*([+-])\s*([\d\s]*\d(?:[.,]\d+)?)\s*%$/.exec(t))) {
     const a = num(m[1]), p = num(m[3]), r = m[2] === '+' ? a * (1 + p / 100) : a * (1 - p / 100);
-    return `％ ${fmt(a)} ${m[2]} ${fmt(p)}% = ${fmt(r)}\nРазница: ${fmt(Math.abs(r - a))}`;
+    return done(`％ ${fmt(a)} ${m[2]} ${fmt(p)}% = ${fmt(r)}\n${uz ? 'Farq' : 'Разница'}: ${fmt(Math.abs(r - a))}`, 'percent-of', 'money');
   }
-  if ((m = /^(?:курс\s*)?([\d\s]+(?:[.,]\d+)?)?\s*(usd|\$|доллар\S*|eur|€|евро|rub|₽|руб\S*)$/.exec(t) || (/^(курс|kurs)$/.test(t) ? ['', '', ''] : null))) {
-    if (!rates || !rates.USD) return 'Не удалось получить курс ЦБ. Попробуйте позже.';
-    if (!m[2]) return `💱 Курс ЦБ Узбекистана${rates.date ? ' на ' + rates.date : ''}\n$1 = ${fmt(rates.USD)} сум\n€1 = ${fmt(rates.EUR)} сум\n₽1 = ${fmt(rates.RUB)} сум`;
-    const c = /usd|\$|долл/.test(m[2]) ? 'USD' : /eur|€|евро/.test(m[2]) ? 'EUR' : 'RUB', a = m[1] ? num(m[1]) : 1;
-    return `💱 ${fmt(a)} ${c} = ${fmt(a * rates[c])} сум\nКурс ЦБ${rates.date ? ' на ' + rates.date : ''}: ${fmt(rates[c])}`;
+  const noRate = uz ? 'MB kursini olib bo‘lmadi. Keyinroq urinib ko‘ring.' : 'Не удалось получить курс ЦБ. Попробуйте позже.';
+  if ((m = /^(?:(?:курс|kurs)\s*)?([\d\s]+(?:[.,]\d+)?)?\s*(usd|\$|доллар\S*|dollar|eur|€|евро|yevro|rub|₽|руб\S*)$/.exec(t) || (/^(курс|kurs)$/.test(t) ? ['', '', ''] : null))) {
+    if (!rates || !rates.USD) return done(noRate, 'currency', 'rate');
+    const sum = uz ? 'so‘m' : 'сум', head = (uz ? 'O‘zbekiston MB kursi' : 'Курс ЦБ Узбекистана') + (rates.date ? (uz ? ', ' : ' на ') + rates.date : '');
+    if (!m[2]) return done(`💱 ${head}\n$1 = ${fmt(rates.USD)} ${sum}\n€1 = ${fmt(rates.EUR)} ${sum}\n₽1 = ${fmt(rates.RUB)} ${sum}`, 'currency', 'rate');
+    const k = /usd|\$|долл|dollar/.test(m[2]) ? 'USD' : /eur|€|евро|yevro/.test(m[2]) ? 'EUR' : 'RUB', a = m[1] ? num(m[1]) : 1;
+    return done(`💱 ${fmt(a)} ${k} = ${fmt(a * rates[k])} ${sum}\n${head}: ${fmt(rates[k])}`, 'currency', 'rate');
   }
   if ((m = /^([\d\s]+(?:[.,]\d+)?)\s*(?:сум|сўм|so'm|som|uzs)$/.exec(t))) {
-    if (!rates || !rates.USD) return 'Не удалось получить курс ЦБ. Попробуйте позже.';
-    return `💱 ${fmt(num(m[1]))} сум = ${fmt(num(m[1]) / rates.USD)} $\nКурс ЦБ: ${fmt(rates.USD)}`;
+    if (!rates || !rates.USD) return done(noRate, 'currency', 'rate');
+    return done(`💱 ${fmt(num(m[1]))} ${uz ? 'so‘m' : 'сум'} = ${fmt(num(m[1]) / rates.USD)} $\n${uz ? 'MB kursi' : 'Курс ЦБ'}: ${fmt(rates.USD)}`, 'currency', 'rate');
   }
   const v = evalMath(t.replace(/=\s*\??$/, ''));
-  return v === null ? null : `🟰 ${fmt(v, 6)}`;
+  return v === null ? null : { text: `🟰 ${fmt(v, 6)}`, route: 'calc', kind: 'math' };
 }
+
+export const answer = (text, rates, lang) => { const r = reply(text, rates, lang); return r ? r.text : null; };
+
+export const needsRates = q => /usd|\$|долл|dollar|eur|€|евро|rub|₽|руб|курс|kurs|сум|so['‘’]?m|uzs/i.test(q) && !/по\s*\d|цена|narx|кредит|kredit|рассрочка|прописью|bilan/i.test(q);
 
 export async function fetchRates() {
   try {

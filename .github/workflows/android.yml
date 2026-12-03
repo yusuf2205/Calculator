@@ -1,0 +1,53 @@
+# Сборка приложения для Android. Запуск: вкладка Actions → «Приложение для Android» → Run workflow.
+# С секретами ANDROID_KEYSTORE_BASE64 и ANDROID_KEYSTORE_PASSWORD собираются подписанные APK и AAB (для Google Play),
+# без них — пробный APK. Подробности: docs/google-play.md
+name: Приложение для Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # копия репозитория в Gitea на NAS тоже видит этот файл: там ничего не запускаем
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      KEY_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Подписанная сборка (APK и AAB)
+        if: env.KEY_B64 != ''
+        working-directory: android
+        run: |
+          echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/toppro.keystore"
+          ANDROID_KEYSTORE="$RUNNER_TEMP/toppro.keystore" gradle --no-daemon assembleRelease bundleRelease
+          rm -f "$RUNNER_TEMP/toppro.keystore"
+      - name: Пробная сборка (ключ подписи не задан)
+        if: env.KEY_B64 == ''
+        working-directory: android
+        run: |
+          gradle --no-daemon assembleDebug
+          echo "::warning title=Пробный APK::Ключ подписи не задан: такой APK годится только для проверки (docs/google-play.md)."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calculator-android
+          path: |
+            android/app/build/outputs/apk/**/*.apk
+            android/app/build/outputs/bundle/**/*.aab
+          if-no-files-found: error

@@ -11,6 +11,7 @@
     'Заявки': 'Arizalar', 'Ссылки': 'Havolalar', 'Заявок пока нет': 'Hozircha ariza yo‘q', 'Ссылок пока нет. Они появятся после «Поделиться» в конфигураторе или смете, пока вы вошли в аккаунт.': 'Hozircha havola yo‘q. Akkauntga kirgan holda konfigurator yoki smetada «Ulashish» dan keyin paydo bo‘ladi.',
     'новая': 'yangi', 'Обработана': 'Bajarildi', 'Вернуть': 'Qaytarish', 'Удалить': 'O‘chirish', 'Удалить заявку?': 'Ariza o‘chirilsinmi?', 'Удалить ссылку? Страница перестанет открываться.': 'Havola o‘chirilsinmi? Sahifa ochilmay qoladi.',
     'Просмотров': 'Ko‘rishlar', 'ещё не открывали': 'hali ochilmagan', 'последний': 'oxirgisi', 'Копировать': 'Nusxalash', 'Скопировано': 'Nusxalandi', 'Смета': 'Smeta', 'Сборка ПК': 'PK yig‘ma', 'ссылка удалена': 'havola o‘chirilgan', 'Нет связи с сервером': 'Server bilan aloqa yo‘q', 'Обновить': 'Yangilash',
+    'Клиент согласен': 'Mijoz rozi', 'Клиент задал вопрос': 'Mijoz savol berdi', 'Клиенту не подходит': 'Mijozga to‘g‘ri kelmadi', 'ответа пока нет': 'hozircha javob yo‘q',
   });
 
   async function api(body) {
@@ -51,7 +52,9 @@
     if (!d.shares.length) box.append(el('p', 'hint', esc(tr('Ссылок пока нет. Они появятся после «Поделиться» в конфигураторе или смете, пока вы вошли в аккаунт.'))));
     d.shares.forEach(s => {
       const url = location.origin + '/s/' + s.id;
-      const c = el('div', 'panel mycard', `<span class="ico" style="--c:#6366f1" aria-hidden="true">${s.kind === 'est' ? '🧾' : '🖥️'}</span><div><b><a href="/s/${esc(s.id)}" target="_blank" rel="noopener">${esc(s.title || tr(s.kind === 'est' ? 'Смета' : 'Сборка ПК'))}</a></b><br>${esc(money(s.total, s.cur))}<br><small>${esc(dt(s.created))} · 👁 ${s.views ? `${esc(tr('Просмотров'))}: <b>${s.views}</b>, ${esc(tr('последний'))} ${esc(dt(s.seen))}` : esc(tr('ещё не открывали'))}</small></div>`);
+      const r = s.reply, state = r ? { yes: ['✅', 'Клиент согласен', 'ok'], ask: ['❓', 'Клиент задал вопрос', 'ask'], no: ['✖', 'Клиенту не подходит', 'no'] }[r.answer] : null;
+      const answer = state ? `<p class="myreply ${state[2]}">${state[0]} <b>${esc(tr(state[1]))}</b>${r.name ? ' · ' + esc(r.name) : ''}${r.msg ? ': ' + esc(r.msg) : ''}<br><small>${esc(dt(r.created))}</small></p>` : (s.views ? `<p class="myreply">⏳ ${esc(tr('ответа пока нет'))}</p>` : '');
+      const c = el('div', 'panel mycard', `<span class="ico" style="--c:#6366f1" aria-hidden="true">${s.kind === 'est' ? '🧾' : '🖥️'}</span><div><b><a href="/s/${esc(s.id)}" target="_blank" rel="noopener">${esc(s.title || tr(s.kind === 'est' ? 'Смета' : 'Сборка ПК'))}</a></b><br>${esc(money(s.total, s.cur))}<br><small>${esc(dt(s.created))} · 👁 ${s.views ? `${esc(tr('Просмотров'))}: <b>${s.views}</b>, ${esc(tr('последний'))} ${esc(dt(s.seen))}` : esc(tr('ещё не открывали'))}</small>${answer}</div>`);
       const row = el('div', 'myrow'); row.append(btn(tr('Копировать'), '', async b => { try { await navigator.clipboard.writeText(url); b.textContent = '✅ ' + tr('Скопировано'); } catch { prompt('', url); } }), btn(tr('Удалить'), '', () => act({ a: 'share_delete', id: s.id }, 'Удалить ссылку? Страница перестанет открываться.'))); c.append(row); box.append(c);
     });
     box.append(btn('⟳ ' + tr('Обновить'), '', () => load(box)));

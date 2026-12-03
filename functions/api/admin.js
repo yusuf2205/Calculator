@@ -18,7 +18,7 @@ const clip = (s, n) => String(s == null ? '' : s).slice(0, n);
 
 async function buildBackup(env) {
   const q = async s => (await env.DB.prepare(s).all()).results || [];
-  return JSON.stringify({ app: 'calculator', version: 1, ts: Date.now(), users: await q('SELECT * FROM users'), kv: await q('SELECT * FROM kv'), shares: await q('SELECT id, doc, created FROM shares'), catalog: await q('SELECT * FROM catalog'), hits: await q('SELECT * FROM hits'), leads: await q('SELECT id, share, name, phone, msg, created, done FROM leads').catch(() => []), views: await q('SELECT * FROM views').catch(() => []), stock: await q('SELECT * FROM stock').catch(() => []), qr: await q('SELECT * FROM qr_links').catch(() => []), qrDays: await q('SELECT * FROM qr_days').catch(() => []), aiUsage: await q('SELECT * FROM ai_usage').catch(() => []), feedback: await q('SELECT id, user_id, who, kind, text, contact, page, lang, device, created, done FROM feedback').catch(() => []) });
+  return JSON.stringify({ app: 'calculator', version: 1, ts: Date.now(), users: await q('SELECT * FROM users'), kv: await q('SELECT * FROM kv'), shares: await q('SELECT id, doc, created FROM shares'), catalog: await q('SELECT * FROM catalog'), hits: await q('SELECT * FROM hits'), leads: await q('SELECT id, share, name, phone, msg, created, done FROM leads').catch(() => []), views: await q('SELECT * FROM views').catch(() => []), stock: await q('SELECT * FROM stock').catch(() => []), qr: await q('SELECT * FROM qr_links').catch(() => []), qrDays: await q('SELECT * FROM qr_days').catch(() => []), aiUsage: await q('SELECT * FROM ai_usage').catch(() => []), feedback: await q('SELECT id, user_id, who, kind, text, contact, page, lang, device, created, done FROM feedback').catch(() => []), replies: await q('SELECT id, share, answer, name, msg, created FROM replies').catch(() => []) });
 }
 async function sendBackup(env, ids, why) {
   const body = await buildBackup(env), day = new Date().toISOString().slice(0, 10);
@@ -71,7 +71,8 @@ export async function onRequestGet({ request, env, waitUntil }) {
   if (a === 'shares') {
     const rows = await all(env, 'SELECT id, created, LENGTH(doc) AS size, doc FROM shares ORDER BY created DESC LIMIT 200');
     const vm = new Map((await all(env, 'SELECT share, n FROM views').catch(() => [])).map(v => [v.share, v.n]));
-    return json({ shares: rows.map(r => { let d = {}; try { d = JSON.parse(r.doc); } catch { /* пусто */ } return { id: r.id, views: vm.get(r.id) || 0, created: r.created, size: r.size, title: d.title || '', total: d.total || 0, cur: d.cur || '', parts: (d.items || []).filter(i => i.nm).length, lang: d.lang || '' }; }) });
+    const rm = new Map((await all(env, 'SELECT share, answer FROM replies ORDER BY created').catch(() => [])).map(v => [v.share, v.answer]));
+    return json({ shares: rows.map(r => { let d = {}; try { d = JSON.parse(r.doc); } catch { /* пусто */ } return { id: r.id, answer: rm.get(r.id) || '', views: vm.get(r.id) || 0, created: r.created, size: r.size, title: d.title || '', total: d.total || 0, cur: d.cur || '', parts: (d.items || []).filter(i => i.nm).length, lang: d.lang || '' }; }) });
   }
   if (a === 'leads') {
     try { return json({ leads: await all(env, 'SELECT l.id, l.share, l.name, l.phone, l.msg, l.created, l.done, s.doc FROM leads l LEFT JOIN shares s ON s.id = l.share ORDER BY l.done, l.created DESC LIMIT 300').then(rows => rows.map(r => { let d = null; try { d = JSON.parse(r.doc); } catch { /* ссылка удалена */ } return { id: r.id, share: r.share, name: r.name, phone: r.phone, msg: r.msg, created: r.created, done: r.done, title: d ? d.title || '' : '', total: d ? d.total || 0 : 0, cur: d ? d.cur || '' : '', gone: !d }; })) }); }
@@ -98,7 +99,13 @@ export async function onRequestGet({ request, env, waitUntil }) {
       one(env, "SELECT COALESCE(SUM(n),0) AS v FROM hits WHERE k = 'visit' AND day >= ?1", from),
       one(env, "SELECT COALESCE(SUM(n),0) AS v FROM hits WHERE k = 'visit' AND day >= ?1 AND day < ?2", prev, from),
     ]);
-    return json({ days, visits, views, topCalcs, split, active, newUsers, shares, total: cur.v || 0, prevTotal: old.v || 0 });
+    /* все открытия за этот и прошлый период (что растёт, чем не пользуются) и действия */
+    const [usage, before, acts] = await Promise.all([
+      all(env, "SELECT substr(k, 6) AS id, SUM(n) AS c FROM hits WHERE k LIKE 'calc:%' AND day >= ?1 GROUP BY k", from),
+      all(env, "SELECT substr(k, 6) AS id, SUM(n) AS c FROM hits WHERE k LIKE 'calc:%' AND day >= ?1 AND day < ?2 GROUP BY k", prev, from),
+      all(env, "SELECT k, SUM(n) AS c FROM hits WHERE (k LIKE 'act:%' OR k LIKE 'bot:%' OR k LIKE 'reply:%') AND day >= ?1 GROUP BY k ORDER BY c DESC", from),
+    ]);
+    return json({ days, visits, views, topCalcs, split, active, newUsers, shares, total: cur.v || 0, prevTotal: old.v || 0, usage, before, acts });
   }
   if (a === 'backup') {
     const body = await buildBackup(env);

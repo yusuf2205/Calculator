@@ -101,3 +101,11 @@ export async function tgSendDoc(env, chatId, filename, content, caption, type = 
     return await r.json();
   } catch { return null; }
 }
+
+// анонимный счётчик действий (бот, ответы клиентов): ошибки не мешают основной работе
+export async function bump(env, keys) {
+  try {
+    const day = new Date().toISOString().slice(0, 10);
+    for (const k of keys) await env.DB.prepare('INSERT INTO hits (day, k, n) VALUES (?1, ?2, 1) ON CONFLICT(day, k) DO UPDATE SET n = n + 1').bind(day, k).run();
+  } catch { /* счётчик не обязателен */ }
+}

@@ -1,7 +1,7 @@
 // Анонимные счётчики посещений: только «ключ + день + число». Без cookie, IP и идентификаторов.
 import { json, sameOriginWrite } from '../_lib/util.js';
 
-const OK = /^(visit|calc:[\w-]{1,60}|page:(home|estimate|account|pcbuild|assistant)|lang:(ru|uz)|dev:(mobile|desktop)|pwa:(1|0))$/;
+const OK = /^(visit|calc:[\w-]{1,60}|page:(home|estimate|account|pcbuild|assistant|my|clients|documents|profile|offline|feedback|cat-[a-z]{2,12})|act:(share|xlsx|print|pdf|estimate|fav|search_miss|install)|lang:(ru|uz)|dev:(mobile|desktop)|pwa:(1|0))$/;
 
 export async function onRequestPost({ request, env }) {
   if (!env.DB || !sameOriginWrite(request)) return json({ ok: false }, 403);

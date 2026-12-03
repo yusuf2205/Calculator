@@ -1,0 +1,30 @@
+// Приложение для Android: открывает https://toppro.uz во весь экран (Trusted Web Activity). Свой код не нужен:
+// сайт обновляется сам, а APK приходится пересобирать только при смене значка, названия или адреса.
+plugins { id 'com.android.application' }
+
+def keystore = System.getenv('ANDROID_KEYSTORE')   // путь к ключу подписи; сам ключ в репозитории не хранится
+
+android {
+    namespace 'uz.toppro.calculator'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'uz.toppro.calculator'
+        minSdk 23
+        targetSdk 36
+        versionCode((System.getenv('VERSION_CODE') ?: '1') as Integer)
+        versionName "1.0.${System.getenv('VERSION_CODE') ?: '1'}"
+    }
+    signingConfigs {
+        if (keystore) release {
+            storeFile file(keystore)
+            storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            keyAlias System.getenv('ANDROID_KEY_ALIAS') ?: 'toppro'
+            keyPassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+        }
+    }
+    buildTypes {
+        release { if (keystore) signingConfig signingConfigs.release }
+    }
+}
+
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }

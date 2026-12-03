@@ -112,6 +112,7 @@
     /* files: [{name, data}] */
     async function result(files, note) {
       status.textContent = '✓ ' + tr('Готово') + (note ? '. ' + note : '');
+      if (window.AppAPI && window.AppAPI.hit) window.AppAPI.hit('pdf');
       out.innerHTML = '';
       const all = files.length > 1 ? { name: (files.zipName || 'files') + '.zip', data: await P.zip(files) } : files[0];
       K.download(blobOf(all.data, all.name), all.name);

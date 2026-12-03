@@ -64,7 +64,7 @@
     const d = el('div', 'toast', esc(t)); document.body.append(d); setTimeout(() => d.classList.add('show'), 10);
     setTimeout(() => { d.classList.remove('show'); setTimeout(() => d.remove(), 300); }, 1800);
   }
-  function addFromCalc(calc, vals) { const it = itemFrom(calc, vals); if (!it) return false; add(it); return true; }
+  function addFromCalc(calc, vals) { const it = itemFrom(calc, vals); if (!it) return false; add(it); if (A().hit) A().hit('estimate'); return true; }
 
   /* ───── панель «цена за кг» в калькуляторе ───── */
   function bar(container, calc, vals) {
@@ -256,7 +256,7 @@
   function downloadXlsx() {
     const blob = buildXlsx(), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = fileName(); document.body.append(a); a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast(tr('Файл Excel сохранён'));
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast(tr('Файл Excel сохранён')); if (A().hit) A().hit('xlsx');
   }
   async function shareXlsx() {
     if (!E.items.length) return;
