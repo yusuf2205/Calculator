@@ -6,7 +6,7 @@ window.CALC_ICONS = {
   // числа прописью
   'num2words': '✍️',
   // текст и фото
-  'ai-text': '✨', 'ai-chat': '🤖', 'tx-translit': '🔤', 'tx-layout': '⌨️', 'tx-clean': '🧹', 'tx-count': '🔢', 'tx-messages': '💬', 'tx-forms': '📝', 'tx-ocr': '🔎',
+  'ai-agent': '🤖', 'ai-chat': '💬', 'ai-text': '✨', 'ai-auto': '⏰', 'wk-tasks': '🗓️', 'wk-money': '👛', 'wk-files': '📁', 'wk-table': '📊', 'wk-image': '🎨', 'wk-connect': '🔌', 'tx-translit': '🔤', 'tx-layout': '⌨️', 'tx-clean': '🧹', 'tx-count': '🔢', 'tx-messages': '💬', 'tx-forms': '📝', 'tx-ocr': '🔎',
   'ph-resize': '🗜️', 'ph-pdf': '📄', 'ph-scan': '🖨️', 'ph-id': '🪪', 'ph-redact': '⬛', 'ph-mark': '💧', 'ph-card': '🛍️',
   // финансы
   'loan': '🏦', 'deposit': '🐷', 'salary': '💼', 'currency': '💱',

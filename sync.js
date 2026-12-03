@@ -2,7 +2,7 @@
    После входа через Telegram настройки, сметы, сборки ПК, историю и порядок блоков можно синхронизировать между устройствами.
    Побеждает более новое изменение ключа. Перед заменой локальных данных сохраняется резервная копия. */
 (function () {
-  const KEEP = /^(estimate:v1|pc:v1|pc:prices|pc:costs|pc:saved|seller:v1|seller:img|cl:[\w-]{1,40}|jr:[\w-]{1,40}|pi:[\w-]{1,40}|msg:v1|v2:[\w-]{1,60}|hist2:[\w-]{1,60}|order:[\w:-]{1,70}|estPrice:[\w-]{1,60}|lang|theme|stepsOpen|explainOpen|histOpen|hist)$/;
+  const KEEP = /^(estimate:v1|pc:v1|pc:prices|pc:costs|pc:saved|seller:v1|seller:img|cl:[\w-]{1,40}|jr:[\w-]{1,40}|pi:[\w-]{1,40}|msg:v1|tasks:v1|mn:\d{4}-\d{2}|v2:[\w-]{1,60}|hist2:[\w-]{1,60}|order:[\w:-]{1,70}|estPrice:[\w-]{1,60}|lang|theme|stepsOpen|explainOpen|histOpen|hist)$/;
   const ls = window.localStorage;
   const rawSet = Storage.prototype.setItem, rawRem = Storage.prototype.removeItem, rawGet = Storage.prototype.getItem;
   const cfg = window.APP_CONFIG || {};

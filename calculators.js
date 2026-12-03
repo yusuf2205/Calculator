@@ -8,6 +8,8 @@
   const today = () => new Date().toISOString().slice(0, 10);
 
   const CATS = [
+    { id: 'ai', name: 'ИИ-агент', icon: '🤖', color: '#7c3aed' },
+    { id: 'work', name: 'Рабочий стол', icon: '🗂️', color: '#0d9488' },
     { id: 'pct', name: 'Проценты', icon: '%', color: '#f59e0b' },
     { id: 'text', name: 'Числа прописью', icon: '🔤', color: '#ec4899' },
     { id: 'media', name: 'Текст и фото', icon: '📝', color: '#f43f5e' },

@@ -254,7 +254,7 @@
     fillOps(); drawHistory();
     /* задача продолжалась в фоне, пока вы были в другом разделе */
     if (current && (current.job.running || !current.shown)) { const o = opById(current.result.op); group.value = o.group; fillOps(o.id); src.value = current.result.source; second.value = current.result.second || ''; follow(current); }
-  });
+  }, 'ai');
 
   window.TextAI = { OPS, GROUPS, LANGS, parseTable, convert, localRun, prompt, unfence, SYSTEM };
 

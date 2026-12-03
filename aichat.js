@@ -188,11 +188,7 @@
     main.append(head, tools, feed, compose, keys);
     function drawAll() { drawList(); drawHead(); drawFiles(); drawFeed(); const c = cur(); if (c) { feed.scrollTop = feed.scrollHeight; watch(c); chats.forEach(x => { if (x !== c) watch(x); }); } }
     load().then(() => { if (!cur()) { const first = visible(chats, '', false)[0]; if (first) openId = first.id; } if (cur()) drawAll(); else create(); });
-  });
-
-  /* Text Assistant и чат — первыми в разделе */
-  const C = window.CALCS, mine = C.splice(C.findIndex(c => c.id === 'ai-text'), 1).concat(C.splice(C.findIndex(c => c.id === 'ai-chat'), 1));
-  C.splice(C.findIndex(c => c.cat === 'media'), 0, ...mine);
+  }, 'ai');
 
   window.AIChat = { newChat, visible, toMessages, toMarkdown, SYSTEM };
 

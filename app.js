@@ -135,7 +135,7 @@
   const CAT_DESC = {
     pct: 'Процент от числа, НДС, скидка, наценка', text: 'Суммы и числа словами на трёх языках', fin: 'Кредит, вклад, зарплата, курсы валют',
     metal: 'Вес металлопроката по ГОСТ, трубы, листы', fast: 'Болты, гайки, шайбы, заклёпки, штифты', build: 'Бетон, кирпич, плитка, краска, обои, кровля',
-    media: 'Text Assistant, чат с ИИ, документы, фото и сканер', math: 'Дроби, уравнения, корни, системы счисления', geo: 'Площадь, объём, теорема Пифагора', unit: 'Длина, масса, температура, площадь', life: 'Даты, ИМТ и другие расчёты', it: 'Конфигуратор ПК, ИБП, сеть, диски', test: 'Тесты для ноутбука, компьютера и телефона',
+    ai: 'Агент, чат, Text Assistant, автоматизации', work: 'Задачи, деньги, файлы, таблицы, рисунки, связь', media: 'Транслит, шаблоны, документы, фото и сканер', math: 'Дроби, уравнения, корни, системы счисления', geo: 'Площадь, объём, теорема Пифагора', unit: 'Длина, масса, температура, площадь', life: 'Даты, ИМТ и другие расчёты', it: 'Конфигуратор ПК, ИБП, сеть, диски', test: 'Тесты для ноутбука, компьютера и телефона',
   };
   function home(catId) {
     const cur = catId ? CATS.find(c => c.id === catId) : null;
@@ -147,6 +147,9 @@
     const sb = el('div', 'search'); sb.append(el('span', 'mag', '⌕'), input); hero.append(sb);
     const ask = el('button', 'askbtn', '✨ ' + tr('Описать задачу или вставить скриншот')); ask.onclick = () => window.openAgent && window.openAgent(); hero.append(ask);
     view.append(hero);
+    const desk = el('div', 'desk'); if (!cur) view.append(desk);
+    const drawDesk = () => { desk.hidden = !!input.value.trim(); };
+    if (!cur && window.AIAgent) agentCard(desk);
     const area = el('div', 'homearea'); view.append(area);
     const draw = () => {
       homeState.q = input.value;
@@ -182,8 +185,32 @@
       });
       if (!any) area.append(el('p', 'empty', tr('Ничего не найдено')));
     };
-    input.oninput = draw; draw();
+    input.oninput = () => { draw(); drawDesk(); }; draw(); drawDesk();
   }
+
+  /* на главной: поручение ИИ-агенту, быстрые переходы и то, что требует внимания сегодня */
+  function agentCard(box) {
+    const ag = window.AIAgent, W = window.Work, c = el('section', 'agenthome');
+    c.append(el('div', 'ahhead', `<span aria-hidden="true">🤖</span><div><h2>${esc(tr('ИИ-агент'))}</h2><p>${esc(tr('Поручите задачу: посчитает, спланирует, найдёт в интернете и подготовит файл'))}</p></div>`));
+    const ta = el('textarea'); ta.rows = 2; ta.placeholder = tr('Например: посчитай бетон на фундамент 6×8 и добавь задачу заказать его');
+    const go = mode => ag.ask(ta.value.trim(), [], mode, !!ta.value.trim());
+    const row = el('div', 'ahmodes');
+    Object.entries(ag.MODES).forEach(([id, m], i) => { const b = el('button', i === 1 ? 'pcbtn pr' : 'pcbtn', esc(m.icon + ' ' + tr(m.name))); b.type = 'button'; b.onclick = () => go(id); row.append(b); });
+    ta.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); go('agent'); } };
+    c.append(ta, row); box.append(c);
+    const quick = el('nav', 'quick');
+    [['ai-chat', 'Чат'], ['ai-text', 'Текст'], ['wk-tasks', 'Задачи'], ['wk-money', 'Деньги'], ['wk-files', 'Файлы'], ['wk-table', 'Таблицы'], ['wk-image', 'Рисунки'], ['wk-connect', 'Связь']].forEach(([id, n]) => { const a = el('a', '', `<span aria-hidden="true">${(window.CALC_ICONS || {})[id] || ''}</span>${esc(tr(n))}`); a.href = '#/' + id; quick.append(a); });
+    box.append(quick);
+    const due = W.dueTasks(), next = W.sortTasks(W.tasks()).filter(t => !t.done).slice(0, 3), month = W.records(W.iso(new Date()).slice(0, 7)), news = ag.autos().filter(a => a.changed);
+    if (!next.length && !month.length && !news.length) return;
+    const today = el('div', 'today');
+    const tile = (href, title, body) => { const a = el('a', '', `<small>${esc(title)}</small>${body}`); a.href = href; today.append(a); };
+    if (next.length) tile('#/wk-tasks', tr('Ближайшие задачи') + (due.length ? ' · ' + tr('пора') + ': ' + due.length : ''), next.map(t => `<div>${due.some(d => d.id === t.id) ? '⏰ ' : ''}${esc(t.title)}</div>`).join(''));
+    if (month.length) { const t = W.totals(month); tile('#/wk-money', tr('Остаток за месяц'), `<b>${esc(W.money(t.balance))}</b><div>+ ${esc(W.money(t.in))} · − ${esc(W.money(t.out))}</div>`); }
+    if (news.length) tile('#/ai-auto', tr('Есть изменения'), news.slice(0, 3).map(a => `<div>🔔 ${esc(a.title)}</div>`).join(''));
+    box.append(today);
+  }
+  const drawFab = () => { const f = $('#fab'); if (!f) return; f.hidden = !window.AIAgent || /^(#\/)?$|^#\/ai-(agent|chat)$/.test(location.hash); f.querySelector('b').textContent = tr('ИИ-агент'); };
 
   /* ───── страница калькулятора ───── */
   function openCalc(c) {
@@ -471,6 +498,7 @@
   /* введённые значения не сохраняются между заходами: при уходе со страницы калькулятора поля очищаются */
   let leaveKey = null;
   function route() {
+    drawFab();
     const id = location.hash.replace(/^#\//, '');
     const c = CALCS.find(x => x.id === id);
     if (leaveKey && leaveKey !== 'v2:' + id) { try { localStorage.removeItem(leaveKey); } catch (e) { /* ignore */ } leaveKey = null; }

@@ -312,5 +312,75 @@ test('Text Assistant: таблицы без ИИ, задания и чат', () 
   assert.deepEqual(plain(C.visible(list, '', false).map(x => x.id)), ['1', '2']);
   assert.deepEqual(plain(C.visible(list, 'м300', false).map(x => x.id)), ['2']);
   assert.deepEqual(plain(C.visible(list, '', true).map(x => x.id)), ['3']);
-  assert.deepEqual(plain(window.CALCS.filter(c => c.cat === 'media').slice(0, 2).map(c => c.id)), ['ai-text', 'ai-chat']);
+  assert.deepEqual(plain(window.CALCS.filter(c => c.cat === 'ai').map(c => c.id)), ['ai-agent', 'ai-chat', 'ai-text', 'ai-auto']);
+});
+
+test('рабочий стол: задачи, деньги, страницы, таблицы, картинки, ссылки', async () => {
+  const W = window.Work;
+  assert.equal(W.num('1 000,5'), 1000.5); assert.equal(W.num('1,000.50'), 1000.5); assert.ok(isNaN(W.num('12 шт')));
+  assert.equal(W.nextDate('2026-01-31', 'month'), '2026-02-28'); assert.equal(W.nextDate('2026-12-31', 'day'), '2027-01-01');
+  assert.throws(() => W.addTask({ title: 'x', due: '2026-02-30' }));
+  const t = W.addTask({ title: 'Отчёт; сдать', due: '2026-03-01', time: '10:00', repeat: 'week' });
+  assert.equal(W.dueTasks(new Date(2026, 2, 1, 9, 0)).length, 0); assert.equal(W.dueTasks(new Date(2026, 2, 1, 10, 1)).length, 1);
+  assert.match(W.ics(W.tasks()), /DTSTART:20260301T100000\r\nSUMMARY:Отчёт\\; сдать\r\nRRULE:FREQ=WEEKLY/);
+  W.doneTask(t.id); assert.equal(W.tasks()[0].due, '2026-03-08'); W.delTask(t.id); assert.equal(W.tasks().length, 0);
+  assert.throws(() => W.addMoney({ sum: '-5' }));
+  W.addMoney({ type: 'in', sum: '1 000', date: '2026-03-02' }); const r = W.addMoney({ type: 'out', sum: 300, cat: 'Транспорт', date: '2026-03-03' });
+  assert.deepEqual(plain(W.totals(W.records('2026-03'))), { in: 1000, out: 300, cats: [['Транспорт', 300]], balance: 700 });
+  W.delMoney('2026-03', r.id); assert.equal(W.records('2026-03').length, 1);
+  assert.deepEqual(plain(W.pageList('1-3, 5', 6)), [0, 1, 2, 4]); assert.throws(() => W.pageList('7', 6)); assert.throws(() => W.pageList('3-1', 6));
+  assert.equal(W.findIn([{ name: 'a', text: 'Цена. ЦЕНА' }], 'цена').length, 2);
+  const rows = [['a', '10'], ['b', '5'], ['a', '2,5']];
+  assert.deepEqual(plain(W.groupBy(rows, 0, 1, 'sum')), [['a', 12.5], ['b', 5]]);
+  assert.deepEqual(plain(W.sortRows(rows, 1, false).map(x => x[1])), ['2,5', '5', '10']);
+  assert.equal(W.colStats(['n', 'v'], rows)[1].sum, 17.5);
+  const px = new Uint8ClampedArray(5 * 5 * 4).fill(255); px.set([0, 0, 0, 255], 12 * 4);
+  assert.equal(W.clearBg(px, 5, 5, 20), 24); assert.equal(px[12 * 4 + 3], 255);
+  assert.equal(W.svgOf('вот: <svg viewBox="0 0 1 1"></svg> готово'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>'); assert.equal(W.svgOf('нет'), null);
+  const l = W.links({ to: 'a@b.uz', subject: 'Тема', text: 'x&y' });
+  assert.match(l.email, /^mailto:a@b\.uz\?subject=%D0.*&body=x%26y$/); assert.match(W.links({ to: '@ivan_shop', text: 'a' }).telegram, /^https:\/\/t\.me\/ivan_shop\?text=a$/);
+});
+
+test('ИИ-агент: инструменты, разрешения и многоэтапная работа', async () => {
+  const A = window.AIAgent, W = window.Work;
+  /* расчётный API живёт в app.js (нужен браузер): здесь подменяем его */
+  Object.assign(window.AppAPI, { applyValues: (c, v) => ({ vals: v, applied: [], ignored: [] }), preview: () => ({ ok: true, items: [{ l: 'Результат', v: '1', u: '' }] }) });
+  assert.equal(new Set(A.TOOLS.map(t => t.name)).size, A.TOOLS.length);
+  assert.ok(A.TOOLS.every(t => A.RUN[t.name]) && !A.TOOLS.some(t => /delete|send|pay/.test(t.name)));
+  assert.ok(!A.READONLY.some(t => /_add|_done|draft|create/.test(t.name)));
+  const b = window.AI.requestBody({ model: 'm', messages: [], web: 15, fetch: true, tools: A.TOOLS, cache: true });
+  assert.equal(b.tools[0].max_uses, 15); assert.equal(b.tools[1].name, 'web_fetch'); assert.equal(b.tools.length, A.TOOLS.length + 2); assert.ok(b.cache_control);
+  /* модель просит инструменты, получает результаты и заканчивает */
+  const use = (id, name, input) => ({ type: 'tool_use', id, name, input });
+  const script = [
+    [use('1', 'set_plan', { steps: [{ title: 'посчитать', status: 'doing' }] }), use('2', 'calculate', { id: 'vat', values: { s: 1000 } }), use('3', 'task_add', { title: 'Позвонить' })],
+    [use('4', 'money_add', { type: 'out', sum: 7 }), use('5', 'tasks_list', {}), use('6', 'nope', {})],
+    [{ type: 'text', text: 'Готово' }],
+  ];
+  const seen = [], asked = [], s = A.newSession('agent');
+  A.addUser(s.api, [{ type: 'text', text: 'сделай' }]);
+  const stream = async o => { seen.push(plain(o.messages)); const blocks = script.shift(); return { blocks, text: blocks.map(x => x.text || '').join(''), sources: [], stop: blocks[0].type === 'text' ? 'end_turn' : 'tool_use' }; };
+  const before = W.tasks().length;
+  await A.loop({ session: s, stream, system: 's', tools: A.TOOLS, update() {}, save: async () => {}, confirm: async what => { asked.push(what); return what === 'Добавить задачу'; } });
+  assert.equal(seen.length, 3);
+  const res = seen[2][4].content;
+  assert.deepEqual(res.map(x => [x.tool_use_id, !!x.is_error]), [['4', true], ['5', true], ['6', true]]);
+  assert.equal(W.tasks().length, before + 1); assert.deepEqual(asked, ['Добавить задачу', 'Записать в учёт денег', 'Разрешить читать ваши записи?']);
+  assert.match(seen[1][2].content[1].content, /result/); assert.equal(s.plan[0].status, 'doing');
+  assert.ok(s.log.some(e => e.k === 'calc') && s.log.some(e => e.k === 'text' && e.text === 'Готово'));
+  /* только чтение: не спрашиваем и не меняем */
+  const ro = Object.assign(A.newSession('assistant'), { perm: 'read' }), ctx = { session: ro, out() {}, plan() {}, update() {}, confirm: async () => { throw new Error('не должен спрашивать'); } };
+  assert.ok((await A.useTool(use('7', 'task_add', { title: 'x' }), ctx)).is_error);
+  /* автоматизацию подтверждают всегда, даже при «без вопросов» */
+  let n = 0; const auto = Object.assign(A.newSession('agent'), { perm: 'auto' }), c2 = { session: auto, out() {}, plan() {}, update() {}, confirm: async () => { n++; return false; } };
+  await A.useTool(use('8', 'automation_add', { title: 't', prompt: 'p', every: 'day' }), c2); assert.equal(n, 1); assert.equal(A.autos().length, 0);
+  /* после остановки на вызове инструмента история остаётся правильной */
+  const api = [{ role: 'user', content: [{ type: 'text', text: 'a' }] }, { role: 'assistant', content: [use('9', 'calculate', {})] }];
+  A.addUser(api, [{ type: 'text', text: 'продолжай' }]);
+  assert.deepEqual(plain(api[2].content.map(x => x.type)), ['tool_result', 'text']);
+  A.addUser(api, [{ type: 'text', text: 'ещё' }]); assert.equal(api.length, 3);
+  const a = A.addAuto({ title: 't', prompt: 'p', every: 'day' }); assert.ok(A.autoDue(a, Date.now())); assert.ok(!A.autoDue({ ...a, last: Date.now() }, Date.now())); assert.ok(!A.autoDue({ ...a, on: false }, Date.now()));
+  assert.deepEqual(plain(A.csvRows('a;"b;c"\n007;=1+1')), [['a', 'b;c'], ['007', '=1+1']]);
+  const xml = A.sheetXml(A.csvRows('007;12,5;=1+1')); assert.ok(!/<f>/.test(xml)); assert.match(xml, /<c r="B1"><v>12\.5<\/v>/); assert.match(xml, />007</);
+  assert.equal(A.cleanName('../a/b.txt'), '_a_b.txt');
 });

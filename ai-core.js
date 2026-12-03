@@ -33,7 +33,7 @@
     const blocks = [], partial = {}, st = { blocks, stop: null, usage: {} };
     let buf = '';
     const event = ev => {
-      if (ev.type === 'message_start') Object.assign(st.usage, ev.message && ev.message.usage);
+      if (ev.type === 'message_start') { Object.assign(st.usage, ev.message && ev.message.usage); if (ev.message && ev.message.container) st.container = ev.message.container.id; }
       else if (ev.type === 'content_block_start') { blocks[ev.index] = { ...ev.content_block }; if (ev.content_block.type === 'server_tool_use' && on.search) on.search(); }
       else if (ev.type === 'content_block_delta') {
         const b = blocks[ev.index], d = ev.delta; if (!b) return;
@@ -43,7 +43,7 @@
         else if (d.type === 'signature_delta') b.signature = d.signature;
         else if (d.type === 'citations_delta') b.citations = [...(b.citations || []), d.citation];
       } else if (ev.type === 'content_block_stop') { if (partial[ev.index]) try { blocks[ev.index].input = JSON.parse(partial[ev.index]); } catch { /* неполный ввод */ } }
-      else if (ev.type === 'message_delta') { if (ev.delta && ev.delta.stop_reason) st.stop = ev.delta.stop_reason; Object.assign(st.usage, ev.usage); }
+      else if (ev.type === 'message_delta') { if (ev.delta && ev.delta.container) st.container = ev.delta.container.id; if (ev.delta && ev.delta.stop_reason) st.stop = ev.delta.stop_reason; Object.assign(st.usage, ev.usage); }
       else if (ev.type === 'error') throw new Error((ev.error && ev.error.message) || 'stream error');
     };
     st.push = chunk => {
@@ -66,7 +66,13 @@
   function requestBody(o) {
     const body = { model: o.model, max_tokens: o.maxTokens || 16000, stream: true, messages: o.messages, output_config: { effort: o.effort || 'medium' } };
     if (o.system) body.system = o.system;
-    if (o.web) body.tools = [{ type: 'web_search_20260209', name: 'web_search', max_uses: 5 }];
+    const tools = [];
+    if (o.web) tools.push({ type: 'web_search_20260209', name: 'web_search', max_uses: typeof o.web === 'number' ? o.web : 5 });
+    if (o.fetch) tools.push({ type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 8, max_content_tokens: 30000, citations: { enabled: true } });
+    if (o.tools) tools.push(...o.tools);
+    if (tools.length) body.tools = tools;
+    if (o.cache) body.cache_control = { type: 'ephemeral' };
+    if (o.container) body.container = o.container;
     return body;
   }
   function errorText(status, msg) {
@@ -76,15 +82,18 @@
     if (status === 529) return tr('Сервис ИИ перегружен, попробуйте через минуту');
     return msg || 'HTTP ' + status;
   }
+  /* блоки ответа в виде, пригодном для отправки обратно: без пустого текста и пустых ссылок */
+  const replay = blocks => blocks.filter(b => b.type !== 'text' || b.text).map(b => { if (b.type !== 'text' || b.citations) return b; const x = { ...b }; delete x.citations; return x; });
   /* один запрос с потоковым ответом; on = {text(delta), search()}; прерывается через signal */
   async function stream(o, on, signal) {
     if (!key()) throw new Error(tr('Сначала подключите ключ Claude'));
-    const body = requestBody(o), all = []; let usage = {}, stop = null;
+    const body = requestBody(o), all = []; let usage = {}, stop = null, container = o.container;
     let fallback = /opus|sonnet/.test(o.model);
     for (let round = 0; round < 6; round++) {
       const send = () => {
         const headers = { 'content-type': 'application/json', 'x-api-key': key(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' };
-        const b = { ...body, messages: all.length ? [...body.messages, { role: 'assistant', content: all.filter(x => x.type !== 'text' || x.text) }] : body.messages };
+        const b = { ...body, messages: all.length ? [...body.messages, { role: 'assistant', content: replay(all) }] : body.messages };
+        if (container) b.container = container;
         if (fallback) { b.fallbacks = 'default'; headers['anthropic-beta'] = 'server-side-fallback-2026-07-01'; }
         return fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers, body: JSON.stringify(b), signal });
       };
@@ -95,12 +104,12 @@
       const col = collector(on || {}), reader = res.body.getReader(), dec = new TextDecoder();
       for (;;) { const { done, value } = await reader.read(); if (done) break; col.push(dec.decode(value, { stream: true })); }
       col.push('\n\n');
-      all.push(...col.blocks.filter(Boolean)); usage = col.usage; stop = col.stop;
+      all.push(...col.blocks.filter(Boolean)); usage = col.usage; stop = col.stop; container = col.container || container;
       if (stop !== 'pause_turn') break;
     }
     if (stop === 'refusal') throw new Error(tr('Claude отклонил запрос'));
     if (!stop) throw new Error(tr('Ответ оборвался. Повторите запрос.'));
-    return { text: textOf(all), sources: sourcesOf(all), stop, usage };
+    return { text: textOf(all), sources: sourcesOf(all), stop, usage, blocks: replay(all), container };
   }
 
   /* ───── Markdown → безопасный HTML (весь входной текст экранируется) ───── */
@@ -242,14 +251,15 @@
   }
 
   /* ───── хранилище на устройстве ───── */
-  const memory = { chats: new Map(), runs: new Map() };
+  const memory = { chats: new Map(), runs: new Map(), agent: new Map() };
   let opening = null;
   function db() {
     if (!window.indexedDB) return Promise.resolve(null);
     return opening || (opening = new Promise(ok => {
-      const r = window.indexedDB.open('toppro-ai', 1);
-      r.onupgradeneeded = () => ['chats', 'runs'].forEach(n => r.result.createObjectStore(n, { keyPath: 'id' }));
-      r.onsuccess = () => ok(r.result); r.onerror = () => ok(null);
+      const r = window.indexedDB.open('toppro-ai', 2);
+      r.onupgradeneeded = () => Object.keys(memory).forEach(n => { if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n, { keyPath: 'id' }); });
+      /* другая вкладка с новой версией: освобождаем базу, чтобы она могла обновиться */
+      r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); opening = null; }; ok(r.result); }; r.onerror = () => ok(null); r.onblocked = () => ok(null);
     }));
   }
   async function tx(store, mode, fn) {

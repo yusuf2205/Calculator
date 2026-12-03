@@ -40,7 +40,7 @@
 
   /* ───── список инструментов ───── */
   const PAGES = {};
-  function register(id, title, desc, keys, render) { PAGES[id] = render; window.CALCS.push({ id, cat: 'media', title, desc, custom: 'tool', keys }); }
+  function register(id, title, desc, keys, render, cat) { PAGES[id] = render; window.CALCS.push({ id, cat: cat || 'media', title, desc, custom: 'tool', keys }); }
   function open(id, box) { box.innerHTML = ''; box.classList.add('dtbox'); if (box.parentElement) box.parentElement.classList.add('dtwrap'); PAGES[id](box); }
   /* текст, который один инструмент передаёт другому (живёт только в памяти) */
   let buffer = '';
