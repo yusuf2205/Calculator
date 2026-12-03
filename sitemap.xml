@@ -105,6 +105,40 @@
   <url><loc>https://toppro.uz/k/wk-table</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/wk-image</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/wk-connect</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-merge</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-split</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-extract</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-remove</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-organize</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-rotate</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-compress</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-repair</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-ocr</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-jpg2pdf</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-word2pdf</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-excel2pdf</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-ppt2pdf</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-html2pdf</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-scan</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-pdf2jpg</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-pdf2word</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-pdf2excel</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-pdf2ppt</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-pdf2md</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-pdfa</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-numbers</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-watermark</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-crop</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-edit</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-sign</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-redact</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-forms</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-unlock</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-protect</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-compare</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-ai-summary</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-translate</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/pdf-flow</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/ai-agent</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/ai-chat</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -209,4 +243,38 @@
   <url><loc>https://toppro.uz/uz/k/wk-table</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/wk-image</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/wk-connect</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-merge</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-split</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-extract</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-remove</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-organize</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-rotate</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-compress</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-repair</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-ocr</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-jpg2pdf</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-word2pdf</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-excel2pdf</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-ppt2pdf</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-html2pdf</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-scan</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-pdf2jpg</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-pdf2word</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-pdf2excel</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-pdf2ppt</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-pdf2md</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-pdfa</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-numbers</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-watermark</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-crop</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-edit</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-sign</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-redact</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-forms</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-unlock</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-protect</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-compare</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-ai-summary</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-translate</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/pdf-flow</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
 </urlset>

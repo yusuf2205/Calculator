@@ -156,7 +156,7 @@
         timer = setTimeout(() => { timer = null; if (alive() && openId === c.id && j.running) drawLast(c); }, 120);
       });
     }
-    const ready = c => { if (running(c)) { K.toast('Дождитесь ответа или остановите'); return false; } if (!AI.key()) { keys.open = true; status.textContent = '⚠ ' + tr('Сначала подключите ключ Claude'); return false; } return true; };
+    const ready = c => { if (running(c)) { K.toast('Дождитесь ответа или остановите'); return false; } if (!AI.ready()) { keys.open = true; status.textContent = '⚠ ' + AI.why(); return false; } return true; };
     function start(c) { status.textContent = ''; answer(c, () => {}); drawList(); drawHead(); drawFeed(); feed.scrollTop = feed.scrollHeight; watch(c); }
     function send() {
       const c = cur(), text = ta.value.trim(); if (!c || (!text && !files.length) || !ready(c)) return;

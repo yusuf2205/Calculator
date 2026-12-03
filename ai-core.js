@@ -1,6 +1,7 @@
 /* Общий движок ИИ для Text Assistant и чата: запрос к Claude с потоковым ответом, безопасная разметка Markdown,
    сравнение текстов, чтение вложений, хранилище на устройстве (IndexedDB) и работа в фоне.
-   Ключ тот же, что у помощника: хранится только в этом браузере и уходит только на api.anthropic.com. */
+   Ключ один на всех: его задаёт администратор, он хранится на сервере, запросы идут через /api/ai.
+   Если сервера нет (копия приложения на обычном хостинге), работает свой ключ, сохранённый в браузере. */
 (function () {
   const K = window.ToolKit, tr = K.tr, el = K.el, esc = K.esc;
 
@@ -15,17 +16,91 @@
   const defModel = () => S.get('model', MODELS[0][0]);
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-  /* ───── блок «ключ ИИ» ───── */
-  function keyBox(onChange) {
-    const d = el('details', 'aikey'); d.open = !key();
-    const sum = el('summary'), i = K.input(key(), 'sk-ant-…', 300); i.type = 'password';
-    const draw = () => { sum.textContent = key() ? '✓ ' + tr('ИИ Claude подключён') : '⚙ ' + tr('Подключить ИИ Claude'); };
-    d.append(sum, K.note('Нужен ваш API-ключ Anthropic (console.anthropic.com), запросы оплачиваются по тарифам Anthropic. Ключ хранится только в этом браузере. Текст и файлы отправляются на api.anthropic.com, только когда вы запускаете ИИ.'),
-      K.field('API-ключ Anthropic', i),
-      K.row(K.btn('Сохранить', () => { const v = i.value.trim(); if (v) { S.set('key', v); d.open = false; K.toast('Сохранено'); } else S.del('key'); draw(); if (onChange) onChange(); }, 'pr'),
-        K.btn('Удалить ключ', () => { S.del('key'); i.value = ''; draw(); if (onChange) onChange(); })));
-    draw(); return d;
+  /* ───── доступ к ИИ ───── */
+  /* shared: null — ещё не знаем; {server: false} — сервера нет; иначе ответ GET /api/ai */
+  let shared = S.get('shared', null);
+  const watchers = new Set();
+  const local = () => !!(shared && shared.server === false);
+  const ready = () => (local() ? !!key() : !!(shared && shared.ready && shared.user));
+  function why() {
+    if (local()) return tr('Сначала подключите ключ Claude');
+    if (!shared) return tr('Нет связи с сервером ИИ. Проверьте интернет.');
+    if (!shared.user) return tr('Войдите через Telegram, чтобы пользоваться ИИ');
+    return tr('ИИ пока не подключён администратором');
   }
+  let asking = null;
+  function refresh() {
+    if (typeof window.fetch !== 'function') return Promise.resolve(shared);
+    return (asking = asking || window.fetch('/api/ai', { credentials: 'same-origin', cache: 'no-store' }).then(async r => {
+      let j = null; try { j = await r.json(); } catch { /* не наш сервер */ }
+      if (j && j.server) shared = j; else if (r.status === 404 || (r.ok && !j)) shared = { server: false }; else return shared;
+      S.set('shared', shared); if (!local()) S.del('key');
+      watchers.forEach(f => f());
+      return shared;
+    }).catch(() => shared).finally(() => { asking = null; }));
+  }
+  /* один запрос к Claude: через наш сервер или, если его нет, напрямую со своим ключом */
+  async function send(body, signal) {
+    if (!shared || !ready()) await refresh();
+    if (!ready()) throw new Error(why());
+    const headers = { 'content-type': 'application/json' };
+    if (!local()) return fetch('/api/ai', { method: 'POST', credentials: 'same-origin', headers: { ...headers, 'x-requested-with': 'app' }, body: JSON.stringify(body), signal });
+    Object.assign(headers, { 'x-api-key': key(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' });
+    if (body.fallbacks) headers['anthropic-beta'] = 'server-side-fallback-2026-07-01';
+    return fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers, body: JSON.stringify(body), signal });
+  }
+
+  /* свой ключ в браузере: только когда у приложения нет сервера */
+  function ownKeyForm(d, done) {
+    const i = K.input(key(), 'sk-ant-…', 300); i.type = 'password';
+    d.append(K.note('Нужен ваш API-ключ Anthropic (console.anthropic.com), запросы оплачиваются по тарифам Anthropic. Ключ хранится только в этом браузере. Текст и файлы отправляются на api.anthropic.com, только когда вы запускаете ИИ.'),
+      K.field('API-ключ Anthropic', i),
+      K.row(K.btn('Сохранить', () => { const v = i.value.trim(); if (v) { S.set('key', v); d.open = false; K.toast('Сохранено'); } else S.del('key'); done(); }, 'pr'),
+        K.btn('Удалить ключ', () => { S.del('key'); i.value = ''; done(); })));
+  }
+  /* общий ключ: виден и редактируется только администратором */
+  function adminForm(d) {
+    const keyIn = K.input('', 'sk-ant-…', 300), per = K.input('', '100', 8), all = K.input('', '1000', 8), info = el('p', 'hint');
+    keyIn.type = 'password'; keyIn.autocomplete = 'off'; per.inputMode = all.inputMode = 'numeric';
+    const errors = { bad_key: 'Ключ не принят Anthropic. Проверьте, что скопировали его целиком', no_check: 'Не удалось проверить ключ: нет связи с Anthropic', auth: 'Войдите через Telegram, чтобы пользоваться ИИ', forbidden: 'Доступно только администратору' };
+    const call = async body => {
+      try {
+        const r = await fetch('/api/aikey', body ? { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-requested-with': 'app' }, body: JSON.stringify(body) } : { credentials: 'same-origin', cache: 'no-store' });
+        const j = await r.json(); if (!r.ok) throw new Error(tr(errors[j.error] || 'Не удалось сохранить'));
+        per.value = j.perUser; all.value = j.total;
+        info.textContent = (j.key ? '✓ ' + tr('Общий ключ задан') + ': ' + j.key : '⚠ ' + tr('Общий ключ не задан')) + ' · ' + tr('запросов сегодня') + ': ' + j.usedToday;
+        if (body) { keyIn.value = ''; K.toast('Сохранено'); refresh(); }
+      } catch (e) { info.textContent = '⚠ ' + e.message; }
+    };
+    d.append(K.note('Один ключ на всех участников. Он хранится на сервере и никому не показывается; участникам достаточно войти через Telegram. Расходы идут с вашего счёта Anthropic, поэтому задайте дневные лимиты (0 — без ограничения).'),
+      info, K.field('Новый API-ключ (пусто — оставить прежний)', keyIn), K.grid(K.field('Запросов в день на участника', per), K.field('Запросов в день всего', all)),
+      K.row(K.btn('Сохранить', () => call({ a: 'save', key: keyIn.value.trim(), perUser: per.value, total: all.value }), 'pr'),
+        K.btn('Удалить ключ', () => { if (confirm(tr('Удалить общий ключ? ИИ перестанет работать у всех участников.'))) call({ a: 'delete' }); })));
+    call();
+  }
+  /* блок под ИИ-инструментами: участнику виден, только если от него что-то нужно */
+  function keyBox(onChange) {
+    const d = el('details', 'aikey'), sum = el('summary'), body = el('div');
+    let kind = '', alive = false;
+    const changed = () => { draw(); if (onChange) onChange(); };
+    function draw() {
+      if (d.isConnected) alive = true; else if (alive) { watchers.delete(draw); return; }
+      const next = local() ? 'own' : !shared ? 'none' : shared.admin ? 'admin' : !shared.user ? 'login' : shared.ready ? 'ok' : 'wait';
+      d.hidden = next === 'ok' || next === 'none';
+      if (next === 'own') sum.textContent = key() ? '✓ ' + tr('ИИ Claude подключён') : '⚙ ' + tr('Подключить ИИ Claude');
+      if (next === 'admin') sum.textContent = (shared.ready ? '✓ ' : '⚙ ') + tr('ИИ: общий ключ (только администратор)');
+      if (next === 'login') sum.textContent = '👤 ' + tr('Войдите, чтобы пользоваться ИИ');
+      if (next === 'wait') sum.textContent = '⏳ ' + tr('ИИ пока не подключён администратором');
+      if (next === kind) return;
+      kind = next; body.innerHTML = ''; d.open = next === 'login' || (next === 'admin' && !shared.ready) || (next === 'own' && !key());
+      if (next === 'own') { const inner = el('div'); Object.defineProperty(inner, 'open', { set: v => { d.open = v; } }); ownKeyForm(inner, changed); body.append(inner); }
+      if (next === 'admin') adminForm(body);
+      if (next === 'login') { const a = el('a', 'pcbtn pr', esc(tr('Войти через Telegram'))); a.href = '#/account'; body.append(K.note('Свой ключ не нужен: достаточно войти в приложение.'), K.row(a)); }
+    }
+    d.append(sum, body); watchers.add(draw); draw(); refresh().then(draw);
+    return d;
+  }
+  if (typeof window.fetch === 'function') refresh();
 
   /* ───── разбор потока ответа ───── */
   /* собирает блоки ответа из событий SSE; возвращает функцию, принимающую очередной кусок текста потока */
@@ -75,7 +150,12 @@
     if (o.container) body.container = o.container;
     return body;
   }
-  function errorText(status, msg) {
+  function errorText(status, msg, code) {
+    if (code === 'auth') return tr('Войдите через Telegram, чтобы пользоваться ИИ');
+    if (code === 'limit') return tr('Ваш дневной лимит запросов к ИИ исчерпан. Попробуйте завтра');
+    if (code === 'limit_all') return tr('Общий дневной лимит запросов к ИИ исчерпан. Попробуйте завтра');
+    if (code === 'not_configured') return tr('ИИ пока не подключён администратором');
+    if (code === 'bad_key') return tr('ИИ временно не работает: администратору отправлено уведомление');
     if (status === 401) return tr('Неверный API-ключ');
     if (status === 429) return tr('Слишком много запросов, попробуйте позже');
     if (status === 413) return tr('Запрос слишком большой: уберите часть файлов или начните новый диалог');
@@ -86,21 +166,19 @@
   const replay = blocks => blocks.filter(b => b.type !== 'text' || b.text).map(b => { if (b.type !== 'text' || b.citations) return b; const x = { ...b }; delete x.citations; return x; });
   /* один запрос с потоковым ответом; on = {text(delta), search()}; прерывается через signal */
   async function stream(o, on, signal) {
-    if (!key()) throw new Error(tr('Сначала подключите ключ Claude'));
     const body = requestBody(o), all = []; let usage = {}, stop = null, container = o.container;
     let fallback = /opus|sonnet/.test(o.model);
     for (let round = 0; round < 6; round++) {
-      const send = () => {
-        const headers = { 'content-type': 'application/json', 'x-api-key': key(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' };
+      const once = () => {
         const b = { ...body, messages: all.length ? [...body.messages, { role: 'assistant', content: replay(all) }] : body.messages };
         if (container) b.container = container;
-        if (fallback) { b.fallbacks = 'default'; headers['anthropic-beta'] = 'server-side-fallback-2026-07-01'; }
-        return fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers, body: JSON.stringify(b), signal });
+        if (fallback) b.fallbacks = 'default';
+        return send(b, signal);
       };
       let res;
-      try { res = await send(); if (res.status === 400 && fallback && /fallback|beta/i.test(await res.clone().text())) { fallback = false; res = await send(); } }
-      catch (e) { if (e.name === 'AbortError') throw e; throw new Error(tr('Нет связи с сервером ИИ. Проверьте интернет.')); }
-      if (!res.ok) { let m = ''; try { m = (await res.json()).error.message; } catch { /* нет тела */ } throw new Error(errorText(res.status, m)); }
+      try { res = await once(); if (res.status === 400 && fallback && /fallback|beta/i.test(await res.clone().text())) { fallback = false; res = await once(); } }
+      catch (e) { if (e.name === 'AbortError' || !ready()) throw e; throw new Error(tr('Нет связи с сервером ИИ. Проверьте интернет.')); }
+      if (!res.ok) { let m = '', code = ''; try { const j = (await res.json()).error; m = j.message; code = j.code; } catch { /* нет тела */ } if (code) refresh(); throw new Error(errorText(res.status, m, code)); }
       const col = collector(on || {}), reader = res.body.getReader(), dec = new TextDecoder();
       for (;;) { const { done, value } = await reader.read(); if (done) break; col.push(dec.decode(value, { stream: true })); }
       col.push('\n\n');
@@ -310,9 +388,10 @@
   }
   if (window.addEventListener) window.addEventListener('beforeunload', e => { if ([...jobs.values()].some(j => j.running)) { e.preventDefault(); e.returnValue = ''; } });
 
-  window.AI = { MODELS, EFFORTS, S, key, defModel, uid, keyBox, collector, textOf, sourcesOf, requestBody, stream, markdown, show, diff, diffHtml, readFile, blockOf, FILE_ACCEPT, mic, store, jobs, job, notifyToggle };
+  window.AI = { MODELS, EFFORTS, S, ready, why, refresh, send, errorText, defModel, uid, keyBox, collector, textOf, sourcesOf, requestBody, stream, markdown, show, diff, diffHtml, readFile, blockOf, FILE_ACCEPT, mic, store, jobs, job, notifyToggle };
 
   K.words({
+    'Войдите через Telegram, чтобы пользоваться ИИ': 'AI dan foydalanish uchun Telegram orqali kiring', 'ИИ пока не подключён администратором': 'AI hali administrator tomonidan ulanmagan', 'Ваш дневной лимит запросов к ИИ исчерпан. Попробуйте завтра': 'AI ga kunlik so‘rovlar limitingiz tugadi. Ertaga urinib ko‘ring', 'Общий дневной лимит запросов к ИИ исчерпан. Попробуйте завтра': 'AI ga umumiy kunlik limit tugadi. Ertaga urinib ko‘ring', 'ИИ временно не работает: администратору отправлено уведомление': 'AI vaqtincha ishlamayapti: administratorga xabar yuborildi', 'ИИ: общий ключ (только администратор)': 'AI: umumiy kalit (faqat administrator)', 'Войдите, чтобы пользоваться ИИ': 'AI dan foydalanish uchun kiring', 'Войти через Telegram': 'Telegram orqali kirish', 'Свой ключ не нужен: достаточно войти в приложение.': 'O‘z kalitingiz kerak emas: ilovaga kirish kifoya.', 'Один ключ на всех участников. Он хранится на сервере и никому не показывается; участникам достаточно войти через Telegram. Расходы идут с вашего счёта Anthropic, поэтому задайте дневные лимиты (0 — без ограничения).': 'Hamma ishtirokchiga bitta kalit. U serverda saqlanadi va hech kimga ko‘rsatilmaydi; ishtirokchilarga Telegram orqali kirish kifoya. Xarajat sizning Anthropic hisobingizdan, shuning uchun kunlik limit belgilang (0 — cheklovsiz).', 'Новый API-ключ (пусто — оставить прежний)': 'Yangi API kaliti (bo‘sh — avvalgisi qoladi)', 'Запросов в день на участника': 'Bir ishtirokchiga kunlik so‘rovlar', 'Запросов в день всего': 'Jami kunlik so‘rovlar', 'Удалить общий ключ? ИИ перестанет работать у всех участников.': 'Umumiy kalit o‘chirilsinmi? AI hamma uchun ishlamay qoladi.', 'Общий ключ задан': 'Umumiy kalit o‘rnatilgan', 'Общий ключ не задан': 'Umumiy kalit o‘rnatilmagan', 'запросов сегодня': 'bugungi so‘rovlar', 'Ключ не принят Anthropic. Проверьте, что скопировали его целиком': 'Anthropic kalitni qabul qilmadi. To‘liq nusxalaganingizni tekshiring', 'Не удалось проверить ключ: нет связи с Anthropic': 'Kalitni tekshirib bo‘lmadi: Anthropic bilan aloqa yo‘q', 'Доступно только администратору': 'Faqat administrator uchun', 'Не удалось сохранить': 'Saqlab bo‘lmadi', 'Подключён': 'Ulangan', 'ИИ Claude (по желанию)': 'Claude AI (ixtiyoriy)', 'Без ИИ всё работает офлайн: помощник разбирает текст на устройстве, скриншот читается распознаванием текста (OCR). С ИИ Claude он понимает скриншоты, таблицы и сложные формулировки.': 'AI siz ham hammasi oflayn ishlaydi: yordamchi matnni qurilmada tahlil qiladi, skrinshot matnni tanish (OCR) orqali o‘qiladi. Claude AI bilan u skrinshot, jadval va murakkab iboralarni tushunadi.', 'В PDF нет текста (скан): нужен ИИ Claude или скриншот': 'PDF da matn yo‘q (skan): Claude AI yoki skrinshot kerak', 'Не удалось прочитать вложения офлайн. Нужен ИИ Claude (⚙ ниже) или введите текст.': 'Ilovalarni oflayn o‘qib bo‘lmadi. Claude AI kerak (⚙ pastda) yoki matn kiriting.',
     'ИИ Claude подключён': 'Claude AI ulangan', 'Подключить ИИ Claude': 'Claude AI ni ulash', 'Удалить ключ': 'Kalitni o‘chirish', 'API-ключ Anthropic': 'Anthropic API kaliti', 'Сохранить': 'Saqlash', 'Сохранено': 'Saqlandi',
     'Нужен ваш API-ключ Anthropic (console.anthropic.com), запросы оплачиваются по тарифам Anthropic. Ключ хранится только в этом браузере. Текст и файлы отправляются на api.anthropic.com, только когда вы запускаете ИИ.': 'O‘zingizning Anthropic API kalitingiz kerak (console.anthropic.com), so‘rovlar Anthropic tarifi bo‘yicha to‘lanadi. Kalit faqat shu brauzerda saqlanadi. Matn va fayllar faqat AI ni ishga tushirganingizda api.anthropic.com ga yuboriladi.',
     'Быстро': 'Tez', 'Обычно': 'Oddiy', 'Тщательно': 'Puxta',

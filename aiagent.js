@@ -343,7 +343,7 @@
     function go() {
       const text = ta.value.trim();
       if (!sessions || (!text && !files.length)) return;
-      if (!AI.key()) { keys.open = true; status.textContent = '⚠ ' + tr('Сначала подключите ключ Claude'); keys.scrollIntoView({ block: 'center' }); return; }
+      if (!AI.ready()) { keys.open = true; status.textContent = '⚠ ' + AI.why(); keys.scrollIntoView({ block: 'center' }); return; }
       let s = cur();
       if (s && running(s)) { K.toast('Дождитесь ответа или остановите'); return; }
       if (!s) { s = Object.assign(newSession(mode), draft); sessions.push(s); openId = s.id; }
@@ -394,7 +394,7 @@
   }
   /* проверка расписания, пока приложение открыто: по одной задаче за раз */
   function tick() {
-    if (!AI.key() || (window.navigator && window.navigator.onLine === false)) return;
+    if (!AI.ready() || (window.navigator && window.navigator.onLine === false)) return;
     if ([...AI.jobs.values()].some(j => j.running && j.id.startsWith('agent:auto-'))) return;
     const a = autos().find(x => autoDue(x, Date.now())); if (a) runAuto(a.id);
   }
@@ -418,7 +418,7 @@
         const det = el('details'); det.append(el('summary', '', esc(tr('Последний результат') + (a.done ? ' · ' + new Date(a.done).toLocaleString('ru-RU') : ''))), res);
         list.append(card((a.changed ? '🔔 ' : '') + a.title, el('small', '', esc(tr(EVERY_OPT.find(e => e[0] === a.every)[1]) + ' · ' + tr(a.on ? 'включена' : 'выключена') + (busy ? ' · ' + tr('выполняется') : ''))),
           a.error ? el('div', 'chwarn', '⚠ ' + esc(a.error)) : null, a.result ? det : null,
-          K.row(K.btn(busy ? '⏹ Остановить' : '▶ Запустить сейчас', async () => { if (busy) { j.stop(); return; } if (!AI.key()) { keys.open = true; status.textContent = '⚠ ' + tr('Сначала подключите ключ Claude'); return; } const n = await runAuto(a.id); draw(); if (n) n.subscribe(list, x => { if (!x.running) draw(); }); }, 'pr'),
+          K.row(K.btn(busy ? '⏹ Остановить' : '▶ Запустить сейчас', async () => { if (busy) { j.stop(); return; } if (!AI.ready()) { keys.open = true; status.textContent = '⚠ ' + AI.why(); return; } const n = await runAuto(a.id); draw(); if (n) n.subscribe(list, x => { if (!x.running) draw(); }); }, 'pr'),
             K.btn(a.on ? '⏸ Выключить' : '⏵ Включить', () => save({ on: !a.on, last: a.on ? a.last : Date.now() })),
             K.btn('🗑 Удалить', () => { if (!confirm(tr('Удалить автоматизацию?'))) return; if (j) j.stop(); saveAutos(autos().filter(x => x.id !== a.id)); draw(); }))));
         if (busy) j.subscribe(list.lastChild, x => { if (!x.running) draw(); });
@@ -426,7 +426,7 @@
       if (!l.length) list.append(K.note('Автоматизаций пока нет'));
     }
     const keys = AI.keyBox(() => { status.textContent = ''; });
-    box.append(K.note('Автоматизации работают, только пока приложение открыто. Пропущенный запуск выполнится при следующем открытии. Каждый запуск оплачивается по тарифам Anthropic. Менять ваши данные автоматизация не может.'),
+    box.append(K.note('Автоматизации работают, только пока приложение открыто. Пропущенный запуск выполнится при следующем открытии. Каждый запуск расходует дневной лимит запросов к ИИ. Менять ваши данные автоматизация не может.'),
       el('h3', '', esc(tr('Следить за страницей'))), K.field('Адрес страницы', url), K.row(K.btn('👁 Следить', watchSite, 'pr')),
       el('h3', '', esc(tr('Своё задание'))), K.field('Название', title), K.field('Задание', prompt), K.field('Как часто', every), web, data, K.row(K.btn('＋ Создать', create, 'pr')), status,
       el('h3', '', esc(tr('Мои автоматизации'))), list, keys);
@@ -453,7 +453,7 @@
     'План': 'Reja', 'Например:': 'Masalan:', 'Агент работает…': 'Agent ishlamoqda…', '✓ Разрешить': '✓ Ruxsat berish', '✕ Нет': '✕ Yo‘q', 'История задач': 'Vazifalar tarixi', 'Без названия': 'Nomsiz', 'выполняется': 'bajarilmoqda', 'Удалить эту задачу?': 'Bu vazifa o‘chirilsinmi?', '🚀 Запустить': '🚀 Boshlash', '＋ Новая задача': '＋ Yangi vazifa', '⏰ Автоматизации': '⏰ Avtomatlashtirish', '🗓 Планировщик': '🗓 Rejalashtirgich', '🔌 Связь': '🔌 Aloqa',
     'Посчитай вес 12 м трубы 57×3,5': '12 m 57×3,5 quvur og‘irligini hisobla', 'Напомни завтра в 10:00 позвонить поставщику': 'Ertaga 10:00 da yetkazib beruvchiga qo‘ng‘iroq qilishni eslat', 'Запиши расход 250 000 сум на транспорт': 'Transportga 250 000 so‘m xarajat yoz', 'Составь смету забора 30 м из профтрубы и подготовь письмо заказчику': 'Profil quvurdan 30 m to‘siq smetasini tuz va buyurtmachiga xat tayyorla', 'Разбери мои расходы за месяц и сделай отчёт в Excel': 'Bir oylik xarajatlarimni tahlil qil va Excel hisobot tayyorla', 'Составь план запуска небольшой пекарни с задачами по датам': 'Kichik novvoyxona ochish rejasini sanali vazifalar bilan tuz', 'Сравни цены и поставщиков арматуры в Ташкенте': 'Toshkentda armatura narxlari va yetkazib beruvchilarni solishtir', 'Какие налоги платит ИП в Узбекистане сейчас': 'Hozir O‘zbekistonda YaTT qanday soliq to‘laydi', 'Чем отличается бетон М300 от М350 по нормам': 'Me’yor bo‘yicha M300 va M350 beton farqi nima',
     'Автоматизации': 'Avtomatlashtirish', 'Повторяющиеся задания для ИИ и слежение за сайтами, пока приложение открыто': 'AI uchun takrorlanuvchi topshiriqlar va saytlarni kuzatish (ilova ochiq turganda)', 'Автоматизация выполнена': 'Avtomatlashtirish bajarildi', 'есть изменения': 'o‘zgarish bor', 'Название': 'Nomi', 'Что делать при каждом запуске': 'Har safar nima qilish kerak', 'Нужен интернет (поиск и открытие страниц)': 'Internet kerak (qidiruv va sahifalarni ochish)', 'Может читать мои задачи, деньги, смету, клиентов': 'Vazifa, pul, smeta va mijozlarimni o‘qishi mumkin', 'Введите адрес страницы, начиная с https://': 'Sahifa manzilini https:// bilan kiriting', 'Слежение': 'Kuzatuv', 'Последний результат': 'Oxirgi natija', 'включена': 'yoqilgan', 'выключена': 'o‘chirilgan', '▶ Запустить сейчас': '▶ Hozir ishga tushirish', '⏸ Выключить': '⏸ O‘chirish', '⏵ Включить': '⏵ Yoqish', 'Удалить автоматизацию?': 'Avtomatlashtirish o‘chirilsinmi?', 'Автоматизаций пока нет': 'Hozircha avtomatlashtirish yo‘q',
-    'Автоматизации работают, только пока приложение открыто. Пропущенный запуск выполнится при следующем открытии. Каждый запуск оплачивается по тарифам Anthropic. Менять ваши данные автоматизация не может.': 'Avtomatlashtirish faqat ilova ochiq turganda ishlaydi. O‘tkazib yuborilgan ishga tushirish keyingi ochilishda bajariladi. Har biri Anthropic tarifi bo‘yicha to‘lanadi. Ma’lumotlaringizni o‘zgartira olmaydi.',
+    'Автоматизации работают, только пока приложение открыто. Пропущенный запуск выполнится при следующем открытии. Каждый запуск расходует дневной лимит запросов к ИИ. Менять ваши данные автоматизация не может.': 'Avtomatlashtirish faqat ilova ochiq turganda ishlaydi. O‘tkazib yuborilgan ishga tushirish keyingi ochilishda bajariladi. Har biri AI ga kunlik so‘rovlar limitidan sarflanadi. Ma’lumotlaringizni o‘zgartira olmaydi.',
     'Следить за страницей': 'Sahifani kuzatish', 'Адрес страницы': 'Sahifa manzili', '👁 Следить': '👁 Kuzatish', 'Своё задание': 'O‘z topshirig‘ingiz', 'Задание': 'Topshiriq', 'Как часто': 'Qanchalik tez-tez', '＋ Создать': '＋ Yaratish', 'Мои автоматизации': 'Avtomatlashtirishlarim',
   });
 })();

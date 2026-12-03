@@ -82,13 +82,13 @@
     const pos = new Map(ord.map((id, i) => [id, i])), rank = (x, i) => (pos.has(idOf(x)) ? pos.get(idOf(x)) : 1e6 + i);
     return arr.map((x, i) => [x, rank(x, i)]).sort((a, b) => a[1] - b[1]).map(p => p[0]);
   };
-  function orderTools(grid, key, itemSel, redraw) {
+  function orderTools(grid, key, itemSel, redraw, quiet) {
     if (grid.querySelectorAll(itemSel).length < 2) return document.createDocumentFragment(); // одну плитку переставлять некуда
     // перестановка без отдельного режима: мышью — потянуть блок; на телефоне — зажать и потянуть. Обычное нажатие открывает блок.
     const bar = el('div', 'orderbar'), hint = el('span', 'orderhint', esc(tr('Блоки можно переставлять: потяните плитку (на телефоне — зажмите и потяните)'))), reset = el('button', 'orderbtn ghost', esc(tr('Сбросить порядок')));
     reset.type = 'button'; reset.hidden = !((store.get(key) || []).length);
     reset.onclick = () => { try { localStorage.removeItem(key); } catch (e) { /* ignore */ } redraw(); };
-    bar.append(hint, reset);
+    if (quiet) { bar.classList.add('quiet'); bar.hidden = reset.hidden; bar.append(reset); } else bar.append(hint, reset);
     grid.querySelectorAll(itemSel).forEach(it => { it.draggable = false; });
     let pend = null, drag = null, suppressUntil = 0;
     const clear = () => { if (pend && pend.timer) clearTimeout(pend.timer); pend = null; };
@@ -123,7 +123,7 @@
     const end = () => {
       if (drag) {
         drag.classList.remove('dragging'); grid.classList.remove('sorting'); suppressUntil = Date.now() + 450;
-        store.set(key, [...grid.querySelectorAll(itemSel)].map(n => n.dataset.id)); reset.hidden = false; drag = null;
+        store.set(key, [...grid.querySelectorAll(itemSel)].map(n => n.dataset.id)); reset.hidden = false; bar.hidden = false; drag = null;
       }
       clear();
     };
@@ -135,8 +135,10 @@
   const CAT_DESC = {
     pct: 'Процент от числа, НДС, скидка, наценка', text: 'Суммы и числа словами на трёх языках', fin: 'Кредит, вклад, зарплата, курсы валют',
     metal: 'Вес металлопроката по ГОСТ, трубы, листы', fast: 'Болты, гайки, шайбы, заклёпки, штифты', build: 'Бетон, кирпич, плитка, краска, обои, кровля',
-    ai: 'Агент, чат, Text Assistant, автоматизации', work: 'Задачи, деньги, файлы, таблицы, рисунки, связь', media: 'Транслит, шаблоны, документы, фото и сканер', math: 'Дроби, уравнения, корни, системы счисления', geo: 'Площадь, объём, теорема Пифагора', unit: 'Длина, масса, температура, площадь', life: 'Даты, ИМТ и другие расчёты', it: 'Конфигуратор ПК, ИБП, сеть, диски', test: 'Тесты для ноутбука, компьютера и телефона',
+    ai: 'Агент, чат, Text Assistant, автоматизации', work: 'Задачи, деньги, файлы, таблицы, рисунки, связь', pdf: 'Объединить, сжать, конвертировать, подписать, защитить', media: 'Транслит, шаблоны, документы, фото и сканер', math: 'Дроби, уравнения, корни, системы счисления', geo: 'Площадь, объём, теорема Пифагора', unit: 'Длина, масса, температура, площадь', life: 'Даты, ИМТ и другие расчёты', it: 'Конфигуратор ПК, ИБП, сеть, диски', test: 'Тесты для ноутбука, компьютера и телефона',
   };
+  /* разделы на главной, собранные по смыслу */
+  const GROUPS = [['docs', 'Документы и ИИ', ['pdf', 'ai', 'media', 'work']], ['calc', 'Расчёты', ['pct', 'text', 'fin', 'math', 'geo', 'unit', 'life']], ['build', 'Стройка и металл', ['build', 'metal', 'fast']], ['tech', 'Техника', ['it', 'test']]];
   function home(catId) {
     const cur = catId ? CATS.find(c => c.id === catId) : null;
     document.title = tr(cur ? cur.name : 'Калькулятор — все расчёты') + (cur ? ' — ' + tr('Калькулятор') : '');
@@ -145,26 +147,34 @@
     hero.innerHTML = `<h1>${tr('Все расчёты в одном приложении')}</h1><p>${tr('Проценты, суммы прописью, налоги, кредиты, металлы и метизы — в сумах')}</p>`;
     const input = el('input'); input.type = 'search'; input.placeholder = tr('Поиск: проценты, вес трубы, болт…'); input.value = homeState.q;
     const sb = el('div', 'search'); sb.append(el('span', 'mag', '⌕'), input); hero.append(sb);
-    const ask = el('button', 'askbtn', '✨ ' + tr('Описать задачу или вставить скриншот')); ask.onclick = () => window.openAgent && window.openAgent(); hero.append(ask);
+    const acts = el('div', 'heroacts'), agent = el('a', 'askbtn', '🤖 ' + esc(tr('ИИ-агент'))), ask = el('button', 'askbtn', '✨ ' + esc(tr('Описать задачу или вставить скриншот')));
+    agent.href = '#/ai-agent'; ask.type = 'button'; ask.onclick = () => window.openAgent && window.openAgent();
+    if (window.AIAgent) acts.append(agent); acts.append(ask); hero.append(acts);
     view.append(hero);
     const desk = el('div', 'desk'); if (!cur) view.append(desk);
     const drawDesk = () => { desk.hidden = !!input.value.trim(); };
-    if (!cur && window.AIAgent) agentCard(desk);
+    if (!cur && window.AIAgent) todayBlock(desk);
     const area = el('div', 'homearea'); view.append(area);
     const draw = () => {
       homeState.q = input.value;
       area.innerHTML = '';
       const ql = input.value.trim().toLowerCase();
       if (!ql && !cur) {
-        // плитки категорий
-        area.append(el('h2', 'cat plain', esc(tr('Категории'))));
-        const g = el('div', 'tiles');
-        sortByOrder(CATS, store.get('order:cats'), c => c.id).forEach(c => {
-          const n = CALCS.filter(x => x.cat === c.id).length; if (!n) return;
-          const a = el('a', 'tile', `<span class="ico big" style="--c:${c.color}">${c.icon}</span><b>${esc(tr(c.name))}</b><small>${esc(tr(CAT_DESC[c.id] || ''))}</small><em>${n}</em>`);
-          a.href = '#/c/' + c.id; a.dataset.id = c.id; a.style.setProperty('--c', c.color); g.append(a);
+        // категории по группам
+        const known = GROUPS.flatMap(g => g[2]), groups = [...GROUPS, ['other', 'Другое', CATS.map(c => c.id).filter(id => !known.includes(id))]];
+        groups.forEach(([gid, name, ids]) => {
+          const list = ids.map(id => CATS.find(c => c.id === id)).filter(c => c && CALCS.some(x => x.cat === c.id));
+          if (!list.length) return;
+          const key = 'order:cats:' + gid, g = el('div', 'tiles slim');
+          sortByOrder(list, store.get(key) || store.get('order:cats'), c => c.id).forEach(c => {
+            const n = CALCS.filter(x => x.cat === c.id).length;
+            const a = el('a', 'tile', `<span class="ico" style="--c:${c.color}">${c.icon}</span><span class="tx"><b>${esc(tr(c.name))}</b><small>${esc(tr(CAT_DESC[c.id] || ''))}</small></span><em>${n}</em>`);
+            a.href = '#/c/' + c.id; a.dataset.id = c.id; a.style.setProperty('--c', c.color); g.append(a);
+          });
+          area.append(el('h2', 'cat plain', esc(tr(name))), g, orderTools(g, key, '.tile', draw, true));
         });
-        area.append(orderTools(g, 'order:cats', '.tile', draw), g); return;
+        area.append(el('p', 'orderhint homehint', esc(tr('Блоки можно переставлять: потяните плитку (на телефоне — зажмите и потяните)'))));
+        return;
       }
       if (!ql && cur) {
         const back = el('a', 'back', tr('← Все категории')); back.href = '#/';
@@ -188,19 +198,9 @@
     input.oninput = () => { draw(); drawDesk(); }; draw(); drawDesk();
   }
 
-  /* на главной: поручение ИИ-агенту, быстрые переходы и то, что требует внимания сегодня */
-  function agentCard(box) {
-    const ag = window.AIAgent, W = window.Work, c = el('section', 'agenthome');
-    c.append(el('div', 'ahhead', `<span aria-hidden="true">🤖</span><div><h2>${esc(tr('ИИ-агент'))}</h2><p>${esc(tr('Поручите задачу: посчитает, спланирует, найдёт в интернете и подготовит файл'))}</p></div>`));
-    const ta = el('textarea'); ta.rows = 2; ta.placeholder = tr('Например: посчитай бетон на фундамент 6×8 и добавь задачу заказать его');
-    const go = mode => ag.ask(ta.value.trim(), [], mode, !!ta.value.trim());
-    const row = el('div', 'ahmodes');
-    Object.entries(ag.MODES).forEach(([id, m], i) => { const b = el('button', i === 1 ? 'pcbtn pr' : 'pcbtn', esc(m.icon + ' ' + tr(m.name))); b.type = 'button'; b.onclick = () => go(id); row.append(b); });
-    ta.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); go('agent'); } };
-    c.append(ta, row); box.append(c);
-    const quick = el('nav', 'quick');
-    [['ai-chat', 'Чат'], ['ai-text', 'Текст'], ['wk-tasks', 'Задачи'], ['wk-money', 'Деньги'], ['wk-files', 'Файлы'], ['wk-table', 'Таблицы'], ['wk-image', 'Рисунки'], ['wk-connect', 'Связь']].forEach(([id, n]) => { const a = el('a', '', `<span aria-hidden="true">${(window.CALC_ICONS || {})[id] || ''}</span>${esc(tr(n))}`); a.href = '#/' + id; quick.append(a); });
-    box.append(quick);
+  /* на главной: то, что требует внимания сегодня */
+  function todayBlock(box) {
+    const ag = window.AIAgent, W = window.Work;
     const due = W.dueTasks(), next = W.sortTasks(W.tasks()).filter(t => !t.done).slice(0, 3), month = W.records(W.iso(new Date()).slice(0, 7)), news = ag.autos().filter(a => a.changed);
     if (!next.length && !month.length && !news.length) return;
     const today = el('div', 'today');
@@ -210,7 +210,7 @@
     if (news.length) tile('#/ai-auto', tr('Есть изменения'), news.slice(0, 3).map(a => `<div>🔔 ${esc(a.title)}</div>`).join(''));
     box.append(today);
   }
-  const drawFab = () => { const f = $('#fab'); if (!f) return; f.hidden = !window.AIAgent || /^(#\/)?$|^#\/ai-(agent|chat)$/.test(location.hash); f.querySelector('b').textContent = tr('ИИ-агент'); };
+  const drawFab = () => { const f = $('#fab'); if (!f) return; f.hidden = !window.AIAgent || /^#\/ai-(agent|chat)$/.test(location.hash); f.querySelector('b').textContent = tr('ИИ-агент'); };
 
   /* ───── страница калькулятора ───── */
   function openCalc(c) {

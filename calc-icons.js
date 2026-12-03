@@ -6,7 +6,7 @@ window.CALC_ICONS = {
   // числа прописью
   'num2words': '✍️',
   // текст и фото
-  'ai-agent': '🤖', 'ai-chat': '💬', 'ai-text': '✨', 'ai-auto': '⏰', 'wk-tasks': '🗓️', 'wk-money': '👛', 'wk-files': '📁', 'wk-table': '📊', 'wk-image': '🎨', 'wk-connect': '🔌', 'tx-translit': '🔤', 'tx-layout': '⌨️', 'tx-clean': '🧹', 'tx-count': '🔢', 'tx-messages': '💬', 'tx-forms': '📝', 'tx-ocr': '🔎',
+  'ai-agent': '🤖', 'ai-chat': '💬', 'ai-text': '✨', 'ai-auto': '⏰', 'pdf-merge': '🔗', 'pdf-split': '✂️', 'pdf-extract': '📤', 'pdf-remove': '🗑️', 'pdf-organize': '🗂️', 'pdf-rotate': '🔄', 'pdf-compress': '🗜️', 'pdf-repair': '🛠️', 'pdf-ocr': '🔎', 'pdf-jpg2pdf': '🖼️', 'pdf-word2pdf': '📘', 'pdf-excel2pdf': '📗', 'pdf-ppt2pdf': '📙', 'pdf-html2pdf': '🌐', 'pdf-scan': '📷', 'pdf-pdf2jpg': '🏞️', 'pdf-pdf2word': '📝', 'pdf-pdf2excel': '📊', 'pdf-pdf2ppt': '📽️', 'pdf-pdf2md': '⌨️', 'pdf-pdfa': '🏛️', 'pdf-numbers': '🔢', 'pdf-watermark': '💧', 'pdf-crop': '🔲', 'pdf-edit': '✏️', 'pdf-sign': '✍️', 'pdf-redact': '⬛', 'pdf-forms': '📋', 'pdf-unlock': '🔓', 'pdf-protect': '🔒', 'pdf-compare': '⚖️', 'pdf-ai-summary': '🤖', 'pdf-translate': '🈯', 'pdf-flow': '⚙️', 'wk-tasks': '🗓️', 'wk-money': '👛', 'wk-files': '📁', 'wk-table': '📊', 'wk-image': '🎨', 'wk-connect': '🔌', 'tx-translit': '🔤', 'tx-layout': '⌨️', 'tx-clean': '🧹', 'tx-count': '🔢', 'tx-messages': '💬', 'tx-forms': '📝', 'tx-ocr': '🔎',
   'ph-resize': '🗜️', 'ph-pdf': '📄', 'ph-scan': '🖨️', 'ph-id': '🪪', 'ph-redact': '⬛', 'ph-mark': '💧', 'ph-card': '🛍️',
   // финансы
   'loan': '🏦', 'deposit': '🐷', 'salary': '💼', 'currency': '💱',

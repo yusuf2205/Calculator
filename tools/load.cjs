@@ -2,13 +2,13 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const FILES = ['gost-data.js', 'fasteners-data.js', 'flanges-data.js', 'aluminum-data.js', 'stainless-data.js', 'diagrams.js', 'explain.js', 'calculators.js', 'words.js',
-  'i18n.js', 'i18n-explain.js', 'i18n-math.js', 'i18n-agent.js', 'i18n-new.js', 'it-calcs.js', 'build-calcs.js', 'calc-icons.js', 'dev-tests.js', 'estimate.js', 'pc-catalog.js', 'pc-auto.js', 'qr.js', 'profile.js', 'docfile.js', 'journal.js', 'texttools.js', 'phototools.js', 'ai-core.js', 'textai.js', 'aichat.js', 'work.js', 'aiagent.js', 'pc-offer.js', 'pc-docs.js', 'pcbuild.js'];
+  'i18n.js', 'i18n-explain.js', 'i18n-math.js', 'i18n-agent.js', 'i18n-new.js', 'it-calcs.js', 'build-calcs.js', 'calc-icons.js', 'dev-tests.js', 'estimate.js', 'pc-catalog.js', 'pc-auto.js', 'qr.js', 'profile.js', 'docfile.js', 'journal.js', 'texttools.js', 'phototools.js', 'ai-core.js', 'textai.js', 'aichat.js', 'work.js', 'aiagent.js', 'pdfcore.js', 'pdfops.js', 'pdfoffice.js', 'pdfui.js', 'pdfi18n.js', 'pc-offer.js', 'pc-docs.js', 'pcbuild.js'];
 
 function load() {
   const store = new Map();
   const window = { addEventListener() {}, dispatchEvent() {} };
   const ctx = {
-    window, console, Intl, URL, TextEncoder, setTimeout, clearTimeout, navigator: { onLine: false, language: 'ru' },
+    window, console, Intl, URL, TextEncoder, TextDecoder, Blob, Response, CompressionStream, DecompressionStream, setTimeout, clearTimeout, navigator: { onLine: false, language: 'ru' },
     localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k), key: i => [...store.keys()][i] ?? null, get length() { return store.size; } },
     document: { addEventListener() {}, getElementById: () => null, querySelector: () => null, createElement: () => ({ style: {}, append() {}, setAttribute() {} }), body: { append() {} } },
   };

@@ -384,3 +384,104 @@ test('ИИ-агент: инструменты, разрешения и мног�
   const xml = A.sheetXml(A.csvRows('007;12,5;=1+1')); assert.ok(!/<f>/.test(xml)); assert.match(xml, /<c r="B1"><v>12\.5<\/v>/); assert.match(xml, />007</);
   assert.equal(A.cleanName('../a/b.txt'), '_a_b.txt');
 });
+
+test('PDF: номера страниц и разделение', () => {
+  const P = window.PDF;
+  assert.deepEqual(plain(P.pages('1-3, 5, 8-', 9)), [0, 1, 2, 4, 7, 8]);
+  assert.deepEqual(plain(P.pages('3-1', 3)), [2, 1, 0]);
+  assert.deepEqual(plain(P.pages('', 3, true)), [0, 1, 2]);
+  for (const bad of ['0', '4', 'a', '']) assert.throws(() => P.pages(bad, 3));
+  assert.deepEqual(plain(P.splitPlan(5, 'every', 2)), [[0, 1], [2, 3], [4]]);
+  assert.deepEqual(plain(P.splitPlan(4, 'ranges', '1-2; 4')), [[0, 1], [3]]);
+  assert.equal(P.splitPlan(3, 'each').length, 3);
+  assert.throws(() => P.splitPlan(3, 'every', 0));
+  assert.equal(P.ui.toSpec([4, 0, 1, 2, 7]), '1-3, 5, 8');
+});
+
+test('PDF: координаты, перспектива, переносы страниц', () => {
+  const P = window.PDF, box = { x: 0, y: 0, width: 200, height: 300 };
+  assert.deepEqual(plain(P.toPdf(box, 0, 10, 20)), { x: 10, y: 280 });
+  assert.deepEqual(plain(P.toPdf(box, 90, 10, 20)), { x: 20, y: 10 });
+  assert.deepEqual(plain(P.toPdf(box, 180, 10, 20)), { x: 190, y: 20 });
+  assert.deepEqual(plain(P.toPdf(box, -90, 10, 20)), { x: 180, y: 290 });
+  const from = [[0, 0], [100, 0], [100, 100], [0, 100]], to = [[10, 20], [90, 15], [95, 110], [5, 100]], h = P.homography(from, to);
+  from.forEach(([x, y], i) => P.apply(h, x, y).forEach((v, k) => near(v, to[i][k], 1e-6)));
+  assert.deepEqual(plain(P.breaks(250, 100, [{ y: 90, h: 20 }])), [0, 90, 190, 250]);
+});
+
+test('PDF: структура текста и Markdown', () => {
+  const P = window.PDF, t = (s, x, base, size = 10, w = s.length * 5) => ({ s, x, base, size, w, angle: 0 });
+  const ls = P.lines([t('Отчёт', 50, 40, 20), t('Товар', 50, 80), t('Цена', 300, 80), t('Лист', 50, 95), t('1 200', 300, 95), t('• пункт', 50, 140)]);
+  assert.equal(ls.length, 4);
+  const blocks = P.blocks(ls, 10, 500);
+  assert.deepEqual(plain(blocks.map(b => b.type)), ['h', 'table', 'li']);
+  assert.deepEqual(plain(blocks[1].rows), [['Товар', 'Цена'], ['Лист', '1 200']]);
+  const md = P.markdown([{ blocks }]);
+  assert.match(md, /^# Отчёт/); assert.match(md, /\| Товар \| Цена \|\n\| --- \| --- \|/); assert.match(md, /- пункт/);
+  assert.equal(P.paragraphs(ls).length, 6 - 1);
+  assert.deepEqual(plain(P.parseList('вот: ["a","b"]', 2)), ['a', 'b']);
+  assert.throws(() => P.parseList('["a"]', 2));
+});
+
+test('PDF: zip и документы Office', async () => {
+  const P = window.PDF, read = async (z, n) => new TextDecoder().decode(await P.unzip(z).get(n)());
+  const long = 'Привет, мир! '.repeat(50), z = await P.zip([{ name: 'а.txt', data: long }]);
+  assert.ok(z.length < long.length); assert.equal(await read(z, 'а.txt'), long);
+  assert.equal(P.cellNumber('1 200,5'), 1200.5); assert.equal(P.cellNumber('1,234,567.5'), 1234567.5);
+  for (const text of ['007', '1234567890123456', '12 34', 'abc']) assert.equal(P.cellNumber(text), null);
+  assert.equal(P.colName(0), 'A'); assert.equal(P.colName(27), 'AB');
+  const x = await P.xlsx([{ name: 'Лист/1', rows: [['007', '12,5', '=1+1', '<b>']] }]), sheet = await read(x, 'xl/worksheets/sheet1.xml');
+  assert.ok(!sheet.includes('<f>')); assert.match(sheet, /<v>12\.5<\/v>/); assert.match(sheet, /&lt;b&gt;/);
+  const d = await P.docx([{ w: 595, h: 842, blocks: [{ type: 'p', size: 11, runs: [{ text: 'A & B' }] }] }]);
+  assert.match(await read(d, 'word/document.xml'), /A &amp; B/);
+  const s = await P.pptx([{ w: 720, h: 405, texts: [{ x: 1, y: 1, w: 100, h: 20, text: 'Слайд', size: 14 }] }]);
+  assert.match(await read(s, 'ppt/slides/slide1.xml'), /<a:t>Слайд<\/a:t>/);
+  const icc = P.srgbProfile(), view = new DataView(icc.buffer);
+  assert.equal(view.getUint32(0), icc.length); assert.equal(new TextDecoder().decode(icc.subarray(36, 40)), 'acsp');
+});
+
+test('PDF: все инструменты на месте и переведены', () => {
+  const tools = window.CALCS.filter(c => c.cat === 'pdf');
+  assert.equal(tools.length, 34);
+  assert.deepEqual(plain(tools.filter(c => !window.UZ[c.title] || !window.UZ[c.desc]).map(c => c.id)), []);
+});
+
+test('общий ключ ИИ: только вошедшие, лимиты, ключ не уходит в браузер', async () => {
+  const load = f => import(pathToFileURL(path.join(ROOT, 'functions', f)));
+  const [ai, admin] = await Promise.all([load('api/ai.js'), load('api/aikey.js')]);
+  const meta = new Map(); let user = { id: '7' };
+  const env = { ADMIN_TG_IDS: '1', DB: { prepare: sql => { let a = []; const st = { bind: (...v) => { a = v; return st; }, first: async () => (/FROM sessions/.test(sql) ? user : meta.has(a[0]) ? { v: meta.get(a[0]) } : null), run: async () => { if (/CAST/.test(sql)) meta.set(a[0], String((Number(meta.get(a[0])) || 0) + (meta.has(a[0]) ? a[1] : a[1]))); else if (/^INSERT/.test(sql)) meta.set(a[0], a[1]); else if (/k = \?1/.test(sql)) meta.delete(a[0]); } }; return st; } } };
+  const KEY = 'sk-ant-' + 'x'.repeat(40), sent = []; let upstream = () => new Response('data: ok\n\n', { headers: { 'content-type': 'text/event-stream' } });
+  const real = global.fetch; global.fetch = async (url, o) => { sent.push([url, o]); return upstream(); };
+  const req = (url, body, h = {}) => new Request('https://x.uz' + url, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), headers: Object.assign({ origin: 'https://x.uz', 'x-requested-with': 'app', cookie: 'sid=' + 'a'.repeat(64) }, h) });
+  const msg = { model: 'claude-haiku-5-5', messages: [{ role: 'user', content: 'a' }], stream: true, max_tokens: 999999, mcp_servers: [{}], tools: [{ type: 'web_search_20260209', max_uses: 500 }] };
+  const post = async (body = msg, h) => { const r = await ai.onRequestPost({ request: req('/api/ai', body, h), env }); const text = await r.text(); return [r.status, text]; };
+  const setKey = b => admin.onRequestPost({ request: req('/api/aikey', b), env });
+  try {
+    assert.equal((await post())[0], 503);                                   // ключа ещё нет
+    assert.equal((await setKey({ a: 'save', key: KEY })).status, 403);      // не администратор
+    user = { id: '1' };
+    assert.equal((await setKey({ a: 'save', key: 'abc' })).status, 400);
+    const saved = await (await setKey({ a: 'save', key: KEY, perUser: 2, total: 3 })).text();
+    assert.ok(!saved.includes(KEY)); assert.match(saved, /sk-ant-…xxxx/);
+    user = { id: '7' }; sent.length = 0;
+    const status = await (await ai.onRequestGet({ request: req('/api/ai'), env })).text();
+    assert.ok(!status.includes('sk-ant')); assert.deepEqual(plain(JSON.parse(status)), { server: true, ready: true, user: true, admin: false, used: 0, limit: 2 });
+    assert.equal((await post(msg, { origin: 'https://evil.com' }))[0], 403);
+    assert.equal((await post({ ...msg, model: 'other' }))[0], 400);
+    assert.equal((await post({ ...msg, tools: [{ type: 'code_execution_20250825' }] }))[0], 400);
+    assert.deepEqual(await post(), [200, 'data: ok\n\n']);
+    const out = JSON.parse(sent[0][1].body); assert.equal(sent[0][1].headers['x-api-key'], KEY);
+    assert.equal(out.max_tokens, 64000); assert.equal(out.tools[0].max_uses, 15); assert.ok(!('mcp_servers' in out));
+    upstream = () => new Response(JSON.stringify({ error: { message: 'Your credit balance is too low' } }), { status: 400 });
+    const broke = await post(); assert.equal(broke[0], 503); assert.match(broke[1], /bad_key/);   // неудачный запрос лимит не тратит
+    upstream = () => new Response('ok');
+    assert.equal((await post())[0], 200);
+    const over = await post(); assert.equal(over[0], 429); assert.match(over[1], /"limit"/);
+    user = { id: '8' }; assert.equal((await post())[0], 200);
+    const all = await post(); assert.equal(all[0], 429); assert.match(all[1], /limit_all/);
+    user = { id: '1' }; assert.equal((await post())[0], 200);               // администратора лимиты не останавливают
+    user = null; assert.equal((await post())[0], 401);
+    assert.equal(JSON.parse(await (await ai.onRequestGet({ request: req('/api/ai'), env })).text()).user, false);
+  } finally { global.fetch = real; }
+});

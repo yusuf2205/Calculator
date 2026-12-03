@@ -17,7 +17,7 @@
     'Войти через Telegram': 'Telegram orqali kirish', 'Вход пока не настроен': 'Kirish hali sozlanmagan', 'Для входа нужен интернет': 'Kirish uchun internet kerak',
     'Вы вошли': 'Siz kirdingiz', 'Синхронизация включена': 'Sinxronlash yoqilgan', 'Последняя синхронизация': 'Oxirgi sinxronlash', 'Синхронизировать сейчас': 'Hozir sinxronlash', 'Выйти': 'Chiqish',
     'Удалить мои данные из облака': 'Ma’lumotlarimni bulutdan o‘chirish', 'Удалить данные из облака и аккаунт? На устройствах данные останутся.': 'Bulutdagi ma’lumotlar va akkaunt o‘chirilsinmi? Qurilmalarda ma’lumotlar qoladi.',
-    'Не синхронизируются: ключ Claude и курсы валют. Они остаются только на устройстве.': 'Sinxronlanmaydi: Claude kaliti va valyuta kurslari. Ular faqat qurilmada qoladi.',
+    'Курсы валют не синхронизируются: они остаются только на устройстве.': 'Valyuta kurslari sinxronlanmaydi: ular faqat qurilmada qoladi.',
     'Ошибка входа. Попробуйте ещё раз.': 'Kirishda xatolik. Qayta urinib ko‘ring.', 'Нет связи с сервером': 'Server bilan aloqa yo‘q', 'Резервные копии': 'Zaxira nusxalar',
     'Ждём подтверждения в Telegram…': 'Telegramda tasdiqlash kutilmoqda…', 'Откройте Telegram, нажмите «Старт» и «Да, это я». Потом вернитесь сюда.': 'Telegramni oching, «Start» va «Ha, bu men» tugmasini bosing. So‘ng bu yerga qayting.', 'Открыть Telegram': 'Telegramni ochish', 'Отмена': 'Bekor qilish', 'Другой способ: по номеру телефона': 'Boshqa usul: telefon raqami bo‘yicha',
     'Вернуть': 'Qaytarish', 'Перед синхронизацией на этом устройстве были другие данные. Их копии сохранены.': 'Sinxronlashdan oldin bu qurilmada boshqa ma’lumotlar bor edi. Ularning nusxalari saqlangan.', 'никогда': 'hech qachon', 'Версия с другого устройства заменила эту — копия сохранена': 'Boshqa qurilmadagi versiya buni almashtirdi — nusxa saqlandi',
@@ -86,14 +86,15 @@
   }
   function schedule() { clearTimeout(timer); timer = setTimeout(() => { syncNow(); }, 2500); }
 
-  function logoutLocal() { user = null; try { rawRem.call(ls, 'sync:user'); } catch { /* ignore */ } paintHeader(); paintStatus(); }
+  const aiChanged = () => { if (window.AI) window.AI.refresh(); };
+  function logoutLocal() { user = null; try { rawRem.call(ls, 'sync:user'); } catch { /* ignore */ } paintHeader(); paintStatus(); aiChanged(); }
 
   async function loadUser() {
     if (!navigator.onLine) return;
     try {
       const r = await api('/api/me'); if (!r.ok) return;
       configured = r.data.configured !== false;
-      if (r.data.user) { const first = !user, wasAdmin = !!(user && user.admin); user = Object.assign({}, r.data.user, { admin: !!r.data.admin }); W('sync:user', user); paintHeader(); if (/^#\/account/.test(location.hash) && (first || wasAdmin !== user.admin)) open(document.getElementById('view')); if (first) { await syncNow(); } else syncNow(); }
+      if (r.data.user) { const first = !user, wasAdmin = !!(user && user.admin); user = Object.assign({}, r.data.user, { admin: !!r.data.admin }); W('sync:user', user); paintHeader(); if (first) aiChanged(); if (/^#\/account/.test(location.hash) && (first || wasAdmin !== user.admin)) open(document.getElementById('view')); if (first) { await syncNow(); } else syncNow(); }
       else if (user) logoutLocal();
     } catch { /* офлайн */ }
   }
@@ -186,7 +187,7 @@
       const b3 = el('button', 'estbtn danger', esc(tr('Удалить мои данные из облака'))); b3.type = 'button';
       b3.onclick = async () => { if (!confirm(tr('Удалить данные из облака и аккаунт? На устройствах данные останутся.'))) return; try { await api('/api/sync', { method: 'DELETE' }); } catch { /* ignore */ } logoutLocal(); open(view); };
       row.append(b1, b2, b3); box.append(row);
-      box.append(el('p', 'accinfo small', esc(tr('Не синхронизируются: ключ Claude и курсы валют. Они остаются только на устройстве.'))));
+      box.append(el('p', 'accinfo small', esc(tr('Курсы валют не синхронизируются: они остаются только на устройстве.'))));
       const bk = backups();
       if (bk.length) {
         const d = el('details', 'accbak'); d.append(el('summary', '', esc(tr('Резервные копии')) + ` (${bk.length})`)); d.append(el('p', 'accinfo small', esc(tr('Перед синхронизацией на этом устройстве были другие данные. Их копии сохранены.'))));

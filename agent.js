@@ -1,7 +1,7 @@
 /* Помощник: понимает текст, списки позиций, скриншоты и фото, PDF, Excel/Word/CSV/TXT и голос — и находит нужные расчёты.
    1) Мгновенно и офлайн: локальный разбор текста (agent-router.js).
-   2) Если указан ключ Claude: ИИ читает изображения, PDF и сложные формулировки (запрос идёт напрямую на api.anthropic.com).
-   3) Без ключа: изображения читает OCR (Tesseract.js), PDF — pdf.js, Excel — SheetJS, Word — mammoth (библиотеки подгружаются из интернета при первом использовании). */
+   2) Если доступен ИИ Claude (общий ключ на сервере): он читает изображения, PDF и сложные формулировки.
+   3) Без ИИ: изображения читает OCR (Tesseract.js), PDF — pdf.js, Excel — SheetJS, Word — mammoth (библиотеки подгружаются из интернета при первом использовании). */
 (function () {
   const A = window.AppAPI, tr = A.tr;
   const $ = (s, r = document) => r.querySelector(s);
@@ -64,7 +64,7 @@
     ta.placeholder = tr('Например: труба 57x3,5 длина 6 м 10 штук, кредит 100 млн 24% на 36 месяцев, 15% от 2 000 000… Можно несколько строк — каждая будет посчитана отдельно.');
     $('.ag-attach span', root).textContent = tr('Файл'); $('.ag-cam span', root).textContent = tr('Фото'); micBtn.querySelector('span').textContent = tr('Голос');
     $('.ag-go', root).textContent = tr('Найти расчёт'); $('.ag-hint', root).textContent = 'Ctrl+Enter';
-    $('.ag-set summary', root).textContent = '⚙ ' + tr('Подключить ИИ Claude (по желанию)');
+    $('.ag-set summary', root).textContent = '⚙ ' + tr('ИИ Claude (по желанию)');
     const ex = $('.ag-ex', root); ex.innerHTML = '';
     EXAMPLES.forEach(x => { const b = el('button', 'ag-chip', esc(x)); b.type = 'button'; b.onclick = () => { ta.value = x; run(); }; ex.append(b); });
     $('.ag-head b span', root).textContent = tr('Помощник');
@@ -73,17 +73,12 @@
     const body = $('.ag-setbody', root);
     body.innerHTML = `
       <p class="ag-note"></p>
-      <label class="ag-f"><span></span><input type="password" class="ag-key" autocomplete="off" placeholder="sk-ant-…"></label>
-      <label class="ag-f"><span></span><select class="ag-model"></select></label>
-      <div class="ag-setbtns"><button type="button" class="ag-save"></button><button type="button" class="ag-clear"></button></div>`;
-    const spans = body.querySelectorAll('.ag-f span');
-    $('.ag-note', body).textContent = tr('Без ключа всё работает офлайн: помощник разбирает текст на устройстве, скриншот читается распознаванием текста (OCR). С ключом Claude понимает скриншоты, таблицы и сложные формулировки. Ключ хранится только в этом браузере и отправляется только на api.anthropic.com вместе с вашим запросом.');
-    spans[0].textContent = tr('API-ключ Anthropic'); spans[1].textContent = tr('Модель');
+      <label class="ag-f"><span></span><select class="ag-model"></select></label>`;
+    $('.ag-note', body).textContent = tr('Без ИИ всё работает офлайн: помощник разбирает текст на устройстве, скриншот читается распознаванием текста (OCR). С ИИ Claude он понимает скриншоты, таблицы и сложные формулировки.');
+    body.querySelector('.ag-f span').textContent = tr('Модель');
     const sel = $('.ag-model', body); MODELS.forEach(([v, n]) => { const o = el('option', '', esc(tr(n))); o.value = v; sel.append(o); });
-    sel.value = S.get('model', MODELS[0][0]); $('.ag-key', body).value = S.get('key', '');
-    $('.ag-save', body).textContent = tr('Сохранить'); $('.ag-clear', body).textContent = tr('Удалить ключ');
-    $('.ag-save', body).onclick = () => { const k = $('.ag-key', body).value.trim(); k ? S.set('key', k) : S.del('key'); S.set('model', sel.value); toast(k ? tr('Сохранено') : tr('Ключ удалён')); };
-    $('.ag-clear', body).onclick = () => { S.del('key'); $('.ag-key', body).value = ''; toast(tr('Ключ удалён')); };
+    sel.value = S.get('model', MODELS[0][0]); sel.onchange = () => S.set('model', sel.value);
+    body.append(window.AI.keyBox());
   }
   function toast(t) { status.textContent = t; setTimeout(() => { if (status.textContent === t) status.textContent = ''; }, 3000); }
   function open() { if (!root) build(); localize(); root.hidden = false; document.body.classList.add('agent-on'); setTimeout(() => ta.focus(), 50); }
@@ -217,7 +212,7 @@
   };
 
   /* ───── вызов Claude (Messages API, напрямую из браузера) ───── */
-  async function askClaude(text, images, docs, key, model) {
+  async function askClaude(text, images, docs, model) {
     const content = [];
     for (const f of images) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await imageToJpegBase64(f) } });
     for (const f of docs) content.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: await fileToBase64(f) } });
@@ -229,16 +224,12 @@
       output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
     };
     const useFallback = /opus|sonnet/.test(model);
-    const send = async withFallback => {
-      const headers = { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' };
-      const b = { ...body }; if (withFallback) { b.fallbacks = 'default'; headers['anthropic-beta'] = 'server-side-fallback-2026-07-01'; }
-      return fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers, body: JSON.stringify(b) });
-    };
+    const send = withFallback => window.AI.send(withFallback ? { ...body, fallbacks: 'default' } : body);
     let res = await send(useFallback);
     if (res.status === 400 && useFallback) { const t = await res.clone().text(); if (/fallback|beta/i.test(t)) res = await send(false); }
     if (!res.ok) {
-      let msg = ''; try { msg = (await res.json()).error?.message || ''; } catch { /* ignore */ }
-      const e = new Error(res.status === 401 ? tr('Неверный API-ключ') : res.status === 429 ? tr('Слишком много запросов, попробуйте позже') : (msg || 'HTTP ' + res.status)); e.status = res.status; throw e;
+      let msg = '', code = ''; try { const j = (await res.json()).error; msg = j?.message || ''; code = j?.code || ''; } catch { /* ignore */ }
+      const e = new Error(window.AI.errorText(res.status, msg, code)); e.status = res.status; throw e;
     }
     const data = await res.json();
     if (data.stop_reason === 'refusal') throw new Error(tr('Claude отклонил запрос'));
@@ -317,16 +308,17 @@
     const my = ++state.token;
     if (!ta.value.trim() && !state.images.length && !state.docs.length) { toast(tr('Введите задачу или добавьте файл')); ta.focus(); return; }
     state.busy = true; results.innerHTML = ''; status.textContent = '';
-    const key = S.get('key', ''), model = S.get('model', MODELS[0][0]), go = $('.ag-go', root); go.disabled = true;
+    const model = S.get('model', MODELS[0][0]), go = $('.ag-go', root); go.disabled = true;
+    await window.AI.refresh(); const key = window.AI.ready();
     try {
       const attachments = state.images.length + state.docs.length > 0;
-      // 1) без ключа: читаем вложения на устройстве (PDF → текст, изображения → OCR)
+      // 1) без ИИ: читаем вложения на устройстве (PDF → текст, изображения → OCR)
       if (attachments && !key) {
         try {
-          for (const d of state.docs) { status.textContent = tr('Читаю PDF…'); const t = await pdfText(d); if (t.trim()) appendText(t.slice(0, MAX_TEXT)); else toast(tr('В PDF нет текста (скан) — подключите ключ Claude или сделайте скриншот')); }
+          for (const d of state.docs) { status.textContent = tr('Читаю PDF…'); const t = await pdfText(d); if (t.trim()) appendText(t.slice(0, MAX_TEXT)); else toast(tr('В PDF нет текста (скан): нужен ИИ Claude или скриншот')); }
           if (state.images.length) { status.textContent = tr('Распознаю текст на изображении…'); const t = await ocr(state.images); if (t.trim()) appendText(t); }
           status.textContent = ta.value.trim() ? tr('Текст прочитан — проверьте и при необходимости поправьте') : tr('Текст не найден');
-        } catch (e) { status.textContent = '⚠ ' + tr('Не удалось прочитать вложения офлайн. Подключите ключ Claude (⚙ ниже) или введите текст.'); }
+        } catch (e) { status.textContent = '⚠ ' + tr('Не удалось прочитать вложения офлайн. Нужен ИИ Claude (⚙ ниже) или введите текст.'); }
         state.docs = []; state.images = []; drawFiles();
       }
       const text = ta.value.trim();
@@ -340,7 +332,7 @@
       if (key && (attachments || text)) {
         status.textContent = '✨ ' + tr('Claude уточняет…');
         try {
-          const ai = await askClaude(text, state.images, state.docs, key, model);
+          const ai = await askClaude(text, state.images, state.docs, model);
           if (my !== state.token) return;
           const aiList = (ai.matches || []).map(m => ({ id: m.calc, vals: Object.fromEntries((m.values || []).map(v => [v.field, v.value])), badge: 'Claude', reason: m.reason, score: m.confidence })).filter(m => A.calcs.some(c => c.id === m.id));
           if (aiList.length) { render(aiList, ai); if (ex) results.prepend(ex); }

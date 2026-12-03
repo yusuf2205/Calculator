@@ -149,7 +149,7 @@
         try {
           const a = await AI.readFile(f);
           if (a.kind === 'text') src.value = (src.value ? src.value + '\n\n' : '') + a.text;
-          else if (AI.key()) { files.push(a); drawFiles(); }
+          else if (AI.ready()) { files.push(a); drawFiles(); }
           else { const t = a.kind === 'pdf' ? await window.AgentFiles.pdfText(f) : await window.AgentFiles.ocr([f]); if (!t.trim()) throw new Error(tr('В файле не найден текст')); src.value = (src.value ? src.value + '\n\n' : '') + t.trim(); }
           status.textContent = '';
         } catch (e) { status.textContent = '⚠ ' + f.name + ': ' + (e.message || e); }
@@ -208,9 +208,9 @@
       current = null; view = 'view'; status.textContent = '';
       const local = text ? localRun(o, text) : null;
       if (local !== null) { result = { op: o.id, source: text, second: '', text: local, local: true }; draw(); status.textContent = tr('Сделано на устройстве'); remember(result); return; }
-      if (!AI.key()) {
+      if (!AI.ready()) {
         if (o.id === 'compare') { result = { op: o.id, source: text, second: second.value.trim(), text: tr('Сравнение по словам — на вкладке «Изменения». Разбор по смыслу делает ИИ.'), local: true }; view = 'diff'; draw(); return; }
-        status.textContent = '⚠ ' + tr('Для этой операции нужен ключ Claude (⚙ ниже)'); keys.open = true; return;
+        status.textContent = '⚠ ' + AI.why(); keys.open = true; return;
       }
       const c = { result: { op: o.id, source: text, second: second.value.trim(), text: '' } };
       const content = [...files.map(AI.blockOf), { type: 'text', text: prompt(o, { text, second: second.value.trim(), tone: tone.value, from: from.value, to: to.value, keep: keep.box.checked, ask: ask.value.trim(), ui: window.AppAPI.lang() }) }];

@@ -249,7 +249,7 @@
       K.row(K.btn('🔗 Объединить все PDF', merge, 'pr'), K.btn('✂️ Взять эти страницы', () => pick('take')), K.btn('➖ Убрать эти страницы', () => pick('remove')), K.btn('🔄 Повернуть', () => pick('rotate'))),
       el('h3', '', esc(tr('Текст из файлов'))), K.field('Поиск по всем файлам', q), K.row(K.btn('🔍 Найти', search, 'pr'), K.btn('📄 Показать текст', showText), K.btn('💾 Скачать .txt', () => run('Читаю файл…', async () => { const d = await extract(); K.download(new Blob([d.map(x => x.text).join('\n\n')], { type: 'text/plain;charset=utf-8' }), 'text.txt'); })),
         K.btn('🤖 Спросить ИИ-агента', () => run('Читаю файл…', async () => { if (!files.length) throw new Error(tr('Сначала добавьте файлы')); const att = []; for (const f of files.slice(0, 8)) att.push(await window.AI.readFile(f)); window.AIAgent.ask('', att, 'agent'); }))),
-      found, text, K.note('Файлы обрабатываются на устройстве. К ИИ они уходят только по кнопке «Спросить ИИ-агента» и после запуска задачи.'));
+      found, text, K.row(K.btn('📄 Все инструменты PDF', () => { location.hash = '#/c/pdf'; })), K.note('Файлы обрабатываются на устройстве. К ИИ они уходят только по кнопке «Спросить ИИ-агента» и после запуска задачи.'));
   }, 'work');
 
   /* ═════════ анализ таблиц ═════════ */
@@ -394,7 +394,7 @@
     const go = K.btn('🎨 Нарисовать', async () => {
       if (busy) { busy.abort(); return; }
       if (!prompt.value.trim()) return;
-      if (!window.AI.key()) { keys.open = true; aiStatus.textContent = '⚠ ' + tr('Сначала подключите ключ Claude'); return; }
+      if (!window.AI.ready()) { keys.open = true; aiStatus.textContent = '⚠ ' + window.AI.why(); return; }
       busy = new AbortController(); go.textContent = tr('⏹ Остановить'); aiStatus.textContent = tr('Рисую…'); art.innerHTML = '';
       try {
         const r = await window.AI.stream({ model: window.AI.defModel(), effort: 'medium', system: 'Нарисуй то, что просит пользователь, одним самодостаточным SVG с атрибутами width, height и viewBox. Без внешних ссылок, шрифтов и скриптов. В ответе только SVG.', messages: [{ role: 'user', content: prompt.value.trim() }] }, {}, busy.signal);
@@ -434,7 +434,7 @@
     const user = window.Sync && window.Sync.user && window.Sync.user();
     const item = (icon, title, state, on, href) => { const r = el('div', 'wkrow'); r.append(el('div', 'wkok', icon), el('div', 'wkbody', `<b>${esc(tr(title))}</b><small class="${on ? 'in' : ''}">${esc(tr(state))}</small>`)); if (href) { const a = el('a', 'pcbtn', esc(tr('Открыть'))); a.href = href; r.append(a); } return r; };
     hub.append(
-      item('🤖', 'ИИ Claude', window.AI.key() ? 'Подключён: ключ на этом устройстве' : 'Не подключён: нужен ваш API-ключ', !!window.AI.key(), '#/ai-agent'),
+      item('🤖', 'ИИ Claude', window.AI.ready() ? 'Подключён' : window.AI.why(), window.AI.ready(), '#/ai-agent'),
       item('✈️', 'Аккаунт Telegram и синхронизация', user ? 'Вы вошли' : 'Не выполнен вход', !!user, '#/account'),
       item('✉️', 'Почта, WhatsApp, SMS, Telegram', 'Работает: открывается ваше приложение с готовым текстом', true),
       item('📅', 'Календарь телефона', 'Работает: файл .ics из планировщика', true, '#/wk-tasks'),
