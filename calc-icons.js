@@ -5,6 +5,9 @@ window.CALC_ICONS = {
   'vat': '🧾', 'discount': '🏷️', 'markup': '💹', 'compound': '🪙',
   // числа прописью
   'num2words': '✍️',
+  // текст и фото
+  'ai-text': '✨', 'ai-chat': '🤖', 'tx-translit': '🔤', 'tx-layout': '⌨️', 'tx-clean': '🧹', 'tx-count': '🔢', 'tx-messages': '💬', 'tx-forms': '📝', 'tx-ocr': '🔎',
+  'ph-resize': '🗜️', 'ph-pdf': '📄', 'ph-scan': '🖨️', 'ph-id': '🪪', 'ph-redact': '⬛', 'ph-mark': '💧', 'ph-card': '🛍️',
   // финансы
   'loan': '🏦', 'deposit': '🐷', 'salary': '💼', 'currency': '💱',
   // металлы

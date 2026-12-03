@@ -53,6 +53,47 @@ test('строительные калькуляторы', () => {
   assert.ok(run('roof', { len: 10, wid: 8, ang: 89 }).res.error);
 });
 
+test('узбекский: латиница и кириллица', () => {
+  const T = window.TextTools;
+  assert.equal(T.toLatin('Ўзбекистон Республикаси, Шаҳар ва ШАҲАР'), 'O‘zbekiston Respublikasi, Shahar va SHAHAR');
+  assert.equal(T.toLatin('ер, етти, объект, маъно, компьютер, лицей, цирк, бульон'), 'yer, yetti, obyekt, ma’no, kompyuter, litsey, sirk, bulyon');
+  assert.equal(T.toCyrillic("O'zbekiston, g‘alaba, yo‘l, yil, Yevropa, eshik, ketsa, litsey, ma'no, Is'hoq, SHAHAR"), 'Ўзбекистон, ғалаба, йўл, йил, Европа, эшик, кетса, лицей, маъно, Исҳоқ, ШАҲАР');
+});
+
+test('раскладка, очистка текста, SMS и шаблоны', () => {
+  const T = window.TextTools;
+  assert.equal(T.fixLayout('Ghbdtn vbh'), 'Привет мир');
+  assert.equal(T.fixLayout('руддщ'), 'hello');
+  assert.equal(T.clean('  один   два ,три  \n\n\nОдин два,три', { spaces: true, empty: true, dup: true }), 'один два,три');
+  assert.equal(T.clean('перенесён-\nное слово\nи строка.\nНовая', { join: true }), 'перенесённое слово и строка.\nНовая');
+  assert.equal(T.CASES.sentence('ПРИВЕТ. КАК ДЕЛА?'), 'Привет. Как дела?');
+  assert.deepEqual([T.stats('a'.repeat(160)).sms, T.stats('a'.repeat(161)).sms, T.stats('я'.repeat(71)).sms, T.stats('').sms], [1, 2, 2, 0]);
+  assert.equal(T.stats('Привет, мир! Это тест.').words, 4);
+  assert.deepEqual(plain(T.marks('{имя}, {сумма} и {имя}')), ['имя', 'сумма']);
+  assert.equal(T.fill('{имя}: {сумма}', { 'имя': 'Али' }), 'Али: {сумма}');
+});
+
+test('расписка и доверенность', () => {
+  const T = window.TextTools;
+  const m = T.formModel('receipt', { who: 'Алиев А.', from: 'Валиев В.', sum: '1500000', cur: 'uzs' }, 'ru');
+  assert.equal(m.title, 'РАСПИСКА');
+  assert.ok(m.body.some(p => /1\s500\s000 сум \(Один миллион пятьсот тысяч/.test(p.t)));
+  assert.equal(T.formModel('proxy', {}, 'uz').title, 'ISHONCHNOMA');
+  assert.ok(window.DocFile.html(m).includes('class="dbody'));
+});
+
+test('фото: перспектива, раскладка снимков, подбор объёма, 300 dpi', async () => {
+  const P = window.PhotoTools;
+  const h = P.homography([[0, 0], [100, 0], [100, 50], [0, 50]], [[10, 20], [210, 30], [190, 140], [5, 120]]);
+  const [x, y] = P.project(h, 100, 50); near(x, 190, 1e-6); near(y, 140, 1e-6);
+  assert.deepEqual(plain(P.flatSize([[0, 0], [1000, 0], [1000, 500], [0, 500]], 0)), [1000, 500]);
+  assert.equal(P.sheetLayout(1205, 1795, 413, 531, 24).n, 8);
+  const r = await P.fitToLimit(async (s, q) => ({ size: Math.round(1e6 * s * s * q) }), 300000);
+  assert.ok(r.ok && r.blob.size <= 300000 && r.blob.size > 250000, String(r.blob.size));
+  const jpg = P.setDpi(Uint8Array.from([255, 216, 255, 224, 0, 16, 74, 70, 73, 70, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0]), 300);
+  assert.deepEqual([jpg[13], jpg[14] * 256 + jpg[15]], [1, 300]);
+});
+
 const rank = { 'Mini-ITX': 1, mATX: 2, ATX: 3, 'E-ATX': 4 };
 const fakePrice = id => { const i = window.PCCAT.byId[id]; if (!i || i.integrated || i.boxed) return 0; const f = { cpu: () => 40 + i.p, mb: () => 80, ram: () => i.gbn * 3, gpu: () => 60 + i.p * 2, ssd: () => 50, psu: () => i.w / 10, case: () => 40, cooler: () => i.rating / 4 }[i.t]; return f ? f() : 0; };
 
@@ -217,4 +258,59 @@ test('PDF в Telegram: только свой чат, только PDF, лими�
     meta.set('send:5', JSON.stringify(Array(30).fill(Date.now()))); assert.equal(await st(req('%PDF-1.4')), 429);
   } finally { global.fetch = real; }
   assert.equal(mod.fileName('../a b.pdf'), '..-a-b.pdf');
+});
+
+test('Markdown: разметка и защита от внедрения HTML', () => {
+  const md = window.AI.markdown;
+  assert.match(md('# Заголовок\n\n- раз\n- **два**'), /<h3>Заголовок<\/h3><ul><li>раз<\/li><li><b>два<\/b><\/li><\/ul>/);
+  assert.match(md('| a | b |\n|---|---|\n| 1 | <img> |'), /<th>a<\/th>.*<td>&lt;img&gt;<\/td>/);
+  assert.match(md('```js\nif (a < 1) {}\n```'), /<pre><code>if \(a &lt; 1\) \{\}<\/code><\/pre>/);
+  assert.match(md('Формула: $$a^2$$ тут'), /<p>Формула: <span class="math" data-tex="a\^2">/);
+  assert.match(md('см. https://toppro.uz.'), /<a href="https:\/\/toppro\.uz" [^>]*>https:\/\/toppro\.uz<\/a>\./);
+  const bad = md('<script>x()</script> [x](javascript:alert(1)) [y](https://a.uz/"onmouseover="z) $$<b>$$');
+  assert.ok(!/<script|href="javascript|"onmouseover|<b>/.test(bad), bad);
+});
+
+test('поток ответа ИИ: текст, источники, остановка', () => {
+  let seen = '';
+  const c = window.AI.collector({ text: d => { seen += d; } });
+  const ev = e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`;
+  const raw = ev({ type: 'message_start', message: { usage: {} } }) + ev({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }) + ev({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'При' } }) + ev({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'вет' } }) + ev({ type: 'content_block_delta', index: 0, delta: { type: 'citations_delta', citation: { url: 'https://a.uz', title: 'A', cited_text: 'q' } } }) + ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: {} });
+  for (let i = 0; i < raw.length; i += 7) c.push(raw.slice(i, i + 7));
+  assert.equal(seen, 'Привет'); assert.equal(window.AI.textOf(c.blocks), 'Привет'); assert.equal(c.stop, 'end_turn');
+  assert.deepEqual(plain(window.AI.sourcesOf(c.blocks)), [{ url: 'https://a.uz', title: 'A', quote: 'q' }]);
+  const b = window.AI.requestBody({ model: 'claude-opus-5-5', messages: [], web: true });
+  assert.equal(b.stream, true); assert.equal(b.tools[0].name, 'web_search'); assert.ok(!('temperature' in b));
+});
+
+test('сравнение текстов восстанавливает обе версии', () => {
+  const a = 'Цена 100 сум за штуку.\nСрок 5 дней.', b = 'Цена 120 сум за одну штуку.\nСрок 5 дней!';
+  const d = plain(window.AI.diff(a, b));
+  assert.equal(d.filter(x => x[0] <= 0).map(x => x[1]).join(''), a);
+  assert.equal(d.filter(x => x[0] >= 0).map(x => x[1]).join(''), b);
+  assert.ok(d.some(x => x[0] === 1 && x[1].includes('120')));
+});
+
+test('Text Assistant: таблицы без ИИ, задания и чат', () => {
+  const T = window.TextAI;
+  assert.equal(T.parseTable('Я пришел, увидел\nОн ушел, всё'), null);
+  const rows = T.parseTable('имя;цена\n"Труба; 57";=1+1');
+  assert.deepEqual(JSON.parse(T.convert(rows, 'json')), [{ имя: 'Труба; 57', цена: '=1+1' }]);
+  assert.equal(T.convert(rows, 'csv'), 'имя;цена\n"Труба; 57";\'=1+1');
+  assert.match(T.convert(rows, 'html'), /<td>Труба; 57<\/td>/);
+  assert.equal(T.parseTable(T.convert(rows, 'md')).length, 2);
+  const op = id => T.OPS.find(o => o.id === id);
+  assert.equal(new Set(T.OPS.map(o => o.id)).size, T.OPS.length);
+  assert.ok(T.OPS.every(o => o.local || o.task || o.id === 'own'));
+  assert.equal(T.localRun(op('spell'), 'a;b\n1;2'), null);
+  const p = T.prompt(op('translate'), { text: 'Salom', to: 'русский', keep: true });
+  assert.match(p, /Переведи на: русский/); assert.match(p, /<text>\nSalom\n<\/text>/); assert.ok(!/как у оригинала/.test(p));
+  const C = window.AIChat, chat = C.newChat();
+  const msgs = plain(C.toMessages([{ role: 'user', text: 'a' }, { role: 'assistant', text: '' }, { role: 'user', text: 'b', files: [{ kind: 'text', name: 'x.txt', text: 'z' }] }]));
+  assert.equal(msgs.length, 1); assert.equal(msgs[0].content.length, 3); assert.ok(msgs[0].content[2].cache_control);
+  const list = [{ ...chat, id: '1', t: 1, pin: true, msgs: [] }, { ...chat, id: '2', t: 5, msgs: [{ text: 'бетон М300' }] }, { ...chat, id: '3', t: 9, arch: true, msgs: [] }];
+  assert.deepEqual(plain(C.visible(list, '', false).map(x => x.id)), ['1', '2']);
+  assert.deepEqual(plain(C.visible(list, 'м300', false).map(x => x.id)), ['2']);
+  assert.deepEqual(plain(C.visible(list, '', true).map(x => x.id)), ['3']);
+  assert.deepEqual(plain(window.CALCS.filter(c => c.cat === 'media').slice(0, 2).map(c => c.id)), ['ai-text', 'ai-chat']);
 });

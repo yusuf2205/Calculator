@@ -6,7 +6,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const SKEY = 'seller:v1';
-  const BACKUP = /^(estimate:v1|pc:v1|pc:prices|pc:costs|pc:saved|seller:v1|seller:img|cl:[\w-]{1,40}|jr:[\w-]{1,40}|dt:v1|dt:hw|v2:[\w-]{1,60}|hist2:[\w-]{1,60}|order:[\w:-]{1,70}|estPrice:[\w-]{1,60}|lang|theme|hist)$/;
+  const BACKUP = /^(estimate:v1|pc:v1|pc:prices|pc:costs|pc:saved|seller:v1|seller:img|cl:[\w-]{1,40}|jr:[\w-]{1,40}|pi:[\w-]{1,40}|msg:v1|dt:v1|dt:hw|v2:[\w-]{1,60}|hist2:[\w-]{1,60}|order:[\w:-]{1,70}|estPrice:[\w-]{1,60}|lang|theme|hist)$/;
   const read = () => { try { const d = JSON.parse(localStorage.getItem(SKEY)); return d && typeof d === 'object' ? d : {}; } catch { return {}; } };
   const write = d => { try { localStorage.setItem(SKEY, JSON.stringify(d)); return true; } catch { return false; } };
   const defaults = () => read().def || {};

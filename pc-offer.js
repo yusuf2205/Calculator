@@ -15,7 +15,7 @@
     'Коммерческое предложение': 'Tijorat taklifi', 'Ваша компания или имя': 'Kompaniyangiz yoki ismingiz', 'Телефон или @telegram': 'Telefon yoki @telegram', 'Адрес': 'Manzil',
     'Логотип (необязательно)': 'Logotip (ixtiyoriy)', 'Убрать логотип': 'Logotipni olib tashlash', 'Заказчик': 'Buyurtmachi', 'Цены действуют, дней': 'Narxlar amal qiladi, kun', 'Гарантия': 'Kafolat', 'Например: 12 месяцев': 'Masalan: 12 oy', 'Примечание': 'Izoh', 'Например: доставка и сборка бесплатно': 'Masalan: yetkazib berish va yig‘ish bepul',
     'Создать PDF': 'PDF yaratish', 'Сохранить': 'Saqlash', 'Срок действия и гарантия попадут и на страницу по ссылке «Поделиться».': 'Amal qilish muddati va kafolat «Ulashish» havolasidagi sahifaga ham tushadi.',
-    'Не удалось прочитать картинку': 'Rasmni o‘qib bo‘lmadi', 'Цены действительны до': 'Narxlar amal qilish muddati', 'Подпись': 'Imzo', 'М.П.': 'M.O‘.', 'Предложение №': 'Taklif №',
+    'Не удалось прочитать картинку': 'Rasmni o‘qib bo‘lmadi', 'Цены действительны до': 'Narxlar amal qilish muddati', 'Подпись': 'Imzo', 'М.П.': 'M.O‘.', 'Предложение №': 'Taklif №', 'Фото товаров в предложении': 'Taklifdagi mahsulot rasmlari',
   });
 
   /* расчёт рассрочки: наценка начисляется на остаток после первого взноса, один раз за весь срок */
@@ -56,10 +56,19 @@
       <div class="kplogo" id="kpv"></div>
       <div class="kpgrid">${field('kpc', 'Заказчик', kp.client, '', 120)}${field('kpd', 'Цены действуют, дней', kp.days, '', 3)}${field('kpw', 'Гарантия', kp.warranty, 'Например: 12 месяцев', 80)}${field('kpm', 'Примечание', kp.note, 'Например: доставка и сборка бесплатно', 200)}</div>
       <p class="shnote">${esc(tr('Срок действия и гарантия попадут и на страницу по ссылке «Поделиться».'))}</p>
+      <details class="kpphotos"><summary>📷 ${esc(tr('Фото товаров в предложении'))}</summary><div id="kpph"></div></details>
       <div id="kpst"></div>
       <div class="shbtns"><button type="button" class="pcbtn pr" id="kpgo">🖨 ${esc(tr('Создать PDF'))}</button><button type="button" class="pcbtn" id="kpsend">✈️ ${esc(tr('Отправить клиенту'))}</button><button type="button" class="pcbtn" id="kpsv">💾 ${esc(tr('Сохранить'))}</button></div>`;
     document.body.append(ov); document.body.classList.add('pcmodal');
     const q = s => body.querySelector(s);
+    /* фото позиций сохраняются сразу: kp.photos = { id позиции: id фото } */
+    const photos = Object.assign({}, kp.photos), items = (data().items || []).filter(it => it.id);
+    if (!window.ItemPhoto || !items.length) q('.kpphotos').hidden = true;
+    else items.forEach(it => {
+      const line = el('div', 'kpphrow'); line.append(el('span', '', `<b>${esc(it.lb)}</b> ${esc(it.nm)}`));
+      line.append(window.ItemPhoto.button(() => photos[it.id], id => { if (id) photos[it.id] = id; else delete photos[it.id]; kp.photos = Object.assign({}, photos); onSave(Object.assign({}, kp)); }));
+      q('#kpph').append(line);
+    });
     const drawLogo = () => { const v = q('#kpv'); v.innerHTML = ''; if (!logo) return; const i = el('img'); i.src = logo; i.alt = ''; const b = el('button', 'pclink', esc(tr('Убрать логотип'))); b.type = 'button'; b.onclick = () => { logo = ''; q('#kpl').value = ''; drawLogo(); }; v.append(i, b); };
     drawLogo();
     const im = window.DocFile.images();
@@ -71,7 +80,7 @@
       const seller = { n: q('#kpn').value.trim(), ph: q('#kpp').value.trim(), addr: q('#kpa').value.trim(), logo };
       writeSeller(seller);
       const full = readSeller();
-      const k = { client: q('#kpc').value.trim(), days: q('#kpd').value.trim(), warranty: q('#kpw').value.trim(), note: q('#kpm').value.trim() };
+      const k = { client: q('#kpc').value.trim(), days: q('#kpd').value.trim(), warranty: q('#kpw').value.trim(), note: q('#kpm').value.trim(), photos: Object.assign({}, photos) };
       onSave(k); return { seller: Object.assign(full, seller), kp: k };
     };
     q('#kpsv').onclick = () => { store(); close(); };
@@ -90,7 +99,7 @@
       kind: 'kp', no, file: 'kp-' + no, title: tr('Коммерческое предложение') + (d.title ? ': ' + d.title : ''), head: 'req', stamp: kp.stamp !== false,
       meta: [[tr('Предложение №'), no], [tr('Дата'), new Date().toLocaleDateString('ru-RU')], ...(kp.client ? [[tr('Заказчик'), kp.client]] : [])],
       cols: [{ h: '№', w: 5 }, { h: tr('Комплектующее'), w: 19 }, { h: tr('Модель / название'), w: 38 }, { h: tr('Кол-во'), w: 9, r: 1 }, { h: tr('Цена'), w: 14, r: 1 }, { h: tr('Сумма'), w: 15, r: 1 }],
-      rows: d.items.map((it, i) => [String(i + 1), it.lb || '', { t: it.nm || '', b: 1, d: it.sp || '' }, it.q ? A().fmt(it.q, 2) : '', it.p ? d.money(it.p) : '—', it.sum ? d.money(it.sum) : '—']),
+      rows: d.items.map((it, i) => [String(i + 1), it.lb || '', { t: it.nm || '', b: 1, d: it.sp || '', img: (kp.photos || {})[it.id] }, it.q ? A().fmt(it.q, 2) : '', it.p ? d.money(it.p) : '—', it.sum ? d.money(it.sum) : '—']),
       totals: [{ l: tr('Итого'), v: d.money(d.sub) }, ...(d.vat ? [{ l: tr('НДС') + ' 12%', v: d.money(d.vatSum) }] : []), { l: tr(d.vat ? 'Всего с НДС' : 'Всего'), v: d.money(d.total), big: 1 }],
       approx: d.uzs ? '≈ ' + d.uzs : '', notes, signs: [[{ l: tr('Подпись'), name: seller.dir || '', sign: 1 }, { l: tr('М.П.'), mp: 1 }]],
     };

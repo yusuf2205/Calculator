@@ -137,9 +137,10 @@
         const head = el('div', 'erh');
         const nm = el('input', 'ername'); nm.type = 'text'; nm.value = it.name; nm.placeholder = tr('Наименование'); nm.oninput = () => { it.name = nm.value; save(); };
         const del = el('button', 'erdel', '✕'); del.type = 'button'; del.title = tr('Удалить');
-        del.onclick = () => { const removed = E.items.splice(idx, 1)[0]; save(); drawList(); refreshTotals(); toast(tr('Позиция удалена')); void removed; };
+        del.onclick = () => { E.items.splice(idx, 1); save(); if (window.ItemPhoto) window.ItemPhoto.gc(); drawList(); refreshTotals(); toast(tr('Позиция удалена')); };
         head.append(el('span', 'ern', String(idx + 1)), nm, del); row.append(head);
         if (it.det) row.append(el('div', 'erdet', esc(it.det)));
+        if (window.ItemPhoto) row.append(window.ItemPhoto.button(() => it.ph, id => { if (id) it.ph = id; else delete it.ph; save(); }));
         const g = el('div', 'erg');
         const f = (label, node) => { const l = el('label', 'field'); l.append(el('span', '', esc(tr(label))), node); return l; };
         const q = el('input'); q.type = 'text'; q.inputMode = 'decimal'; q.value = it.qty; q.onfocus = () => q.select();
@@ -164,7 +165,7 @@
     { const a = el('a', 'estbtn', '🗂️ ' + esc(tr('История документов'))); a.href = '#/documents'; actions.append(a); }
     { const bs = el('button', 'estbtn', '↗ ' + esc(tr('Поделиться'))); bs.type = 'button'; bs.onclick = () => shareLink(); actions.append(bs); }
     const bc = el('button', 'estbtn danger', esc(tr('Очистить смету'))); bc.type = 'button';
-    bc.onclick = () => { if (!E.items.length || !confirm(tr('Очистить смету?'))) return; E.items = []; save(); drawList(); refreshTotals(); };
+    bc.onclick = () => { if (!E.items.length || !confirm(tr('Очистить смету?'))) return; E.items = []; save(); if (window.ItemPhoto) window.ItemPhoto.gc(); drawList(); refreshTotals(); };
     actions.append(bc);
     drawList(); refreshTotals();
   }
@@ -177,7 +178,7 @@
       kind: 'est', no, file: 'smeta-' + no, title: tr('Смета') + (E.title ? ': ' + E.title : ''), head: 'req', stamp: false,
       meta: [['№', no], [tr('Дата'), dateStr()], ...(E.client ? [[tr('Заказчик'), E.client]] : [])],
       cols: [{ h: '№', w: 5 }, { h: tr('Наименование'), w: 46 }, { h: tr('Кол-во'), w: 12, r: 1 }, { h: tr('Ед.'), w: 8 }, { h: tr('Цена, сум'), w: 13, r: 1 }, { h: tr('Сумма, сум'), w: 16, r: 1 }],
-      rows: E.items.map((it, i) => [String(i + 1), { t: it.name, b: 1, d: it.det || '' }, fmt(num(it.qty), 3), tr(it.unit), num(it.price) ? fmt(num(it.price), 2) : '—', fmt(Math.round(lineSum(it)), 0)]),
+      rows: E.items.map((it, i) => [String(i + 1), { t: it.name, b: 1, d: it.det || '', img: it.ph }, fmt(num(it.qty), 3), tr(it.unit), num(it.price) ? fmt(num(it.price), 2) : '—', fmt(Math.round(lineSum(it)), 0)]),
       totals: [...(t.kg > 0 ? [{ l: tr('Общая масса'), v: `${fmt(t.kg, 3)} ${tr('кг')} (${fmt(t.kg / 1000, 4)} ${tr('т')})` }] : []), { l: tr('Итого'), v: sum(t.sub) }, ...(E.vat ? [{ l: `${tr('НДС')} ${VAT}%`, v: sum(t.vat) }] : []), { l: tr(E.vat ? 'Всего с НДС' : 'Всего'), v: sum(t.total), big: 1 }],
       approx: words || '',
     };

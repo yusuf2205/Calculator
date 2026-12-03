@@ -10,6 +10,7 @@
   const CATS = [
     { id: 'pct', name: 'Проценты', icon: '%', color: '#f59e0b' },
     { id: 'text', name: 'Числа прописью', icon: '🔤', color: '#ec4899' },
+    { id: 'media', name: 'Текст и фото', icon: '📝', color: '#f43f5e' },
     { id: 'fin', name: 'Финансы', icon: '💰', color: '#10b981' },
     { id: 'metal', name: 'Металлы', icon: '⚙️', color: '#64748b' },
     { id: 'fast', name: 'Метизы', icon: '🔩', color: '#ef4444' },

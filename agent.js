@@ -176,6 +176,7 @@
     };
     A.calcs.forEach(c => {
       if (c.custom === 'devtest') { lines.push(`[${c.id}] ${c.title} — ${c.desc} (инструмент проверки устройства, без полей)`); return; }
+      if (c.custom === 'tool') { lines.push(`[${c.id}] ${c.title} — ${c.desc} (инструмент для текста или фото, без полей)`); return; }
       if (c.custom) { lines.push(`[${c.id}] ${c.title} — ${c.desc} (обычный калькулятор выражений: без полей)`); return; }
       const v0 = {}; A.normalizeSelects(c, v0);
       const f0 = A.fieldsOf(c, v0), seen = new Map();
@@ -349,6 +350,7 @@
     } finally { state.busy = false; go.disabled = false; }
   }
 
+  window.AgentFiles = { fileToText, pdfText, imageToJpegBase64, fileToBase64, ocr };
   window.openAgent = open; window.AgentDebug = { buildCatalog, SYSTEM, SCHEMA };
   const btn = document.getElementById('agentBtn'); if (btn) btn.onclick = open;
   window.addEventListener('hashchange', () => { if (root && !root.hidden) close(); });
