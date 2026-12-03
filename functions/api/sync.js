@@ -3,6 +3,11 @@ import { json, sessionUser, sameOriginWrite, KEY_OK, MAX_VALUE } from '../_lib/u
 
 const MAX_ITEMS = 300;
 
+/* таблиц QR может ещё не быть: это не должно мешать удалению аккаунта */
+async function dropLinks(env, id) {
+  try { await env.DB.batch([env.DB.prepare('DELETE FROM qr_days WHERE id IN (SELECT id FROM qr_links WHERE user_id = ?1)').bind(id), env.DB.prepare('DELETE FROM qr_links WHERE user_id = ?1').bind(id)]); } catch { /* нет таблиц */ }
+}
+
 export async function onRequestGet({ request, env }) {
   const user = await sessionUser(env, request);
   if (!user) return json({ error: 'auth' }, 401);
@@ -36,6 +41,7 @@ export async function onRequestDelete({ request, env }) {
   if (!sameOriginWrite(request)) return json({ error: 'forbidden' }, 403);
   const user = await sessionUser(env, request);
   if (!user) return json({ error: 'auth' }, 401);
+  await dropLinks(env, user.id);
   await env.DB.batch([
     env.DB.prepare('DELETE FROM kv WHERE user_id = ?1').bind(user.id),
     env.DB.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(user.id),

@@ -680,3 +680,14 @@ body:has(.fab:not([hidden])){padding-bottom:70px}
 .orderbar.quiet{justify-content:flex-end;margin:6px 0 0}
 .orderbar[hidden]{display:none}
 .homehint{text-align:center;margin:18px 0 4px}
+/* QR-коды */
+.qrview{display:flex;justify-content:center}.qrview svg{max-width:100%;height:auto;border:1px solid var(--bd);border-radius:12px;background:repeating-conic-gradient(#e5e7eb 0 25%,#fff 0 50%) 0 0/16px 16px}
+.qrfields{display:grid;gap:8px}
+.qrmini{flex:none;line-height:0;border-radius:6px;overflow:hidden;background:#fff}
+.qrvideo{width:100%;max-height:60vh;border-radius:14px;background:#000;object-fit:cover}
+.qrresult{display:grid;gap:6px;border:1.5px solid var(--pr);border-radius:14px;padding:12px;overflow-wrap:anywhere}
+.qrresult small{color:var(--mut);margin-right:4px}
+.qrraw{margin:0;padding:8px 10px;background:var(--bg);border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:140px;overflow:auto;font-size:12.5px}
+.qrlink{display:grid;gap:8px;border:1px solid var(--bd);border-radius:14px;padding:10px 12px}.qrlink.off{opacity:.65}
+.qrhead{display:flex;gap:12px;align-items:flex-start}
+.qrbars{display:flex;align-items:flex-end;gap:3px;height:34px;margin-top:6px;max-width:220px}.qrbars i{flex:1;min-height:2px;background:var(--pr);border-radius:2px}

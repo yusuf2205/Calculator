@@ -485,3 +485,46 @@ test('общий ключ ИИ: только вошедшие, лимиты, к�
     assert.equal(JSON.parse(await (await ai.onRequestGet({ request: req('/api/ai'), env })).text()).user, false);
   } finally { global.fetch = real; }
 });
+
+test('QR: все версии, содержимое и разбор', () => {
+  const Q = window.QR, T = window.QRT;
+  assert.deepEqual([Q.capacity(1, 'M'), Q.capacity(6, 'M'), Q.capacity(40, 'L'), Q.capacity(40, 'H')], [14, 106, 2953, 1273]);
+  assert.equal(Q.matrix('a').length, 21); assert.equal(Q.matrix('x'.repeat(2953), 'L').length, 177);
+  assert.throws(() => Q.matrix('x'.repeat(2954), 'L'));
+  const wifi = T.payload('wifi', { ssid: 'Cafe;1', pass: 'a:b"c\\', sec: 'WPA' });
+  assert.deepEqual(plain(T.parse(wifi).rows.slice(0, 2)), [['Название сети', 'Cafe;1'], ['Пароль', 'a:b"c\\']]);
+  const card = T.parse(T.payload('card', { name: 'Иван Петров', org: 'ООО; Альфа', tel: '+998 90 123 45 67' }));
+  assert.equal(card.kind, 'card'); assert.ok(card.rows.some(r => r[1] === '+998901234567')); assert.ok(card.rows.some(r => r[1] === 'ООО; Альфа'));
+  assert.equal(T.payload('url', { url: 'toppro.uz' }), 'https://toppro.uz');
+  assert.throws(() => T.payload('url', { url: 'javascript:alert(1)' }));
+  assert.equal(T.parse('javascript:alert(1)').link, '');
+  assert.equal(T.payload('whatsapp', { tel: '+998 90 123-45-67', text: 'a b' }), 'https://wa.me/998901234567?text=a%20b');
+  const pay = T.payload('payme', { merchant: 'abcdef1234567890', amount: '15 000', order: '7' });
+  assert.equal(Buffer.from(pay.split('/').pop(), 'base64').toString(), 'm=abcdef1234567890;ac.order_id=7;a=1500000');
+  assert.match(T.payload('click', { service: '1', merchant: '2', amount: '100' }), /service_id=1&merchant_id=2&amount=100$/);
+  const d = T.draw('<x>', { caption: '<script>', fg: 'red"/>', logo: 'data:text/html,x' });
+  assert.ok(!d.svg.includes('<script') && !d.svg.includes('red"') && !d.svg.includes('<image'));
+  assert.deepEqual(plain(T.rows('A | https://a.uz\nB\tтекст\n\nпросто')), [{ label: 'A', text: 'https://a.uz' }, { label: 'B', text: 'текст' }, { label: '', text: 'просто' }]);
+  const tools = window.CALCS.filter(c => c.cat === 'qr');
+  assert.equal(tools.length, 7); assert.ok(tools.every(c => window.UZ[c.title] && window.UZ[c.desc]));
+});
+
+test('динамические QR: только свои ссылки, только веб-адреса, счётчик', async () => {
+  const load = f => import(pathToFileURL(path.join(ROOT, 'functions', f)));
+  const [api, go] = await Promise.all([load('api/qr.js'), load('q/[id].js')]);
+  const links = new Map(); let user = { id: '5' }, counted = 0;
+  const DB = { batch: async l => { counted += l.length; }, prepare: sql => { let a = []; const st = { bind: (...v) => { a = v; return st; }, all: async () => ({ results: [] }),
+    first: async () => (/FROM sessions/.test(sql) ? user : /COUNT/.test(sql) ? { total: links.size, recent: 0 } : links.get(a[0]) || null),
+    run: async () => { if (/^INSERT INTO qr_links/.test(sql)) links.set(a[0], { user_id: a[1], title: a[2], url: a[3], off: 0 }); else if (/^UPDATE qr_links SET title/.test(sql)) Object.assign(links.get(a[0]), { title: a[1], url: a[2], off: a[3] }); else if (/^DELETE FROM qr_links/.test(sql)) links.delete(a[0]); } }; return st; } };
+  const env = { DB, ADMIN_TG_IDS: '1' };
+  const post = body => api.onRequestPost({ env, request: new Request('https://x.uz/api/qr', { method: 'POST', body: JSON.stringify(body), headers: { origin: 'https://x.uz', 'x-requested-with': 'app', cookie: 'sid=' + 'a'.repeat(64) } }) });
+  for (const url of ['javascript:alert(1)', 'data:text/html,x', 'https://x.uz/q/abc', 'https://a:b@evil.com', 'http://localhost']) assert.equal((await post({ a: 'create', url })).status, 400, url);
+  const id = (await (await post({ a: 'create', url: 'https://a.uz/menu', title: 'Меню' })).json()).id;
+  const visit = (ua = 'Mozilla/5.0') => go.onRequestGet({ env, params: { id }, request: new Request('https://x.uz/q/' + id, { headers: { 'user-agent': ua } }) });
+  const r = await visit(); assert.equal(r.status, 302); assert.equal(r.headers.get('location'), 'https://a.uz/menu'); assert.equal(counted, 2);
+  await visit('TelegramBot'); assert.equal(counted, 2);
+  user = { id: '6' }; assert.equal((await post({ a: 'update', id, url: 'https://evil.com' })).status, 404); assert.equal((await post({ a: 'delete', id })).status, 404);
+  user = { id: '5' }; assert.equal((await post({ a: 'update', id, off: true })).status, 200); assert.equal((await visit()).status, 404);
+  user = { id: '1' }; assert.equal((await post({ a: 'delete', id })).status, 200); assert.equal(links.size, 0);
+  user = null; assert.equal((await post({ a: 'create', url: 'https://a.uz' })).status, 401);
+});

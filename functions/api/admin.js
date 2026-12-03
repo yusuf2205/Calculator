@@ -17,7 +17,7 @@ const clip = (s, n) => String(s == null ? '' : s).slice(0, n);
 
 async function buildBackup(env) {
   const q = async s => (await env.DB.prepare(s).all()).results || [];
-  return JSON.stringify({ app: 'calculator', version: 1, ts: Date.now(), users: await q('SELECT * FROM users'), kv: await q('SELECT * FROM kv'), shares: await q('SELECT id, doc, created FROM shares'), catalog: await q('SELECT * FROM catalog'), hits: await q('SELECT * FROM hits'), leads: await q('SELECT id, share, name, phone, msg, created, done FROM leads').catch(() => []), views: await q('SELECT * FROM views').catch(() => []), stock: await q('SELECT * FROM stock').catch(() => []) });
+  return JSON.stringify({ app: 'calculator', version: 1, ts: Date.now(), users: await q('SELECT * FROM users'), kv: await q('SELECT * FROM kv'), shares: await q('SELECT id, doc, created FROM shares'), catalog: await q('SELECT * FROM catalog'), hits: await q('SELECT * FROM hits'), leads: await q('SELECT id, share, name, phone, msg, created, done FROM leads').catch(() => []), views: await q('SELECT * FROM views').catch(() => []), stock: await q('SELECT * FROM stock').catch(() => []), qr: await q('SELECT * FROM qr_links').catch(() => []), qrDays: await q('SELECT * FROM qr_days').catch(() => []) });
 }
 async function sendBackup(env, ids, why) {
   const body = await buildBackup(env), day = new Date().toISOString().slice(0, 10);
@@ -106,6 +106,7 @@ export async function onRequestPost({ request, env }) {
     case 'user_logout': await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(id).run(); return json({ ok: true });
     case 'user_delete': {
       if (id === String(g.user.id)) return json({ error: 'self' }, 400);
+      await env.DB.batch([env.DB.prepare('DELETE FROM qr_days WHERE id IN (SELECT id FROM qr_links WHERE user_id = ?1)').bind(id), env.DB.prepare('DELETE FROM qr_links WHERE user_id = ?1').bind(id)]).catch(() => {});
       await env.DB.batch([env.DB.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(id), env.DB.prepare('DELETE FROM kv WHERE user_id = ?1').bind(id), env.DB.prepare('DELETE FROM users WHERE id = ?1').bind(id)]);
       return json({ ok: true });
     }
