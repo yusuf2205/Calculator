@@ -287,7 +287,7 @@
     function drawOpts() {
       opts.innerHTML = '';
       const s = cur(), t = s || draft, d = el('details', 'aiset');
-      const perm = K.select(PERMS, t.perm), model = K.select(AI.MODELS, t.model), web = K.check('Разрешить поиск в интернете', MODES[mode].web || t.web), data = K.check('Разрешить читать мои задачи, деньги, смету, клиентов', t.data);
+      const perm = K.select(PERMS, t.perm), model = K.select(AI.models(), AI.pickModel(t.model)), web = K.check('Разрешить поиск в интернете', MODES[mode].web || t.web), data = K.check('Разрешить читать мои задачи, деньги, смету, клиентов', t.data);
       perm.onchange = () => { t.perm = perm.value; if (s) persist(s); drawOpts(); };
       model.onchange = () => { draft.model = model.value; };
       web.box.disabled = !!MODES[mode].web; web.box.onchange = () => { t.web = web.box.checked; if (s) persist(s); };

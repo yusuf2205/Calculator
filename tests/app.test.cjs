@@ -466,7 +466,7 @@ test('общий ключ ИИ: только вошедшие, лимиты, к�
     assert.ok(!saved.includes(KEY)); assert.match(saved, /sk-ant-…xxxx/);
     user = { id: '7' }; sent.length = 0;
     const status = await (await ai.onRequestGet({ request: req('/api/ai'), env })).text();
-    assert.ok(!status.includes('sk-ant')); assert.deepEqual(plain(JSON.parse(status)), { server: true, ready: true, user: true, admin: false, used: 0, limit: 2 });
+    assert.ok(!status.includes('sk-ant')); assert.deepEqual(plain(JSON.parse(status)), { server: true, ready: true, user: true, admin: false, used: 0, limit: 2, models: ['claude-sonnet-5-5', 'claude-haiku-5-5'] });
     assert.equal((await post(msg, { origin: 'https://evil.com' }))[0], 403);
     assert.equal((await post({ ...msg, model: 'other' }))[0], 400);
     assert.equal((await post({ ...msg, tools: [{ type: 'code_execution_20250825' }] }))[0], 400);
@@ -483,6 +483,11 @@ test('общий ключ ИИ: только вошедшие, лимиты, к�
     user = { id: '1' }; assert.equal((await post())[0], 200);               // администратора лимиты не останавливают
     user = null; assert.equal((await post())[0], 401);
     assert.equal(JSON.parse(await (await ai.onRequestGet({ request: req('/api/ai'), env })).text()).user, false);
+    user = { id: '9' }; [...meta.keys()].filter(k => k.startsWith('ai_use:')).forEach(k => meta.delete(k)); sent.length = 0;
+    await post({ ...msg, model: 'claude-opus-5-5', fallbacks: 'default' }); assert.equal(JSON.parse(sent[0][1].body).model, 'claude-sonnet-5-5');   // запрещённая участнику модель подменяется
+    user = { id: '1' }; await setKey({ a: 'save', models: ['claude-haiku-5-5'] }); user = { id: '9' }; sent.length = 0;
+    await post({ ...msg, model: 'claude-opus-5-5', fallbacks: 'default' }); const small = JSON.parse(sent[0][1].body); assert.equal(small.model, 'claude-haiku-5-5'); assert.ok(!small.fallbacks);
+    user = { id: '1' }; sent.length = 0; await post({ ...msg, model: 'claude-opus-5-5' }); assert.equal(JSON.parse(sent[0][1].body).model, 'claude-opus-5-5');   // администратору доступны все
   } finally { global.fetch = real; }
 });
 
@@ -527,4 +532,67 @@ test('динамические QR: только свои ссылки, толь�
   user = { id: '5' }; assert.equal((await post({ a: 'update', id, off: true })).status, 200); assert.equal((await visit()).status, 404);
   user = { id: '1' }; assert.equal((await post({ a: 'delete', id })).status, 200); assert.equal(links.size, 0);
   user = null; assert.equal((await post({ a: 'create', url: 'https://a.uz' })).status, 401);
+});
+
+test('расход ИИ: счётчики из потока, стоимость и сводка', async () => {
+  const U = await import(pathToFileURL(path.join(ROOT, 'functions/_lib/aiusage.js')));
+  const sse = ['event: message_start', 'data: {"type":"message_start","message":{"model":"claude-sonnet-5-5","usage":{"input_tokens":1000000,"cache_read_input_tokens":0,"output_tokens":1}}}', '', 'data: {"type":"content_block_delta","delta":{"text":"секрет"}}', 'data: {"type":"message_delta","usage":{"output_tokens":100000,"server_tool_use":{"web_search_requests":2}}}', ''].join('\n');
+  const bytes = new TextEncoder().encode(sse);
+  const stream = new ReadableStream({ start(c) { for (let i = 0; i < bytes.length; i += 7) c.enqueue(bytes.slice(i, i + 7)); c.close(); } });
+  const u = await U.readUsage(stream, 'claude-haiku-5-5');
+  assert.deepEqual(plain(u), { model: 'claude-sonnet-5-5', tin: 1000000, tout: 100000, cw: 0, cr: 0, ws: 2, big: 0 });
+  assert.ok(Math.abs(U.cost(u) - (2 + 1 + 0.02)) < 1e-9);
+  const json = await U.readUsage(new Response(JSON.stringify({ model: 'claude-haiku-5-5', usage: { input_tokens: 200000, output_tokens: 10 } })).body, 'claude-haiku-5-5');
+  assert.equal(json.big, 1); assert.ok(Math.abs(U.cost(json) - (200000 * 0.5 + 10 * 2.5) / 1e6) < 1e-12);
+  const day = new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 10);
+  const rows = [{ day, user_id: '7', model: 'claude-sonnet-5-5', big: 0, n: 3, tin: 1000000, tout: 0, cw: 0, cr: 0, ws: 0, name: 'А' }, { day, user_id: '8', model: 'claude-opus-5-5', big: 0, n: 1, tin: 1000000, tout: 0, cw: 0, cr: 0, ws: 0, name: 'Б' }];
+  const r = await U.report({ DB: { prepare: () => ({ bind: () => ({ all: async () => ({ results: rows }) }) }) } }, 7);
+  assert.deepEqual(plain(r.users.map(x => [x.user_id, x.n, x.usd])), [['8', 1, 4], ['7', 3, 2]]);
+  assert.equal(r.daily.length, 7); assert.equal(r.total.usd, 6);
+});
+
+test('отзывы: только свой сайт, ограничение частоты, уведомление админу', async () => {
+  const api = await import(pathToFileURL(path.join(ROOT, 'functions/api/feedback.js')));
+  const rows = [], meta = new Map(), sent = []; let broken = false;
+  const DB = { prepare: sql => { let a = []; const st = { bind: (...v) => { a = v; return st; }, first: async () => (/FROM meta/.test(sql) ? { v: meta.get(a[0]) } : /FROM feedback/.test(sql) ? { c: rows.length } : null), run: async () => { if (/INTO meta/.test(sql)) meta.set(a[0], (meta.get(a[0]) || 0) + 1); else if (/INTO feedback/.test(sql)) { if (broken) throw new Error('no table'); rows.push(a); } } }; return st; } };
+  const env = { DB, TELEGRAM_BOT_TOKEN: 't', ADMIN_TG_IDS: '1' };
+  const real = global.fetch; global.fetch = async (url, o) => { sent.push(JSON.parse(o.body)); return new Response('{}'); };
+  const post = (body, origin = 'https://x.uz') => api.onRequestPost({ env, request: new Request('https://x.uz/api/feedback', { method: 'POST', body: JSON.stringify(body), headers: { origin, 'x-requested-with': 'app' } }) });
+  try {
+    assert.equal((await post({ text: 'всё сломалось' }, 'https://evil.com')).status, 403);
+    assert.equal((await post({ text: 'ой' })).status, 400);
+    assert.equal((await post({ kind: 'bug', text: 'не считает\nтрубу', contact: '@abcd', page: 'pipe' })).status, 200);
+    assert.equal(rows.length, 1); assert.match(sent[0].text, /Ошибка[\s\S]*гость[\s\S]*@abcd[\s\S]*не считает\nтрубу/);
+    for (let i = 0; i < 4; i++) await post({ text: 'ещё сообщение' });
+    assert.equal((await post({ text: 'шестое подряд' })).status, 429);
+    rows.length = 0; broken = true; sent.length = 0;
+    assert.equal((await post({ text: 'без таблицы' })).status, 200); assert.equal(sent.length, 1);
+  } finally { global.fetch = real; }
+});
+
+test('поиск по смыслу: синонимы, окончания, опечатки, раскладка', () => {
+  const top = (q, n = 5) => window.Search.find(window.CALCS, q).slice(0, n).map(c => c.id);
+  const has = (q, id, n) => assert.ok(top(q, n).includes(id), q + ' → ' + top(q, n).join(', '));
+  has('склеить пдф', 'pdf-merge', 3); has('пароль вай фай', 'qr-wifi', 3); has('сжать pdf', 'pdf-compress', 3);
+  has('визитка', 'qr-card', 3); has('трубу вес', top('вес трубы', 1)[0], 3); has('крдит', top('кредит', 1)[0], 3);
+  assert.deepEqual(plain(top('rhtlbn', 3)), plain(top('кредит', 3)));
+  assert.equal(top('фывапролдж йцукен').length + top('   ').length, 0); has('скдка', 'discount', 5); has('zarplata', 'salary', 3);
+});
+
+const fs = require('fs');
+test('быстрый старт: список отложенных разделов актуален и ничего не потеряно', () => {
+  const G = require('../tools/gen-lazy.cjs');
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
+  assert.equal(read('lazy.js'), G.build().replace(/\r\n/g, '\n'), 'выполните: node tools/gen-lazy.cjs');
+  const html = read('index.html'), sw = read('sw.js');
+  for (const f of Object.values(G.FILES).flat()) { assert.ok(!html.includes('src="' + f + '"'), f + ' не должен грузиться сразу'); assert.ok(sw.includes("'" + f + "'"), f + ' должен быть в офлайн-кэше'); }
+  for (const m of html.matchAll(/<script src="([^"]+)"/g)) assert.ok(sw.includes("'" + m[1] + "'"), m[1] + ' нет в офлайн-кэше');
+});
+
+test('офлайн: библиотеки из списка скачивания сохраняет service worker', () => {
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const isLib = new Function('return ' + /const isLib = (.*);\r?\n/.exec(sw)[1])();
+  const urls = window.Extras.PACKS.flatMap(p => p.urls);
+  assert.ok(urls.length > 20); assert.deepEqual(plain(urls.filter(u => !isLib(new URL(u)))), []);
+  assert.ok(!isLib(new URL('https://cbu.uz/ru/arkhiv-kursov-valyut/json/')));
 });

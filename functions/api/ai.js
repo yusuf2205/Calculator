@@ -1,7 +1,8 @@
 // ИИ для всех участников с одним ключом. GET — состояние, POST — запрос к Claude с потоковым ответом.
 // Пользоваться могут только вошедшие через Telegram: иначе любой посетитель сайта тратил бы деньги владельца.
 import { json, sessionUser, sameOriginWrite, isAdmin, tgNotify } from '../_lib/util.js';
-import { API, MAX_BODY, aiKey, limits, used, take, refund, cleanBody, setMeta } from '../_lib/ai.js';
+import { API, MODELS, MAX_BODY, aiKey, limits, used, take, refund, cleanBody, allowModel, setMeta } from '../_lib/ai.js';
+import { readUsage, record } from '../_lib/aiusage.js';
 
 const fail = (code, status, message) => json({ error: { code, message: message || code } }, status);
 
@@ -10,7 +11,7 @@ export async function onRequestGet({ request, env }) {
   const user = await sessionUser(env, request), admin = isAdmin(env, user), ready = !!(await aiKey(env));
   if (!user) return json({ server: true, ready, user: false, admin: false });
   const l = await limits(env);
-  return json({ server: true, ready, user: true, admin, used: await used(env, user.id), limit: admin ? 0 : l.perUser });
+  return json({ server: true, ready, user: true, admin, used: await used(env, user.id), limit: admin ? 0 : l.perUser, models: admin ? MODELS : l.models });
 }
 
 /* ключ перестал работать — сообщаем администратору, не чаще раза в час */
@@ -33,7 +34,9 @@ export async function onRequestPost({ request, env, waitUntil }) {
   if (raw.length > MAX_BODY) return fail('too_large', 413);
   let body; try { body = cleanBody(JSON.parse(raw)); } catch { body = null; }
   if (!body) return fail('bad_request', 400);
-  const denied = await take(env, user.id, isAdmin(env, user));
+  const admin = isAdmin(env, user);
+  if (!admin) allowModel(body, (await limits(env)).models);
+  const denied = await take(env, user.id, admin);
   if (denied) return fail(denied, 429);
 
   const headers = { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' };
@@ -41,7 +44,11 @@ export async function onRequestPost({ request, env, waitUntil }) {
   let res;
   try { res = await fetch(API + 'messages', { method: 'POST', headers, body: JSON.stringify(body), signal: request.signal }); }
   catch { await refund(env, user.id); return fail('upstream', 502); }
-  if (res.ok) return new Response(res.body, { status: res.status, headers: { 'content-type': res.headers.get('content-type') || 'application/json', 'cache-control': 'no-store' } });
+  if (res.ok) {
+    let out = res.body;
+    if (out) { const [mine, count] = out.tee(); out = mine; const job = readUsage(count, body.model).then(u => record(env, user.id, u)); if (waitUntil) waitUntil(job); }
+    return new Response(out, { status: res.status, headers: { 'content-type': res.headers.get('content-type') || 'application/json', 'cache-control': 'no-store' } });
+  }
 
   await refund(env, user.id);
   let message = ''; try { message = String((await res.json()).error.message || ''); } catch { /* нет тела */ }

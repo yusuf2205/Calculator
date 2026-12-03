@@ -40,10 +40,35 @@ jobs:
           node-version: 22
       - name: Секреты не заданы
         if: env.CLOUDFLARE_API_TOKEN == ''
-        run: echo "::warning::Публикация пропущена. Добавьте секреты CLOUDFLARE_API_TOKEN и CLOUDFLARE_ACCOUNT_ID."
+        env:
+          SECRETS_URL: ${{ github.server_url }}/${{ github.repository }}/settings/secrets/actions
+        run: |
+          echo "::warning title=Сайт НЕ опубликован::Добавьте секреты CLOUDFLARE_API_TOKEN и CLOUDFLARE_ACCOUNT_ID."
+          {
+            echo "## ⚠ Сайт не опубликован"
+            echo "Проверки прошли, но автопубликация выключена: не заданы секреты."
+            echo ""
+            echo "1. Откройте [Settings → Secrets and variables → Actions]($SECRETS_URL)."
+            echo "2. Создайте секреты CLOUDFLARE_API_TOKEN и CLOUDFLARE_ACCOUNT_ID (где взять: docs/publish.md)."
+            echo "3. Вернитесь в этот запуск и нажмите **Re-run all jobs**."
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Таблицы базы
         if: env.CLOUDFLARE_API_TOKEN != ''
         run: npx --yes wrangler@4 d1 execute calculator-sync --remote --yes --file=schema.sql
       - name: Сайт
         if: env.CLOUDFLARE_API_TOKEN != ''
         run: npx --yes wrangler@4 pages deploy . --project-name calculator --branch main
+      - name: Проверка сайта
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          want=$(grep -o "calc-v[0-9]*" sw.js | head -1)
+          for i in 1 2 3 4 5 6; do
+            got=$(curl -fsS "https://toppro.uz/sw.js?$(date +%s)" | grep -o "calc-v[0-9]*" | head -1 || true)
+            if [ "$got" = "$want" ]; then
+              echo "## ✅ Опубликовано: toppro.uz, версия $want" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::На toppro.uz версия '$got', ожидалась '$want'"
+          exit 1

@@ -38,6 +38,8 @@
     'в наличии': 'mavjud', 'под заказ': 'buyurtma asosida', 'нет в наличии': 'mavjud emas', 'Только то, что есть в наличии': 'Faqat mavjud tovarlar',
     'Совместимость и мощность': 'Moslik va quvvat', 'Выберите процессор и плату, чтобы проверить совместимость': 'Moslikni tekshirish uchun protsessor va ona platani tanlang',
     'Потребление системы': 'Tizim iste’moli', 'Рекомендуемый блок питания': 'Tavsiya etilgan quvvat bloki', 'от': 'dan', 'Вт': 'Vt', 'ориентир': 'taxminiy',
+    'шаг': 'qadam', 'Пропустить этот шаг': 'Bu qadamni o‘tkazib yuborish', 'Сначала дешёвые': 'Avval arzonlari', 'Основные детали': 'Asosiy qismlar', 'Дальше': 'Keyingisi', 'Собрать по шагам': 'Qadam-baqadam yig‘ish', 'Основные детали выбраны. Проверьте совместимость и цены.': 'Asosiy qismlar tanlandi. Moslik va narxlarni tekshiring.', 'Не подходит': 'Mos emas', 'Замечания': 'Eslatmalar', 'Совместимо': 'Mos', 'Выберите детали': 'Qismlarni tanlang',
+    'Список комплектующих, цены, итог, экспорт в Excel и PDF': 'Qismlar ro‘yxati, narxlar, jami, Excel va PDF ga eksport', 'Конфиденциальность': 'Maxfiylik',
     'Заполнено': 'To‘ldirilgan', 'Итого': 'Jami', 'Итого в сумах': 'So‘mda jami', 'Прибавить НДС 12%': 'QQS 12% qo‘shish', 'НДС': 'QQS', 'Всего': 'Jami', 'Всего с НДС': 'QQS bilan jami',
     'Скачать Excel': 'Excel yuklab olish', 'PDF / Печать': 'PDF / Chop etish', 'Поделиться': 'Ulashish', 'Очистить сборку': 'Yig‘mani tozalash', 'Очистить сборку?': 'Yig‘ma tozalansinmi?',
     'Сборка пуста — введите цены': 'Yig‘ma bo‘sh — narxlarni kiriting', 'Составлено в приложении «Калькулятор»': 'Kalkulyator ilovasida tuzilgan', 'Дата': 'Sana', 'Комплектующее': 'Komplekt', 'Модель / название': 'Model / nomi', 'Характеристики': 'Xususiyatlari',
@@ -136,15 +138,30 @@
     if (type === 'ram') { if (mc) f.ddr = mc.mem; else if (cc && cc.mem !== 'DDR4/DDR5') f.ddr = cc.mem; }
     return f;
   }
-  function openPicker(it, onPick) {
+  /* отсев несовместимого, чего не выразить одним значением фильтра: мощность, размер корпуса, кулер, встроенная графика */
+  function fitOf(type) {
+    const c = first('cpu'), m = first('mb'), cc = c && cat(c), mc = m && cat(m), rank = C().formRank;
+    if (type === 'psu') { const rec = analyze().rec; return rec ? i => !i.w || i.w >= rec : null; }
+    if (type === 'case') return mc && mc.form ? i => !i.form || rank[i.form] >= rank[mc.form] : null;
+    if (type === 'cooler') return cc ? i => (i.boxed ? !cc.nocool : !i.rating || i.rating * 1.15 >= cc.p) : null;
+    if (type === 'gpu') return cc && !cc.igpu ? i => !i.integrated : null;
+    return null;
+  }
+  /* step — {n, total, skip}: подбор по шагам */
+  function openPicker(it, onPick, step) {
     const T = typeOf(it.type), items = C().items.filter(x => x.t === it.type && (!HIDDEN.has(x.id) || it.model === x.id));
-    const pre = presets(it.type), sel = Object.assign({}, pre);
+    const pre = presets(it.type), sel = Object.assign({}, pre), fit = fitOf(it.type);
+    let fitOn = !!fit, cheap = false;
     const ov = el('div', 'pcov'); const box = el('div', 'pcpick'); ov.append(box);
-    const head = el('div', 'pcph', `<b>${esc(T.icon)} ${esc(tr(T.name))}</b>`); const x = el('button', 'iconbtn', '✕'); x.type = 'button'; head.append(x); box.append(head);
+    const head = el('div', 'pcph', `<b>${esc(T.icon)} ${esc(tr(T.name))}${step ? ` <small>· ${esc(tr('шаг'))} ${step.n} / ${step.total}</small>` : ''}</b>`); const x = el('button', 'iconbtn', '✕'); x.type = 'button'; head.append(x); box.append(head);
     const q = el('input'); q.type = 'search'; q.placeholder = tr('Поиск по названию'); box.append(q);
     const fbox = el('div', 'pcf'); box.append(fbox);
     const note = el('div', 'pcnote'); box.append(note);
-    const own = el('button', 'pcown', '✎ ' + esc(tr('Модель вручную'))); own.type = 'button'; box.append(own);
+    const acts = el('div', 'pcpacts'); box.append(acts);
+    const own = el('button', 'pcown', '✎ ' + esc(tr('Модель вручную'))); own.type = 'button'; acts.append(own);
+    if (step) { const sk = el('button', 'pcown pcskip', esc(tr('Пропустить этот шаг')) + ' →'); sk.type = 'button'; sk.onclick = () => { close(); step.skip(); }; acts.append(sk); }
+    const priceOf = i => num(savedPrice(i.id) || refPrice(i.id));
+    if (items.some(priceOf)) { const so = el('button', 'chip', '↑ ' + esc(tr('Сначала дешёвые'))); so.type = 'button'; so.onclick = () => { cheap = !cheap; so.classList.toggle('on', cheap); draw(); }; acts.append(so); }
     const list = el('div', 'pclistpick'); box.append(list);
     const close = () => { ov.remove(); document.body.classList.remove('pcmodal'); };
     x.onclick = close; ov.onclick = e => { if (e.target === ov) close(); };
@@ -161,9 +178,10 @@
         mk(tr('Все'), ''); vals.forEach(v => mk(String(v), v)); row.append(chips); fbox.append(row);
       });
       const hasPre = Object.keys(pre).some(k => sel[k] === pre[k]);
-      note.innerHTML = ''; if (hasPre) { note.append(document.createTextNode('✓ ' + tr('Показаны подходящие к выбранной сборке') + ' ')); const b = el('button', 'pclink', esc(tr('Показать все'))); b.type = 'button'; b.onclick = () => { Object.keys(pre).forEach(k => delete sel[k]); draw(); }; note.append(b); }
+      note.innerHTML = ''; if (hasPre || fitOn) { note.append(document.createTextNode('✓ ' + tr('Показаны подходящие к выбранной сборке') + ' ')); const b = el('button', 'pclink', esc(tr('Показать все'))); b.type = 'button'; b.onclick = () => { Object.keys(pre).forEach(k => delete sel[k]); fitOn = false; draw(); }; note.append(b); }
       const text = q.value.trim().toLowerCase();
-      const shown = items.filter(i => Object.keys(sel).every(k => !sel[k] || i[k] === sel[k]) && (!text || (i.n + ' ' + i.sp).toLowerCase().includes(text)));
+      const shown = items.filter(i => (!fitOn || i.id === it.model || fit(i)) && Object.keys(sel).every(k => !sel[k] || i[k] === sel[k]) && (!text || (i.n + ' ' + i.sp).toLowerCase().includes(text)));
+      if (cheap) shown.sort((a, b) => (priceOf(a) || Infinity) - (priceOf(b) || Infinity));
       list.innerHTML = '';
       if (!shown.length) list.append(el('p', 'empty', esc(tr('Ничего не найдено'))));
       shown.slice(0, 250).forEach(i => {
@@ -294,6 +312,47 @@
     S = load(); refreshRemote(); curView = view;
     const wrap = el('div', 'pcwrap'); view.append(wrap);
     const main = el('div', 'pcmain'), side = el('div', 'pcside'); wrap.append(main, side);
+    const guide = el('div', 'panel pcguide'), dock = el('button', 'pcdock'); dock.type = 'button'; wrap.append(dock);
+    const toSummary = () => side.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    dock.onclick = toSummary;
+    /* когда итог и так на экране, нижняя полоса не нужна */
+    if (window.IntersectionObserver) new IntersectionObserver(es => dock.classList.toggle('away', es[es.length - 1].isIntersecting), { rootMargin: '0px 0px -90px 0px' }).observe(side);
+
+    /* основные детали по порядку: от каждой зависит выбор следующих */
+    const STEPS = ['cpu', 'mb', 'ram', 'gpu', 'ssd', 'psu', 'case', 'cooler'];
+    const chosen = t => S.items.some(it => it.type === t && (it.model || (it.name || '').trim()));
+    function choose(it, choice) {
+      if (!choice) { it.model = ''; it.manual = true; save(); drawRows(); paintSide(); focusRow(it); return; }
+      it.model = choice.id; it.name = choice.n; if (it.qty === '') it.qty = '1'; const sp = savedPrice(choice.id) || refPrice(choice.id); if (sp) it.price = sp; it.cost = savedCost(choice.id); save(); drawRows(); paintSide();
+    }
+    function focusRow(it) { const r = wrap.querySelector('[data-row="' + it.id + '"]'); if (!r) return; r.scrollIntoView({ block: 'center' }); const i = r.querySelector('.pcname'); if (i) i.focus(); }
+    function rowOf(type) {
+      let it = S.items.find(x => x.type === type && !x.model && !(x.name || '').trim());
+      if (!it) { it = { id: uid(), type, model: '', name: '', qty: '', price: '' }; S.items.push(it); }
+      return it;
+    }
+    function wizard(from, single) {
+      let k = from; while (k < STEPS.length && chosen(STEPS[k])) k++;
+      if (k >= STEPS.length) { drawRows(); paintSide(); if (!single) toSummary(); return; }
+      const it = rowOf(STEPS[k]), next = () => wizard(k + 1);
+      openPicker(it, choice => { choose(it, choice); if (choice && !single) next(); }, single ? null : { n: k + 1, total: STEPS.length, skip: next });
+    }
+    function paintGuide() {
+      const done = STEPS.filter(chosen).length, k = STEPS.findIndex(t => !chosen(t));
+      guide.innerHTML = `<div class="pcprog"><span>${esc(tr('Основные детали'))}: <b>${done} / ${STEPS.length}</b></span><i><em style="width:${done / STEPS.length * 100}%"></em></i></div>`;
+      const row = el('div', 'pcgrow');
+      if (k >= 0) {
+        const T = typeOf(STEPS[k]), one = el('button', 'pcbtn pr', `${esc(T.icon)} ${esc(tr('Дальше'))}: ${esc(tr(T.name))} →`); one.type = 'button'; one.onclick = () => wizard(k, true);
+        const all = el('button', 'pcbtn', '🧭 ' + esc(tr('Собрать по шагам'))); all.type = 'button'; all.onclick = () => wizard(k);
+        row.append(one, all);
+      } else row.append(el('p', 'pcdone', '✓ ' + esc(tr('Основные детали выбраны. Проверьте совместимость и цены.'))));
+      guide.append(row);
+    }
+    function paintDock(t, a) {
+      const bad = a.msgs.filter(m => m.lvl === 'err').length, warn = a.msgs.filter(m => m.lvl === 'warn').length;
+      const state = bad ? ['err', '✖ ' + tr('Не подходит') + ': ' + bad] : warn ? ['warn', '⚠ ' + tr('Замечания') + ': ' + warn] : a.has ? ['ok', '✓ ' + tr('Совместимо')] : ['', tr('Выберите детали')];
+      dock.innerHTML = `<span><small>${esc(tr(S.vat ? 'Всего с НДС' : 'Всего'))} · ${STEPS.filter(chosen).length}/${STEPS.length}</small><b>${esc(fmt(t.total, dec()))} ${esc(cs())}</b></span><em class="${state[0]}">${esc(state[1])}</em>`;
+    }
 
     const top = el('div', 'panel pctop');
     const mkIn = (label, key, ph, isNum) => { const l = el('label', 'field'); l.append(el('span', '', esc(tr(label)))); const i = el('input'); i.type = 'text'; i.placeholder = tr(ph || ''); i.value = S[key] || ''; if (isNum) { i.inputMode = 'decimal'; A().groupInput(i, c0 => { S[key] = c0; save(); paintSide(); }); } else i.oninput = () => { S[key] = i.value; save(); }; l.append(i); return l; };
@@ -303,14 +362,14 @@
     const rateL = mkIn('Курс, сум за 1 $', 'rate', String(Math.round(rate())), true); rateL.hidden = S.cur !== 'usd';
     top.append(mkIn('Название сборки', 'title', 'Например: Рабочая станция'), curL, rateL);
     const tools = el('div', 'pctools'); const bT = el('button', 'pcbtn', '🎯 ' + esc(tr('Готовые сборки'))), bS = el('button', 'pcbtn', '📁 ' + esc(tr('Мои сборки')) + (readSaved().length ? ' (' + readSaved().length + ')' : '')); bT.type = bS.type = 'button'; bT.onclick = openTemplates; bS.onclick = openSaved; const bB = el('button', 'pcbtn', '💰 ' + esc(tr('Сборка под бюджет'))); bB.type = 'button'; bB.onclick = openBudget; tools.append(bT, bB, bS);
-    main.append(tools, top);
+    main.append(guide, tools, top);
 
     const secMain = el('section'), secExtra = el('section'); main.append(secMain, secExtra);
     const sideBox = el('div', 'panel esttot pcsidebox'); side.append(sideBox);
     const acts = el('div', 'estexp pcacts'); side.append(acts);
 
     function paintSide() {
-      const t = totals(), a = analyze(); sideBox.innerHTML = '';
+      const t = totals(), a = analyze(); sideBox.innerHTML = ''; paintGuide(); paintDock(t, a);
       const line = (l, v, cls) => el('div', 'tl ' + (cls || ''), `<span>${esc(tr(l))}</span><b>${v}</b>`);
       sideBox.append(line('Заполнено', `${t.filled} / ${S.items.length}`), line('Итого', `${esc(fmt(t.sub, dec()))} ${esc(cs())}`));
       const vl = el('label', 'tl chk'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!S.vat; cb.onchange = () => { S.vat = cb.checked; save(); paintSide(); }; vl.append(cb, el('span', '', esc(tr('Прибавить НДС 12%')))); sideBox.append(vl);
@@ -355,10 +414,17 @@
 
     function rowFor(it) {
       const T = typeOf(it.type), row = el('div', 'pcitem'), c = cat(it);
+      row.dataset.row = it.id;
       const head = el('div', 'pcih'); head.append(el('span', 'pcn', esc(T.icon)), el('b', '', esc(it.custom || tr(T.name))));
       const pick = el('button', 'pcbtn pr', esc(c || it.name ? tr('Изменить') : tr('Выбрать'))); pick.type = 'button';
       const del = el('button', 'erdel', '✕'); del.type = 'button'; del.title = tr('Удалить');
       head.append(pick, del);
+      const remove = () => { S.items.splice(S.items.indexOf(it), 1); save(); drawRows(); paintSide(); };
+      /* пустая позиция занимает одну строку: страница не растягивается незаполненными карточками */
+      if (!c && !it.name && !it.price && !it.cost && !it.custom && !it.manual && !it.qty) {
+        row.classList.add('pcempty'); pick.textContent = '＋ ' + tr('Выбрать'); pick.onclick = e => { e.stopPropagation(); openPicker(it, choice => choose(it, choice)); }; del.onclick = e => { e.stopPropagation(); remove(); };
+        row.onclick = () => openPicker(it, choice => choose(it, choice)); row.append(head); return row;
+      }
       const nm = el('input', 'pcname'); nm.type = 'text'; nm.value = it.name; nm.placeholder = tr('Выберите или введите модель');
       const spec = el('div', 'pcspec', c ? esc(c.sp) : '');
       const g = el('div', 'pcg');
@@ -369,11 +435,8 @@
       A().groupInput(q, c0 => { it.qty = c0; save(); paint(); paintSide(); }); A().groupInput(p, c0 => { it.price = c0; savePrice(it.model, c0); save(); paint(); paintSide(); });
       g.append(mk('Кол-во', q), mk('Цена', p), sm);
       nm.oninput = () => { it.name = nm.value; if (it.model && (!c || nm.value !== c.n)) { /* название изменено вручную — привязка к каталогу остаётся для проверки совместимости */ } save(); };
-      pick.onclick = () => openPicker(it, choice => {
-        if (!choice) { it.model = ''; save(); drawRows(); const ins = document.querySelectorAll('.pcname'); const idx = S.items.indexOf(it); if (ins[idx]) ins[idx].focus(); return; }
-        it.model = choice.id; it.name = choice.n; if (it.qty === '') it.qty = '1'; const sp = savedPrice(choice.id) || refPrice(choice.id); if (sp) it.price = sp; it.cost = savedCost(choice.id); save(); drawRows(); paintSide();
-      });
-      del.onclick = () => { S.items.splice(S.items.indexOf(it), 1); save(); drawRows(); paintSide(); };
+      pick.onclick = () => openPicker(it, choice => choose(it, choice));
+      del.onclick = remove;
       paint(); row.append(head, nm, spec, g);
       if (S.showCost) { const c0 = el('input'); c0.type = 'text'; c0.inputMode = 'decimal'; c0.value = it.cost || ''; c0.placeholder = '0'; c0.onfocus = () => c0.select(); A().groupInput(c0, v => { it.cost = v; saveCost(it.model, v); save(); paintSide(); }); const cw = el('label', 'pccost'); cw.append(el('small', '', '🔒 ' + esc(tr('Закупка')) + ', ' + esc(cs())), c0); row.append(cw); }
       return row;
@@ -384,7 +447,7 @@
       S.items.filter(it => typeOf(it.type).g === group).forEach(it => wrapList.append(rowFor(it)));
       host.append(wrapList);
       const bar = el('div', 'pcaddbar'); bar.append(el('small', '', esc(tr('＋ Добавить')) + ':'));
-      C().types.filter(t => t.g === group).forEach(t => { const b = el('button', 'chip', `${esc(t.icon)} ${esc(tr(t.name))}`); b.type = 'button'; b.onclick = () => { const row = { id: uid(), type: t.id, model: '', name: '', qty: '', price: '' }; let at = -1; S.items.forEach((x, i) => { if (x.type === t.id) at = i; }); if (at < 0) S.items.forEach((x, i) => { if (typeOf(x.type).g === group) at = i; }); S.items.splice(at + 1, 0, row); save(); drawRows(); paintSide(); const ins = document.querySelectorAll('.pcname'); const idx = S.items.indexOf(row); if (ins[idx]) { ins[idx].scrollIntoView({ block: 'center' }); } }; bar.append(b); });
+      C().types.filter(t => t.g === group).forEach(t => { const b = el('button', 'chip', `${esc(t.icon)} ${esc(tr(t.name))}`); b.type = 'button'; b.onclick = () => { const row = { id: uid(), type: t.id, model: '', name: '', qty: '', price: '' }; let at = -1; S.items.forEach((x, i) => { if (x.type === t.id) at = i; }); if (at < 0) S.items.forEach((x, i) => { if (typeOf(x.type).g === group) at = i; }); S.items.splice(at + 1, 0, row); save(); drawRows(); paintSide(); openPicker(row, choice => choose(row, choice)); }; bar.append(b); });
       host.append(bar);
     }
     function drawRows() { section(secMain, 'main', 'Основные комплектующие'); section(secExtra, 'extra', 'Периферия и прочее'); }

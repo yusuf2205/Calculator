@@ -2,9 +2,9 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const FILES = ['gost-data.js', 'fasteners-data.js', 'flanges-data.js', 'aluminum-data.js', 'stainless-data.js', 'diagrams.js', 'explain.js', 'calculators.js', 'words.js',
-  'i18n.js', 'i18n-explain.js', 'i18n-math.js', 'i18n-agent.js', 'i18n-new.js', 'it-calcs.js', 'build-calcs.js', 'calc-icons.js', 'dev-tests.js', 'estimate.js', 'pc-catalog.js', 'pc-auto.js', 'qr.js', 'profile.js', 'docfile.js', 'journal.js', 'texttools.js', 'phototools.js', 'ai-core.js', 'textai.js', 'aichat.js', 'work.js', 'aiagent.js', 'pdfcore.js', 'pdfops.js', 'pdfoffice.js', 'pdfui.js', 'pdfi18n.js', 'qrtools.js', 'pc-offer.js', 'pc-docs.js', 'pcbuild.js'];
+  'i18n.js', 'i18n-explain.js', 'i18n-math.js', 'i18n-agent.js', 'i18n-new.js', 'it-calcs.js', 'build-calcs.js', 'calc-icons.js', 'dev-tests.js', 'estimate.js', 'pc-catalog.js', 'pc-auto.js', 'qr.js', 'profile.js', 'docfile.js', 'journal.js', 'texttools.js', 'phototools.js', 'search.js', 'ai-core.js', 'textai.js', 'aichat.js', 'work.js', 'aiagent.js', 'pdfcore.js', 'pdfops.js', 'pdfoffice.js', 'pdfui.js', 'pdfi18n.js', 'qrtools.js', 'extras.js', 'pc-offer.js', 'pc-docs.js', 'pcbuild.js'];
 
-function load() {
+function load(hooks = {}) {
   const store = new Map();
   const window = { addEventListener() {}, dispatchEvent() {} };
   const ctx = {
@@ -26,7 +26,7 @@ function load() {
   const fmt = (x, d = 6) => (typeof x !== 'number' ? String(x) : !isFinite(x) ? '—' : new Intl.NumberFormat('ru-RU', { maximumFractionDigits: d }).format(+x.toFixed(d)));
   window.AppAPI = { tr, fmt, lang: () => lang };
   sync();
-  for (const f of FILES) { vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f }); sync(); }
+  for (const f of FILES) { if (hooks.before) hooks.before(f, window); vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f }); sync(); if (hooks.after) hooks.after(f, window); }
 
   const fieldsOf = (c, v) => (typeof c.fields === 'function' ? c.fields(v) : c.fields);
   const optsOf = (f, v) => (typeof f.options === 'function' ? f.options(v) : f.options);

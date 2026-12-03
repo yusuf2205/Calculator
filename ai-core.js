@@ -13,7 +13,10 @@
     del(k) { try { localStorage.removeItem('agent:' + k); } catch { /* нельзя */ } },
   };
   const key = () => S.get('key', '');
-  const defModel = () => S.get('model', MODELS[0][0]);
+  /* модели, доступные этому человеку: участникам их разрешает администратор; со своим ключом доступны все */
+  const models = () => { const a = shared && shared.server && Array.isArray(shared.models) ? MODELS.filter(m => shared.models.includes(m[0])) : []; return a.length ? a : MODELS; };
+  const defModel = () => { const list = models(), want = S.get('model', list[0][0]); return list.some(m => m[0] === want) ? want : list[0][0]; };
+  const pickModel = id => (models().some(m => m[0] === id) ? id : defModel());
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   /* ───── доступ к ИИ ───── */
@@ -61,20 +64,24 @@
   /* общий ключ: виден и редактируется только администратором */
   function adminForm(d) {
     const keyIn = K.input('', 'sk-ant-…', 300), per = K.input('', '100', 8), all = K.input('', '1000', 8), info = el('p', 'hint');
+    const allow = MODELS.map(([id, name]) => { const c = K.check(name.split(' (')[0], false); c.model = id; return c; });
+    const picked = () => allow.filter(c => c.box.checked).map(c => c.model);
     keyIn.type = 'password'; keyIn.autocomplete = 'off'; per.inputMode = all.inputMode = 'numeric';
     const errors = { bad_key: 'Ключ не принят Anthropic. Проверьте, что скопировали его целиком', no_check: 'Не удалось проверить ключ: нет связи с Anthropic', auth: 'Войдите через Telegram, чтобы пользоваться ИИ', forbidden: 'Доступно только администратору' };
     const call = async body => {
       try {
         const r = await fetch('/api/aikey', body ? { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-requested-with': 'app' }, body: JSON.stringify(body) } : { credentials: 'same-origin', cache: 'no-store' });
         const j = await r.json(); if (!r.ok) throw new Error(tr(errors[j.error] || 'Не удалось сохранить'));
-        per.value = j.perUser; all.value = j.total;
+        per.value = j.perUser; all.value = j.total; allow.forEach(c => { c.box.checked = (j.models || []).includes(c.model); });
         info.textContent = (j.key ? '✓ ' + tr('Общий ключ задан') + ': ' + j.key : '⚠ ' + tr('Общий ключ не задан')) + ' · ' + tr('запросов сегодня') + ': ' + j.usedToday;
         if (body) { keyIn.value = ''; K.toast('Сохранено'); refresh(); }
       } catch (e) { info.textContent = '⚠ ' + e.message; }
     };
     d.append(K.note('Один ключ на всех участников. Он хранится на сервере и никому не показывается; участникам достаточно войти через Telegram. Расходы идут с вашего счёта Anthropic, поэтому задайте дневные лимиты (0 — без ограничения).'),
       info, K.field('Новый API-ключ (пусто — оставить прежний)', keyIn), K.grid(K.field('Запросов в день на участника', per), K.field('Запросов в день всего', all)),
-      K.row(K.btn('Сохранить', () => call({ a: 'save', key: keyIn.value.trim(), perUser: per.value, total: all.value }), 'pr'),
+      K.note('Модели для участников (вам доступны все). Если участник выберет запрещённую, ответит разрешённая.'), ...allow,
+      K.row(K.btn('Сохранить', () => { if (!picked().length) { K.toast('Разрешите участникам хотя бы одну модель'); return; } call({ a: 'save', key: keyIn.value.trim(), perUser: per.value, total: all.value, models: picked() }); }, 'pr'),
+        (() => { const a = el('a', 'pcbtn', '📊 ' + esc(tr('Расход по участникам'))); a.href = '/admin.html#ai'; return a; })(),
         K.btn('Удалить ключ', () => { if (confirm(tr('Удалить общий ключ? ИИ перестанет работать у всех участников.'))) call({ a: 'delete' }); })));
     call();
   }
@@ -388,9 +395,10 @@
   }
   if (window.addEventListener) window.addEventListener('beforeunload', e => { if ([...jobs.values()].some(j => j.running)) { e.preventDefault(); e.returnValue = ''; } });
 
-  window.AI = { MODELS, EFFORTS, S, ready, why, refresh, send, errorText, defModel, uid, keyBox, collector, textOf, sourcesOf, requestBody, stream, markdown, show, diff, diffHtml, readFile, blockOf, FILE_ACCEPT, mic, store, jobs, job, notifyToggle };
+  window.AI = { MODELS, models, pickModel, EFFORTS, S, ready, why, refresh, send, errorText, defModel, uid, keyBox, collector, textOf, sourcesOf, requestBody, stream, markdown, show, diff, diffHtml, readFile, blockOf, FILE_ACCEPT, mic, store, jobs, job, notifyToggle };
 
   K.words({
+    'Модели для участников (вам доступны все). Если участник выберет запрещённую, ответит разрешённая.': 'Ishtirokchilar uchun modellar (sizga hammasi ochiq). Ruxsat berilmagani tanlansa, ruxsat berilgani javob beradi.', 'Разрешите участникам хотя бы одну модель': 'Ishtirokchilarga kamida bitta modelga ruxsat bering', 'Расход по участникам': 'Ishtirokchilar bo‘yicha sarf',
     'Войдите через Telegram, чтобы пользоваться ИИ': 'AI dan foydalanish uchun Telegram orqali kiring', 'ИИ пока не подключён администратором': 'AI hali administrator tomonidan ulanmagan', 'Ваш дневной лимит запросов к ИИ исчерпан. Попробуйте завтра': 'AI ga kunlik so‘rovlar limitingiz tugadi. Ertaga urinib ko‘ring', 'Общий дневной лимит запросов к ИИ исчерпан. Попробуйте завтра': 'AI ga umumiy kunlik limit tugadi. Ertaga urinib ko‘ring', 'ИИ временно не работает: администратору отправлено уведомление': 'AI vaqtincha ishlamayapti: administratorga xabar yuborildi', 'ИИ: общий ключ (только администратор)': 'AI: umumiy kalit (faqat administrator)', 'Войдите, чтобы пользоваться ИИ': 'AI dan foydalanish uchun kiring', 'Войти через Telegram': 'Telegram orqali kirish', 'Свой ключ не нужен: достаточно войти в приложение.': 'O‘z kalitingiz kerak emas: ilovaga kirish kifoya.', 'Один ключ на всех участников. Он хранится на сервере и никому не показывается; участникам достаточно войти через Telegram. Расходы идут с вашего счёта Anthropic, поэтому задайте дневные лимиты (0 — без ограничения).': 'Hamma ishtirokchiga bitta kalit. U serverda saqlanadi va hech kimga ko‘rsatilmaydi; ishtirokchilarga Telegram orqali kirish kifoya. Xarajat sizning Anthropic hisobingizdan, shuning uchun kunlik limit belgilang (0 — cheklovsiz).', 'Новый API-ключ (пусто — оставить прежний)': 'Yangi API kaliti (bo‘sh — avvalgisi qoladi)', 'Запросов в день на участника': 'Bir ishtirokchiga kunlik so‘rovlar', 'Запросов в день всего': 'Jami kunlik so‘rovlar', 'Удалить общий ключ? ИИ перестанет работать у всех участников.': 'Umumiy kalit o‘chirilsinmi? AI hamma uchun ishlamay qoladi.', 'Общий ключ задан': 'Umumiy kalit o‘rnatilgan', 'Общий ключ не задан': 'Umumiy kalit o‘rnatilmagan', 'запросов сегодня': 'bugungi so‘rovlar', 'Ключ не принят Anthropic. Проверьте, что скопировали его целиком': 'Anthropic kalitni qabul qilmadi. To‘liq nusxalaganingizni tekshiring', 'Не удалось проверить ключ: нет связи с Anthropic': 'Kalitni tekshirib bo‘lmadi: Anthropic bilan aloqa yo‘q', 'Доступно только администратору': 'Faqat administrator uchun', 'Не удалось сохранить': 'Saqlab bo‘lmadi', 'Подключён': 'Ulangan', 'ИИ Claude (по желанию)': 'Claude AI (ixtiyoriy)', 'Без ИИ всё работает офлайн: помощник разбирает текст на устройстве, скриншот читается распознаванием текста (OCR). С ИИ Claude он понимает скриншоты, таблицы и сложные формулировки.': 'AI siz ham hammasi oflayn ishlaydi: yordamchi matnni qurilmada tahlil qiladi, skrinshot matnni tanish (OCR) orqali o‘qiladi. Claude AI bilan u skrinshot, jadval va murakkab iboralarni tushunadi.', 'В PDF нет текста (скан): нужен ИИ Claude или скриншот': 'PDF da matn yo‘q (skan): Claude AI yoki skrinshot kerak', 'Не удалось прочитать вложения офлайн. Нужен ИИ Claude (⚙ ниже) или введите текст.': 'Ilovalarni oflayn o‘qib bo‘lmadi. Claude AI kerak (⚙ pastda) yoki matn kiriting.',
     'ИИ Claude подключён': 'Claude AI ulangan', 'Подключить ИИ Claude': 'Claude AI ni ulash', 'Удалить ключ': 'Kalitni o‘chirish', 'API-ключ Anthropic': 'Anthropic API kaliti', 'Сохранить': 'Saqlash', 'Сохранено': 'Saqlandi',
     'Нужен ваш API-ключ Anthropic (console.anthropic.com), запросы оплачиваются по тарифам Anthropic. Ключ хранится только в этом браузере. Текст и файлы отправляются на api.anthropic.com, только когда вы запускаете ИИ.': 'O‘zingizning Anthropic API kalitingiz kerak (console.anthropic.com), so‘rovlar Anthropic tarifi bo‘yicha to‘lanadi. Kalit faqat shu brauzerda saqlanadi. Matn va fayllar faqat AI ni ishga tushirganingizda api.anthropic.com ga yuboriladi.',

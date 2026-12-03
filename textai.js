@@ -126,7 +126,7 @@
     const group = K.select(GROUPS, 'fix'), opSel = el('select');
     const tone = K.select(TONES.map(x => [x, x]), 'вежливая'), from = K.select([['', 'Определить самому'], ...LANGS.map(x => [x, x])], ''), to = K.select(LANGS.map(x => [x, x]), window.AppAPI.lang() === 'uz' ? 'узбекский (латиница)' : 'русский');
     const keep = K.check('Сохранить форматирование', true), ask = K.input('', null, 600);
-    const model = K.select(AI.MODELS, AI.defModel()), effort = K.select(AI.EFFORTS, 'low');
+    const model = K.select(AI.models(), AI.defModel()), effort = K.select(AI.EFFORTS, 'low');
     const toneF = K.field('Тональность', tone), langF = K.grid(K.field('С языка', from), K.field('На язык', to)), secondF = K.field('Второй текст', second), askF = K.field('Пожелания', ask), offline = K.note('Работает на устройстве, без ИИ и интернета.');
     let files = [], result = null, view = 'view';
 

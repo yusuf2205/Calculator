@@ -9,7 +9,6 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const S = { get(k, d) { try { const v = localStorage.getItem('agent:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('agent:' + k, JSON.stringify(v)); } catch { /* ignore */ } }, del(k) { try { localStorage.removeItem('agent:' + k); } catch { /* ignore */ } } };
 
-  const MODELS = [['claude-opus-5-5', 'Claude Opus 5.5 — точнее (рекомендуется)'], ['claude-sonnet-5-5', 'Claude Sonnet 5.5 — быстрее и дешевле'], ['claude-haiku-5-5', 'Claude Haiku 5.5 — самый дешёвый']];
   const EXAMPLES = ['труба 57x3,5 6 м 10 шт', 'кредит 100 млн 24% 36 мес', '15% от 2 000 000', 'болт М10х40 1000 шт', 'фланец Ду100 Ру16', 'алюминиевый лист 2x1250x2500 5 штук', 'сто двадцать тысяч сум прописью'];
   const FILE_ACCEPT = 'image/*,.pdf,.txt,.csv,.tsv,.md,.json,.xml,.html,.htm,.xlsx,.xls,.ods,.docx';
   const CDN = { tesseract: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', xlsx: 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', mammoth: 'https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js', pdfjs: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs', pdfWorker: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs' };
@@ -76,8 +75,8 @@
       <label class="ag-f"><span></span><select class="ag-model"></select></label>`;
     $('.ag-note', body).textContent = tr('Без ИИ всё работает офлайн: помощник разбирает текст на устройстве, скриншот читается распознаванием текста (OCR). С ИИ Claude он понимает скриншоты, таблицы и сложные формулировки.');
     body.querySelector('.ag-f span').textContent = tr('Модель');
-    const sel = $('.ag-model', body); MODELS.forEach(([v, n]) => { const o = el('option', '', esc(tr(n))); o.value = v; sel.append(o); });
-    sel.value = S.get('model', MODELS[0][0]); sel.onchange = () => S.set('model', sel.value);
+    const sel = $('.ag-model', body), fill = () => { sel.innerHTML = ''; window.AI.models().forEach(([v, n]) => { const o = el('option', '', esc(tr(n))); o.value = v; sel.append(o); }); sel.value = window.AI.defModel(); };
+    fill(); window.AI.refresh().then(fill); sel.onchange = () => S.set('model', sel.value);
     body.append(window.AI.keyBox());
   }
   function toast(t) { status.textContent = t; setTimeout(() => { if (status.textContent === t) status.textContent = ''; }, 3000); }
@@ -308,8 +307,8 @@
     const my = ++state.token;
     if (!ta.value.trim() && !state.images.length && !state.docs.length) { toast(tr('Введите задачу или добавьте файл')); ta.focus(); return; }
     state.busy = true; results.innerHTML = ''; status.textContent = '';
-    const model = S.get('model', MODELS[0][0]), go = $('.ag-go', root); go.disabled = true;
-    await window.AI.refresh(); const key = window.AI.ready();
+    const go = $('.ag-go', root); go.disabled = true;
+    await window.AI.refresh(); const key = window.AI.ready(), model = window.AI.defModel();
     try {
       const attachments = state.images.length + state.docs.length > 0;
       // 1) без ИИ: читаем вложения на устройстве (PDF → текст, изображения → OCR)

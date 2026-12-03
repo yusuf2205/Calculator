@@ -96,7 +96,7 @@
         K.btn('🗑 Удалить', () => { if (!confirm(tr('Удалить этот диалог?'))) return; const j = AI.jobs.get('chat:' + c.id); if (j) j.stop(); chats.splice(chats.indexOf(c), 1); AI.store.del('chats', c.id); const next = visible(chats, '', false)[0]; if (next) select(next.id); else create(); }),
         K.btn('🎛 Настройки', () => { settingsOpen = !settingsOpen; drawHead(); }));
       if (settingsOpen) {
-        const model = K.select(AI.MODELS, c.model), effort = K.select(AI.EFFORTS, c.effort), max = K.select([['4000', 'Короткий'], ['16000', 'Обычный'], ['64000', 'Длинный']], String(c.maxTokens)), sys = K.area(3, 'Например: отвечай коротко, ты бухгалтер…'), web = K.check('Искать в интернете и показывать источники', c.web);
+        const model = K.select(AI.models(), AI.pickModel(c.model)), effort = K.select(AI.EFFORTS, c.effort), max = K.select([['4000', 'Короткий'], ['16000', 'Обычный'], ['64000', 'Длинный']], String(c.maxTokens)), sys = K.area(3, 'Например: отвечай коротко, ты бухгалтер…'), web = K.check('Искать в интернете и показывать источники', c.web);
         sys.value = c.system;
         model.onchange = () => { c.model = model.value; persist(c); }; effort.onchange = () => { c.effort = effort.value; persist(c); }; max.onchange = () => { c.maxTokens = +max.value; persist(c); };
         sys.onchange = () => { c.system = sys.value.slice(0, 4000); persist(c); }; web.box.onchange = () => { c.web = web.box.checked; persist(c); };

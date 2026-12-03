@@ -42,6 +42,7 @@ export async function onRequestDelete({ request, env }) {
   const user = await sessionUser(env, request);
   if (!user) return json({ error: 'auth' }, 401);
   await dropLinks(env, user.id);
+  for (const t of ['ai_usage', 'feedback']) await env.DB.prepare('DELETE FROM ' + t + ' WHERE user_id = ?1').bind(user.id).run().catch(() => {});
   await env.DB.batch([
     env.DB.prepare('DELETE FROM kv WHERE user_id = ?1').bind(user.id),
     env.DB.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(user.id),

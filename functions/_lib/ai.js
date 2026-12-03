@@ -1,7 +1,7 @@
 // Общий ключ ИИ: хранение, лимиты и проверка запроса. Ключ живёт только на сервере и в браузер не отдаётся.
 export const API = 'https://api.anthropic.com/v1/';
 export const MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'];
-export const DEFAULT_LIMITS = { perUser: 100, total: 1000 };   // запросов в день; 0 — без ограничения
+export const DEFAULT_LIMITS = { perUser: 100, total: 1000, models: ['claude-sonnet-5-5', 'claude-haiku-5-5'] };   // запросов в день (0 — без ограничения) и модели, доступные участникам
 export const MAX_BODY = 30 * 1048576;
 
 const get = async (env, k) => { const r = await env.DB.prepare('SELECT v FROM meta WHERE k = ?1').bind(k).first(); return r ? r.v : null; };
@@ -14,7 +14,15 @@ export const mask = key => (key ? key.slice(0, 7) + '…' + key.slice(-4) : '');
 
 export async function limits(env) {
   let v = {}; try { v = JSON.parse(await get(env, 'ai_limits')) || {}; } catch { /* по умолчанию */ }
-  return { ...DEFAULT_LIMITS, ...v };
+  return { ...DEFAULT_LIMITS, ...v, models: cleanModels(v.models) };
+}
+const cleanModels = list => { const m = MODELS.filter(x => Array.isArray(list) && list.includes(x)); return m.length ? m : DEFAULT_LIMITS.models; };
+/* участник просит модель, которую администратор не разрешил: подставляем разрешённую, чтобы работа не прерывалась */
+export function allowModel(body, allowed) {
+  if (allowed.includes(body.model)) return body;
+  body.model = allowed.includes('claude-sonnet-5-5') ? 'claude-sonnet-5-5' : allowed[0];
+  if (/haiku/.test(body.model)) delete body.fallbacks;
+  return body;
 }
 export const today = () => new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 10);   // день по Ташкенту
 const useKey = id => 'ai_use:' + today() + (id ? ':' + id : '');
@@ -36,7 +44,7 @@ export async function take(env, userId, admin) {
 export async function refund(env, userId) { await bump(env, useKey(userId), -1); await bump(env, useKey(), -1); }
 
 const int = (v, min, max, d) => (Number.isFinite(+v) && v !== '' && v != null ? Math.min(max, Math.max(min, Math.floor(+v))) : d);
-export const cleanLimits = b => ({ perUser: int(b.perUser, 0, 100000, DEFAULT_LIMITS.perUser), total: int(b.total, 0, 1000000, DEFAULT_LIMITS.total) });
+export const cleanLimits = (b, prev = DEFAULT_LIMITS) => ({ perUser: int(b.perUser, 0, 100000, prev.perUser), total: int(b.total, 0, 1000000, prev.total), models: cleanModels(b.models === undefined ? prev.models : b.models) });
 
 const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 function cleanTool(t) {

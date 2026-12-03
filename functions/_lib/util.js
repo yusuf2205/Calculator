@@ -53,7 +53,7 @@ export function sameOriginWrite(req) {
 }
 
 // какие ключи localStorage синхронизируются (ключ Claude и курсы валют — никогда)
-export const KEY_OK = /^(estimate:v1|pc:v1|pc:prices|pc:costs|pc:saved|qr:saved|seller:v1|seller:img|cl:[\w-]{1,40}|jr:[\w-]{1,40}|pi:[\w-]{1,40}|msg:v1|tasks:v1|mn:\d{4}-\d{2}|v2:[\w-]{1,60}|hist2:[\w-]{1,60}|order:[\w:-]{1,70}|estPrice:[\w-]{1,60}|lang|theme|stepsOpen|explainOpen|histOpen|hist)$/;
+export const KEY_OK = /^(estimate:v1|pc:v1|pc:prices|pc:costs|pc:saved|qr:saved|fav:v1|seller:v1|seller:img|cl:[\w-]{1,40}|jr:[\w-]{1,40}|pi:[\w-]{1,40}|msg:v1|tasks:v1|mn:\d{4}-\d{2}|v2:[\w-]{1,60}|hist2:[\w-]{1,60}|order:[\w:-]{1,70}|estPrice:[\w-]{1,60}|lang|theme|stepsOpen|explainOpen|histOpen|hist)$/;
 export const MAX_VALUE = 200000;
 export const SESSION_DAYS = 90;
 

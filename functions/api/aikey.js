@@ -29,6 +29,6 @@ export async function onRequestPost({ request, env }) {
     if (res.status === 401 || res.status === 403) return json({ error: 'bad_key' }, 400);
     await setMeta(env, 'ai_key', key); await delMeta(env, 'ai_alarm');
   }
-  await setMeta(env, 'ai_limits', JSON.stringify(cleanLimits(b)));
+  await setMeta(env, 'ai_limits', JSON.stringify(cleanLimits(b, await limits(env))));
   return json(await state(env));
 }

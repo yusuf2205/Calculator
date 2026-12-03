@@ -17,7 +17,7 @@
     const dm = /^Делим на (\d+)$/.exec(String(s)); if (dm) return dm[1] + " ga bo'lamiz";
     return /кг|мм|\(/.test(String(s)) ? UZ_TOK.reduce((a, [r, u]) => a.split(r).join(u), String(s)) : s;
   };
-  const setLang = l => { lang = l; store.set('lang', l); document.documentElement.lang = l; $('#lang').textContent = l === 'uz' ? 'RU' : 'UZ'; $('#logo').textContent = '🧮 ' + tr('Калькулятор'); $('#foot').textContent = tr('Работает без интернета · Расчёты метизов и металлов приблизительные (по номинальным размерам)'); setNet(); if ($('#install')) $('#install').textContent = tr('Установить'); if (window.Estimate) window.Estimate.badge(); route(); };
+  const setLang = l => { lang = l; store.set('lang', l); document.documentElement.lang = l; $('#lang').textContent = l === 'uz' ? 'RU' : 'UZ'; $('#logo').textContent = '🧮 ' + tr('Калькулятор'); $('#foot').textContent = tr('Работает без интернета · Расчёты метизов и металлов приблизительные (по номинальным размерам)'); setNet(); if ($('#install')) $('#install').textContent = tr('Установить'); if (window.Estimate) window.Estimate.badge(); document.querySelectorAll('[data-tr]').forEach(a => { a.textContent = tr(a.dataset.tr); }); route(); };
 
   const fmt = (x, d = 6) => {
     if (typeof x !== 'number') return String(x);
@@ -139,6 +139,35 @@
   };
   /* разделы на главной, собранные по смыслу */
   const GROUPS = [['docs', 'Документы и ИИ', ['pdf', 'qr', 'ai', 'media', 'work']], ['calc', 'Расчёты', ['pct', 'text', 'fin', 'math', 'geo', 'unit', 'life']], ['build', 'Стройка и металл', ['build', 'metal', 'fast']], ['tech', 'Техника', ['it', 'test']]];
+  /* ───── избранное и недавние ───── */
+  const list = k => { const v = store.get(k); return Array.isArray(v) ? v : []; };
+  const byId = ids => ids.map(id => CALCS.find(c => c.id === id)).filter(Boolean);
+  const isFav = id => list('fav:v1').includes(id);
+  const toggleFav = id => { const f = list('fav:v1'); store.set('fav:v1', f.includes(id) ? f.filter(x => x !== id) : [id, ...f].slice(0, 40)); return isFav(id); };
+  const remember = id => store.set('recent:v1', [id, ...list('recent:v1').filter(x => x !== id)].slice(0, 12));
+  function favButton(id) {
+    const b = el('button', 'favbtn');
+    const paint = () => { const on = isFav(id); b.textContent = on ? '★' : '☆'; b.classList.toggle('on', on); b.title = tr(on ? 'Убрать из избранного' : 'Добавить в избранное'); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', b.title); };
+    b.type = 'button'; b.onclick = () => { toast(tr(toggleFav(id) ? 'Добавлено в избранное' : 'Убрано из избранного')); paint(); }; paint();
+    return b;
+  }
+  const iconOf = (c, cat) => (window.CALC_ICONS || {})[c.id] || cat.icon;
+  function card(x) {
+    const cat = CATS.find(c => c.id === x.cat) || {};
+    const a = el('a', 'card', `<span class="cico" aria-hidden="true">${iconOf(x, cat)}</span><span class="ctx"><b>${esc(tr(x.title))}</b><small>${esc(tr(x.desc))}</small></span>`);
+    a.href = '#/' + x.id; a.dataset.id = x.id; a.style.setProperty('--c', cat.color); return a;
+  }
+  function quickBlock(box) {
+    const favs = byId(list('fav:v1')), recent = byId(list('recent:v1').filter(id => !isFav(id))).slice(0, 6);
+    const chips = (title, items) => {
+      const g = el('div', 'quick'); items.forEach(x => { const cat = CATS.find(c => c.id === x.cat) || {}, a = el('a', '', `<span aria-hidden="true">${iconOf(x, cat)}</span><b>${esc(tr(x.title))}</b>`); a.href = '#/' + x.id; a.style.setProperty('--c', cat.color); g.append(a); });
+      box.append(el('h2', 'cat plain', esc(title)), g);
+    };
+    if (favs.length) chips('⭐ ' + tr('Избранное'), favs);
+    if (recent.length) chips('🕘 ' + tr('Недавние'), recent);
+    if (!favs.length && recent.length) box.append(el('p', 'orderhint homehint', esc(tr('Нажмите ☆ на странице инструмента, чтобы он всегда был здесь'))));
+  }
+
   function home(catId) {
     const cur = catId ? CATS.find(c => c.id === catId) : null;
     document.title = tr(cur ? cur.name : 'Калькулятор — все расчёты') + (cur ? ' — ' + tr('Калькулятор') : '');
@@ -153,7 +182,7 @@
     view.append(hero);
     const desk = el('div', 'desk'); if (!cur) view.append(desk);
     const drawDesk = () => { desk.hidden = !!input.value.trim(); };
-    if (!cur && window.AIAgent) todayBlock(desk);
+    if (!cur) { quickBlock(desk); if (window.AIAgent) todayBlock(desk); }
     const area = el('div', 'homearea'); view.append(area);
     const draw = () => {
       homeState.q = input.value;
@@ -180,22 +209,19 @@
         const back = el('a', 'back', tr('← Все категории')); back.href = '#/';
         area.append(back, el('h2', 'cat', `<span class="ico" style="--c:${cur.color}">${cur.icon}</span>${esc(tr(cur.name))}<em>${CALCS.filter(x => x.cat === cur.id).length}</em>`));
       }
-      let any = false;
-      CATS.filter(c => ql || c.id === cur.id).forEach(c => {
-        const items = CALCS.filter(x => x.cat === c.id && (!ql || (x.title + ' ' + x.desc + ' ' + tr(x.title) + ' ' + tr(x.desc) + ' ' + (x.keys || '')).toLowerCase().includes(ql)));
-        if (!items.length) return;
-        any = true;
-        if (ql) area.append(el('h2', 'cat', `<span class="ico" style="--c:${c.color}">${c.icon}</span>${tr(c.name)}<em>${items.length}</em>`));
-        const g = el('div', 'grid'), own = !ql && cur;
-        (own ? sortByOrder(items, store.get('order:calcs:' + c.id), x => x.id) : items).forEach(x => {
-          const a = el('a', 'card', `<span class="cico" aria-hidden="true">${(window.CALC_ICONS || {})[x.id] || c.icon}</span><span class="ctx"><b>${esc(tr(x.title))}</b><small>${esc(tr(x.desc))}</small></span>`);
-          a.href = '#/' + x.id; a.dataset.id = x.id; a.style.setProperty('--c', c.color); g.append(a);
-        });
-        if (own) area.append(orderTools(g, 'order:calcs:' + c.id, '.card', draw), g); else area.append(g);
-      });
-      if (!any) area.append(el('p', 'empty', tr('Ничего не найдено')));
+      if (ql) {
+        // поиск по смыслу: самое подходящее сверху
+        const found = window.Search.find(CALCS, input.value, tr);
+        if (!found.length) { const p = el('p', 'empty', esc(tr('Ничего не найдено')) + ' '); const a = el('a', '', esc(tr('Чего не хватает? Напишите нам'))); a.href = '#/feedback'; p.append(el('br'), a); area.append(p); return; }
+        const g = el('div', 'grid'); found.forEach(x => g.append(card(x)));
+        area.append(el('h2', 'cat plain', esc(tr('Найдено')) + ' · ' + found.length), g);
+        return;
+      }
+      const items = CALCS.filter(x => x.cat === cur.id), g = el('div', 'grid');
+      sortByOrder(items, store.get('order:calcs:' + cur.id), x => x.id).forEach(x => g.append(card(x)));
+      area.append(orderTools(g, 'order:calcs:' + cur.id, '.card', draw), g);
     };
-    input.oninput = () => { draw(); drawDesk(); }; draw(); drawDesk();
+    input.oninput = () => { draw(); drawDesk(); }; input.onkeydown = e => { if (e.key !== 'Enter') return; const first = input.value.trim() && area.querySelector('.card'); if (first) location.hash = first.getAttribute('href'); }; draw(); drawDesk();
   }
 
   /* на главной: то, что требует внимания сегодня */
@@ -212,6 +238,16 @@
   }
   const drawFab = () => { const f = $('#fab'); if (!f) return; f.hidden = !window.AIAgent || /^#\/ai-(agent|chat)$/.test(location.hash); f.querySelector('b').textContent = tr('ИИ-агент'); };
 
+  /* раздел ещё не загружен: подключаем и открываем */
+  function loadTool(c) {
+    const p = el('p', 'empty', esc(tr('Загружаю раздел…'))); view.append(p);
+    window.LAZY.load(c.lazy).then(() => { if (location.hash === '#/' + c.id) route(); }, () => {
+      if (!p.isConnected) return;
+      p.textContent = '⚠ ' + tr('Не удалось загрузить раздел. Проверьте интернет.') + ' ';
+      const b = el('button', 'pcbtn pr', esc(tr('Повторить'))); b.type = 'button'; b.onclick = () => route(); p.append(el('br'), b);
+    });
+  }
+
   /* ───── страница калькулятора ───── */
   function openCalc(c) {
     document.title = tr(c.title) + ' — ' + tr('Калькулятор');
@@ -220,7 +256,10 @@
     const back = el('a', 'back', '← ' + esc(tr(cat.name))); back.href = '#/c/' + c.cat;
     const head = el('div', 'head');
     head.innerHTML = `<span class="ico big" style="--c:${cat.color}" aria-hidden="true">${(window.CALC_ICONS || {})[c.id] || cat.icon}</span><div><h1>${esc(tr(c.title))}</h1><p class="sub">${esc(tr(c.desc))}</p></div>`;
+    head.append(favButton(c.id));
     view.append(back, head);
+    if (c.lazy) return loadTool(c);
+    remember(c.id);
     const wrap = el('div', 'wrap'), box = el('div', 'panel');
     wrap.append(box); view.append(wrap);
     if (c.custom === 'pcbuild' && window.PCBuild) { wrap.remove(); return window.PCBuild.open(view); }
@@ -493,10 +532,10 @@
     return { ok: true, items: res.filter(r => !r.steps).map(r => ({ l: r.l, v: typeof r.v === 'string' ? r.v : fmt(r.v, r.d ?? 6), n: typeof r.v === 'number' ? r.v : null, u: r.u || '', main: !!r.main })) };
   }
   function openWith(id, vals) { store.set('v2:' + id, vals || {}); if (location.hash === '#/' + id) route(); else location.hash = '#/' + id; }
-  window.AppAPI = { groupInput, groupNum, cleanNum, evalExpr, calcs: CALCS, cats: CATS, tr, fmt, fieldsOf, normalizeSelects, matchOption, applyValues, preview, openWith, lang: () => lang };
+  window.AppAPI = { toggleFav, isFav, groupInput, groupNum, cleanNum, evalExpr, calcs: CALCS, cats: CATS, tr, fmt, fieldsOf, normalizeSelects, matchOption, applyValues, preview, openWith, lang: () => lang };
 
   /* введённые значения не сохраняются между заходами: при уходе со страницы калькулятора поля очищаются */
-  let leaveKey = null;
+  let leaveKey = null, lastPage = '';
   function route() {
     drawFab();
     const id = location.hash.replace(/^#\//, '');
@@ -505,6 +544,8 @@
     window.scrollTo(0, 0);
     if (id === 'estimate' && window.Estimate) return window.Estimate.open(view);
     if (/^account/.test(id) && window.Account) return window.Account.open(view);
+    if ((id === 'offline' || id === 'feedback') && window.Extras) return window.Extras.open(id, view, lastPage);
+    lastPage = id;
     if (id === 'my' && window.My) return window.My.open(view);
     if (id === 'clients' && window.Journal) return window.Journal.openClients(view);
     const dm = /^documents(?:\/(\w+))?$/.exec(id);

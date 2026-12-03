@@ -1,5 +1,6 @@
 // API админ-панели. Доступ: вошедший пользователь, чей Telegram ID есть в секрете ADMIN_TG_IDS (через запятую).
 import { json, sessionUser, sameOriginWrite, isAdmin, tgSendDoc } from '../_lib/util.js';
+import { report } from '../_lib/aiusage.js';
 
 async function guard(request, env, write) {
   if (!env.DB) return { err: json({ error: 'not_configured' }, 503) };
@@ -17,7 +18,7 @@ const clip = (s, n) => String(s == null ? '' : s).slice(0, n);
 
 async function buildBackup(env) {
   const q = async s => (await env.DB.prepare(s).all()).results || [];
-  return JSON.stringify({ app: 'calculator', version: 1, ts: Date.now(), users: await q('SELECT * FROM users'), kv: await q('SELECT * FROM kv'), shares: await q('SELECT id, doc, created FROM shares'), catalog: await q('SELECT * FROM catalog'), hits: await q('SELECT * FROM hits'), leads: await q('SELECT id, share, name, phone, msg, created, done FROM leads').catch(() => []), views: await q('SELECT * FROM views').catch(() => []), stock: await q('SELECT * FROM stock').catch(() => []), qr: await q('SELECT * FROM qr_links').catch(() => []), qrDays: await q('SELECT * FROM qr_days').catch(() => []) });
+  return JSON.stringify({ app: 'calculator', version: 1, ts: Date.now(), users: await q('SELECT * FROM users'), kv: await q('SELECT * FROM kv'), shares: await q('SELECT id, doc, created FROM shares'), catalog: await q('SELECT * FROM catalog'), hits: await q('SELECT * FROM hits'), leads: await q('SELECT id, share, name, phone, msg, created, done FROM leads').catch(() => []), views: await q('SELECT * FROM views').catch(() => []), stock: await q('SELECT * FROM stock').catch(() => []), qr: await q('SELECT * FROM qr_links').catch(() => []), qrDays: await q('SELECT * FROM qr_days').catch(() => []), aiUsage: await q('SELECT * FROM ai_usage').catch(() => []), feedback: await q('SELECT id, user_id, who, kind, text, contact, page, lang, device, created, done FROM feedback').catch(() => []) });
 }
 async function sendBackup(env, ids, why) {
   const body = await buildBackup(env), day = new Date().toISOString().slice(0, 10);
@@ -50,7 +51,8 @@ export async function onRequestGet({ request, env, waitUntil }) {
       const job = sendBackup(env, adminIds(env), 'автоматически, раз в 7 дней'); if (waitUntil) waitUntil(job);
     }
     const leads = await one(env, 'SELECT COUNT(*) AS total, SUM(done = 0) AS fresh FROM leads').catch(() => null);
-    return json({ leads, lastBackup: lastB, users: u, sessions: s.c || 0, shares: sh, kv, catalog: ca, pendingLogins: lg.c || 0, usersDaily, sharesDaily, topCalcs, topKeys, env: { bot: !!env.TELEGRAM_BOT_TOKEN, webhook: !!env.WEBHOOK_SECRET, admins: String(env.ADMIN_TG_IDS || '').split(/[\s,;]+/).filter(Boolean).length }, now });
+    const feedback = await one(env, 'SELECT COUNT(*) AS total, SUM(done = 0) AS fresh FROM feedback').catch(() => null);
+    return json({ feedback, leads, lastBackup: lastB, users: u, sessions: s.c || 0, shares: sh, kv, catalog: ca, pendingLogins: lg.c || 0, usersDaily, sharesDaily, topCalcs, topKeys, env: { bot: !!env.TELEGRAM_BOT_TOKEN, webhook: !!env.WEBHOOK_SECRET, admins: String(env.ADMIN_TG_IDS || '').split(/[\s,;]+/).filter(Boolean).length }, now });
   }
   if (a === 'users') {
     const q0 = clip(url.searchParams.get('q'), 40).trim(), qs = [...new Set([q0, q0.toLowerCase(), q0.charAt(0).toUpperCase() + q0.slice(1).toLowerCase(), q0.toUpperCase()])].map(x => '%' + x.replace(/[%_]/g, '') + '%');
@@ -73,6 +75,14 @@ export async function onRequestGet({ request, env, waitUntil }) {
   }
   if (a === 'leads') {
     try { return json({ leads: await all(env, 'SELECT l.id, l.share, l.name, l.phone, l.msg, l.created, l.done, s.doc FROM leads l LEFT JOIN shares s ON s.id = l.share ORDER BY l.done, l.created DESC LIMIT 300').then(rows => rows.map(r => { let d = null; try { d = JSON.parse(r.doc); } catch { /* ссылка удалена */ } return { id: r.id, share: r.share, name: r.name, phone: r.phone, msg: r.msg, created: r.created, done: r.done, title: d ? d.title || '' : '', total: d ? d.total || 0 : 0, cur: d ? d.cur || '' : '', gone: !d }; })) }); }
+    catch { return json({ error: 'no_table' }, 503); }
+  }
+  if (a === 'ai') {
+    try { return json(await report(env, Math.max(1, Math.min(90, Number(url.searchParams.get('days')) || 7)))); }
+    catch { return json({ error: 'no_table' }, 503); }
+  }
+  if (a === 'feedback') {
+    try { return json({ items: await all(env, 'SELECT id, who, kind, text, contact, page, lang, device, created, done FROM feedback ORDER BY done, created DESC LIMIT 300') }); }
     catch { return json({ error: 'no_table' }, 503); }
   }
   if (a === 'analytics') {
@@ -107,6 +117,8 @@ export async function onRequestPost({ request, env }) {
     case 'user_delete': {
       if (id === String(g.user.id)) return json({ error: 'self' }, 400);
       await env.DB.batch([env.DB.prepare('DELETE FROM qr_days WHERE id IN (SELECT id FROM qr_links WHERE user_id = ?1)').bind(id), env.DB.prepare('DELETE FROM qr_links WHERE user_id = ?1').bind(id)]).catch(() => {});
+      await env.DB.prepare('DELETE FROM ai_usage WHERE user_id = ?1').bind(id).run().catch(() => {});
+      await env.DB.prepare('DELETE FROM feedback WHERE user_id = ?1').bind(id).run().catch(() => {});
       await env.DB.batch([env.DB.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(id), env.DB.prepare('DELETE FROM kv WHERE user_id = ?1').bind(id), env.DB.prepare('DELETE FROM users WHERE id = ?1').bind(id)]);
       return json({ ok: true });
     }
@@ -118,6 +130,8 @@ export async function onRequestPost({ request, env }) {
     }
     case 'lead_done': await env.DB.prepare('UPDATE leads SET done = ?2 WHERE id = ?1').bind(Number(b.id) || 0, b.done ? 1 : 0).run(); return json({ ok: true });
     case 'lead_delete': await env.DB.prepare('DELETE FROM leads WHERE id = ?1').bind(Number(b.id) || 0).run(); return json({ ok: true });
+    case 'feedback_done': await env.DB.prepare('UPDATE feedback SET done = ?2 WHERE id = ?1').bind(Number(b.id) || 0, b.done ? 1 : 0).run(); return json({ ok: true });
+    case 'feedback_delete': await env.DB.prepare('DELETE FROM feedback WHERE id = ?1').bind(Number(b.id) || 0).run(); return json({ ok: true });
     case 'share_delete': await env.DB.prepare('DELETE FROM shares WHERE id = ?1').bind(id).run(); return json({ ok: true });
     case 'shares_purge': { const days = Math.max(1, Math.min(3650, Number(b.days) || 90)); const r = await env.DB.prepare('DELETE FROM shares WHERE created < ?1').bind(now - days * DAY).run(); return json({ ok: true, deleted: r.meta && r.meta.changes }); }
     case 'catalog_set': {
