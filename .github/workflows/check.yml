@@ -1,0 +1,25 @@
+# Проверка живого сайта: раз в сутки и по кнопке (Actions → «Проверка сайта» → Run workflow).
+# Только читает. Если что-то сломано или сайт отстал от репозитория, GitHub пришлёт письмо о неудачном запуске.
+# Отключить расписание: удалите блок schedule.
+name: Проверка сайта
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 4 * * *' # 09:30 по Ташкенту
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    # копия репозитория в Gitea на NAS тоже видит этот файл: там ничего не запускаем
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/check-live.cjs https://toppro.uz

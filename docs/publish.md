@@ -35,7 +35,14 @@ node --test tests/app.test.cjs
 node tools/smoke.cjs
 npx wrangler d1 execute calculator-sync --remote --file=schema.sql
 npx wrangler pages deploy . --project-name calculator
+node tools/check-live.cjs
 ```
+
+## Проверка живого сайта
+`node tools/check-live.cjs` сравнивает toppro.uz с репозиторием (версия, файлы), проверяет защитные заголовки, сервер и таблицы базы. Только читает. То же самое GitHub делает сам раз в сутки (Actions → «Проверка сайта»): если сайт сломан или отстал от репозитория, придёт письмо о неудачном запуске. Отключить: убрать блок `schedule` в [.github/workflows/check.yml](../.github/workflows/check.yml).
+
+## Защитные заголовки
+Файл [_headers](../_headers) перечисляет адреса, откуда странице можно брать скрипты и куда отправлять запросы. Если добавляете новую внешнюю библиотеку или службу, впишите её адрес туда, иначе браузер её заблокирует (в админке на вкладке «Ошибки» появится «Заблокировано защитой»).
 
 ## Telegram-бот
 После публикации один раз откройте `https://toppro.uz/api/tg/setup?s=<WEBHOOK_SECRET>`: бот получит список команд и расчёты в любом чате. Адрес с секретом никому не пересылайте.

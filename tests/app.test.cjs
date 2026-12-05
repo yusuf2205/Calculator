@@ -664,3 +664,38 @@ test('статистика: все разделы и действия прохо
   assert.equal(seen.length, 4);
   assert.equal((await send(['act:что искали', 'page:../x', 'bot:metal'])).status, 400);
 });
+
+test('ошибки приложения: одинаковые складываются, потолок строк, чужие запросы не проходят', async () => {
+  const { DatabaseSync } = require('node:sqlite');
+  const db = new DatabaseSync(':memory:'), schema = fs.readFileSync(path.join(ROOT, 'schema.sql'), 'utf8');
+  db.exec(schema); db.exec(schema);
+  const stmt = (sql, args = []) => ({ bind: (...a) => stmt(sql, a), run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...num(sql, args)).changes) } }), all: async () => ({ results: db.prepare(sql).all(...num(sql, args)) }) });
+  /* D1 понимает ?1 ?2 по номерам, node:sqlite — тоже, но значения передаются объектом */
+  const num = (sql, args) => (args.length ? [Object.fromEntries(args.map((v, i) => ['?' + (i + 1), v]))] : []);
+  const env = { DB: { prepare: sql => stmt(sql) } };
+  const { onRequestPost, MAX_ROWS } = await mod('functions/api/err.js');
+  const send = (body, h = { origin: 'https://toppro.uz', 'x-requested-with': 'app' }) => onRequestPost({ env, request: new Request('https://toppro.uz/api/err', { method: 'POST', headers: h, body: JSON.stringify(body) }) });
+  const e = { m: 'x is not defined', src: 'app.js:1', route: 'home', v: 'calc-v68', dev: 'mobile' };
+  await send(e); await send(e);
+  assert.deepEqual(db.prepare('SELECT n, ver, dev FROM errors').all().map(r => ({ ...r })), [{ n: 2, ver: 'calc-v68', dev: 'mobile' }]);
+  assert.equal((await send(e, { origin: 'https://evil.example', 'x-requested-with': 'app' })).status, 403);
+  assert.equal((await send({ m: '' })).status, 400);
+  for (let i = 0; i < MAX_ROWS + 5; i++) await send({ m: 'ошибка ' + i });
+  assert.equal(Number(db.prepare('SELECT COUNT(*) AS c FROM errors').get().c), MAX_ROWS);
+  /* проверка сайта видит все таблицы из schema.sql */
+  const health = await mod('functions/api/health.js');
+  assert.deepEqual([...schema.matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g)].map(m => m[1]).sort(), [...health.TABLES].sort());
+  const j = await (await health.onRequestGet({ env })).json();
+  assert.equal(j.ok, true); db.exec('DROP TABLE errors');
+  assert.deepEqual((await (await health.onRequestGet({ env })).json()).missing, ['errors']);
+});
+
+test('ошибки приложения: из текста убираются личные данные, чужие скрипты не считаются', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'errlog.js'), 'utf8');
+  const w = { addEventListener: () => {} }, loc = new URL('https://toppro.uz/#/x');
+  new Function('window', 'location', 'navigator', src)(w, loc, {});
+  const c = w.ErrLog.clean('Bad "Иван Петров, ул. Навои" ivan@mail.uz +998 90 123-45-67 https://toppro.uz/s/abc?k=1');
+  assert.doesNotMatch(c, /Иван|mail|998|toppro/);
+  assert.equal(w.ErrLog.place('https://toppro.uz/app.js', 12), 'app.js:12');
+  assert.equal(w.ErrLog.place('chrome-extension://abc/x.js', 1), null);
+});

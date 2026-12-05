@@ -86,6 +86,10 @@ export async function onRequestGet({ request, env, waitUntil }) {
     try { return json({ items: await all(env, 'SELECT id, who, kind, text, contact, page, lang, device, created, done FROM feedback ORDER BY done, created DESC LIMIT 300') }); }
     catch { return json({ error: 'no_table' }, 503); }
   }
+  if (a === 'errors') {
+    try { return json({ items: await all(env, 'SELECT id, msg, src, route, ver, dev, n, first, last FROM errors ORDER BY last DESC LIMIT 300') }); }
+    catch { return json({ error: 'no_table' }, 503); }
+  }
   if (a === 'analytics') {
     const days = Math.max(7, Math.min(180, Number(url.searchParams.get('days')) || 30)), from = new Date(now - days * DAY).toISOString().slice(0, 10), prev = new Date(now - 2 * days * DAY).toISOString().slice(0, 10);
     const [visits, views, topCalcs, split, active, newUsers, shares, cur, old] = await Promise.all([
@@ -138,6 +142,8 @@ export async function onRequestPost({ request, env }) {
     case 'lead_done': await env.DB.prepare('UPDATE leads SET done = ?2 WHERE id = ?1').bind(Number(b.id) || 0, b.done ? 1 : 0).run(); return json({ ok: true });
     case 'lead_delete': await env.DB.prepare('DELETE FROM leads WHERE id = ?1').bind(Number(b.id) || 0).run(); return json({ ok: true });
     case 'feedback_done': await env.DB.prepare('UPDATE feedback SET done = ?2 WHERE id = ?1').bind(Number(b.id) || 0, b.done ? 1 : 0).run(); return json({ ok: true });
+    case 'errors_clear': await env.DB.prepare('DELETE FROM errors').run(); return json({ ok: true });
+    case 'error_delete': await env.DB.prepare('DELETE FROM errors WHERE id = ?1').bind(id).run(); return json({ ok: true });
     case 'feedback_delete': await env.DB.prepare('DELETE FROM feedback WHERE id = ?1').bind(Number(b.id) || 0).run(); return json({ ok: true });
     case 'share_delete': await env.DB.prepare('DELETE FROM shares WHERE id = ?1').bind(id).run(); return json({ ok: true });
     case 'shares_purge': { const days = Math.max(1, Math.min(3650, Number(b.days) || 90)); const r = await env.DB.prepare('DELETE FROM shares WHERE created < ?1').bind(now - days * DAY).run(); return json({ ok: true, deleted: r.meta && r.meta.changes }); }

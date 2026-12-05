@@ -19,18 +19,26 @@ function findBrowser() {
 }
 
 /* ───── сервер: файлы проекта, страница предложения и поддельный API ───── */
-const leads = [];
+const leads = [], reports = [];
+/* заголовки из _headers для всех страниц: так проверка ловит то, что заблокирует защита (CSP) на сайте */
+function siteHeaders() {
+  const block = fs.readFileSync(path.join(ROOT, '_headers'), 'utf8').replace(/\r\n/g, '\n').split('\n/*\n')[1];
+  if (!block) throw new Error('в _headers нет блока /*');
+  return Object.fromEntries(block.split('\n').filter(l => /^\s+\S+:/.test(l)).map(l => { const i = l.indexOf(':'); return [l.slice(0, i).trim().toLowerCase(), l.slice(i + 1).trim()]; }));
+}
 async function serve() {
+  const HEAD = siteHeaders();
   const share = await import(pathToFileURL(path.join(ROOT, 'functions/api/share.js')).href);
   const view = await import(pathToFileURL(path.join(ROOT, 'functions/s/[id].js')).href);
   const doc = JSON.stringify(share.cleanDoc({ kind: 'est', title: 'Проверка', cur: 'сум', total: 100, sub: 100, items: [{ nm: 'Труба', q: 1, u: 'шт', p: 100, sum: 100 }] }));
   const env = { DB: { prepare: sql => ({ bind: () => ({ first: async () => (/FROM shares/.test(sql) ? { doc } : null), run: async () => {} }) }) } };
   const server = http.createServer(async (req, res) => {
-    const send = (status, type, body) => { res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' }); res.end(body); };
+    const send = (status, type, body, extra) => { res.writeHead(status, Object.assign({ 'content-type': type, 'cache-control': 'no-store' }, extra || HEAD)); res.end(body); };
     try {
       const u = new URL(req.url, 'http://127.0.0.1');
-      if (u.pathname === '/s/smoketest1') { const r = await view.onRequestGet({ params: { id: 'smoketest1' }, request: new Request('http://127.0.0.1/s/smoketest1'), env }); return send(r.status, r.headers.get('content-type'), await r.text()); }
+      if (u.pathname === '/s/smoketest1') { const r = await view.onRequestGet({ params: { id: 'smoketest1' }, request: new Request('http://127.0.0.1/s/smoketest1'), env }); return send(r.status, r.headers.get('content-type'), await r.text(), { 'content-security-policy': r.headers.get('content-security-policy') || "default-src 'none'" }); }
       if (u.pathname === '/api/lead') { let b = ''; for await (const c of req) b += c; leads.push(JSON.parse(b)); return send(200, TYPES['.json'], '{"ok":true}'); }
+      if (u.pathname === '/api/err') { let b = ''; for await (const c of req) b += c; reports.push(JSON.parse(b)); return send(200, TYPES['.json'], '{"ok":true}'); }
       if (u.pathname === '/api/me') return send(200, TYPES['.json'], '{"user":null,"configured":false,"admin":false}');
       if (u.pathname === '/api/my') return send(401, TYPES['.json'], '{"error":"auth"}'); // как на сайте без входа
       if (u.pathname.startsWith('/api/')) return send(200, TYPES['.json'], '{}');
@@ -69,7 +77,7 @@ async function browser() {
   const send = (method, params) => new Promise((res, rej) => { const id = ++seq; wait.set(id, { res, rej }); ws.send(JSON.stringify({ id, method, params: params || {} })); setTimeout(() => { if (wait.delete(id)) rej(new Error('браузер не ответил: ' + method)); }, 30000); });
   await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
   // service worker в проверке отключён (иначе переходы зависят от его кэша); его список файлов проверяется отдельно
-  await send('Page.addScriptToEvaluateOnNewDocument', { source: 'delete Navigator.prototype.serviceWorker;' });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: "delete Navigator.prototype.serviceWorker; addEventListener('securitypolicyviolation', e => console.error('CSP: ' + e.effectiveDirective + ' ' + e.blockedURI + ' ' + e.sourceFile + ':' + e.lineNumber));" });
   const js = async expr => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception ? r.exceptionDetails.exception.description : r.exceptionDetails.text); return r.result.value; };
   const until = async (expr, what, ms = 10000) => { const end = Date.now() + ms; for (;;) { try { if (await js(expr)) return; } catch { /* страница ещё грузится */ } if (Date.now() > end) throw new Error('не дождались: ' + what); await sleep(50); } };
   const close = async () => {
@@ -149,9 +157,18 @@ async function main() {
       await b.js("document.getElementById('ls').click()"); await b.until("document.getElementById('lm').className === 'ok'", 'подтверждение отправки');
       if (leads[1].answer !== 'no' || leads[1].phone) throw new Error('неверный ответ: ' + JSON.stringify(leads[1]));
     });
+    await check('сбор ошибок: сбой доходит до сервера без личных данных', async () => {
+      await open('/'); await b.until('window.ErrLog && window.AppAPI', 'приложение');
+      if (reports.length) throw new Error('приложение уже прислало ошибки: ' + JSON.stringify(reports.slice(0, 3)));
+      await b.js("setTimeout(() => { throw new Error('проверка +998 90 123-45-67 test@mail.uz') })");
+      for (let i = 0; i < 100 && !reports.length; i++) await sleep(50);
+      b.errors.length = 0;
+      if (!reports.length) throw new Error('отчёт не пришёл');
+      if (/998|mail\.uz/.test(reports[0].m)) throw new Error('в отчёт попали личные данные: ' + reports[0].m);
+    });
     await check('админка без входа', async () => { await open('/admin.html'); await b.until("/войдите/i.test(document.body.innerText)", 'приглашение войти'); });
     await check('политика конфиденциальности', async () => { await open('/privacy.html'); await b.until("document.body.innerText.length > 400", 'текст'); });
-    console.log(`\nПроверено разделов: ${routes.length} и ещё 10 сценариев. Ошибок: ${fails.length}.`);
+    console.log(`\nПроверено разделов: ${routes.length} и ещё 11 сценариев. Ошибок: ${fails.length}.`);
   } finally {
     await b.close(); server.closeAllConnections(); server.close();
   }

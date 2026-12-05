@@ -129,3 +129,16 @@ CREATE TABLE IF NOT EXISTS replies (
 );
 CREATE INDEX IF NOT EXISTS idx_replies_share ON replies(share, created);
 CREATE INDEX IF NOT EXISTS idx_replies_ip ON replies(ip, created);
+-- ошибки приложения: одинаковые складываются в одну строку; без IP и идентификаторов
+CREATE TABLE IF NOT EXISTS errors (
+  id TEXT PRIMARY KEY,
+  msg TEXT NOT NULL,
+  src TEXT,
+  route TEXT,
+  ver TEXT,
+  dev TEXT,
+  n INTEGER NOT NULL DEFAULT 1,
+  first INTEGER NOT NULL,
+  last INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_errors_last ON errors(last);

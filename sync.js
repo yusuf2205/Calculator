@@ -209,5 +209,5 @@
   }
   window.Sync = { open, syncNow, touch: () => { }, user: () => user, _meta: () => meta, _dirty: () => dirty };
   window.Account = { open };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', start); else start(); // скрипты с defer: ждём, пока выполнится app.js
 })();

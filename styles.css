@@ -732,3 +732,4 @@ body:has(.fab:not([hidden])){padding-bottom:70px}
 .quickclear:hover{color:var(--pr);border-color:var(--pr)}
 h2.cat .quickclear{margin-left:auto}
 .quickundo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.boot{text-align:center;opacity:.6;padding:48px 16px}

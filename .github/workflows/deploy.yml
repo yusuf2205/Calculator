@@ -74,14 +74,9 @@ jobs:
       - name: Проверка сайта
         if: env.CLOUDFLARE_API_TOKEN != ''
         run: |
-          want=$(grep -o "calc-v[0-9]*" sw.js | head -1)
-          for i in 1 2 3 4 5 6; do
-            got=$(curl -fsS "https://toppro.uz/sw.js?$(date +%s)" | grep -o "calc-v[0-9]*" | head -1 || true)
-            if [ "$got" = "$want" ]; then
-              echo "## ✅ Опубликовано: toppro.uz, версия $want" >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
+          # новая версия расходится по серверам не мгновенно: несколько попыток
+          for i in 1 2 3 4 5; do
+            if GITHUB_STEP_SUMMARY= node tools/check-live.cjs https://toppro.uz; then break; fi
             sleep 20
           done
-          echo "::error::На toppro.uz версия '$got', ожидалась '$want'"
-          exit 1
+          node tools/check-live.cjs https://toppro.uz
