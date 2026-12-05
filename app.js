@@ -559,6 +559,8 @@
     const c = CALCS.find(x => x.id === id);
     if (leaveKey && leaveKey !== 'v2:' + id) { try { localStorage.removeItem(leaveKey); } catch (e) { /* ignore */ } leaveKey = null; }
     window.scrollTo(0, 0);
+    document.body.classList.remove('taskmode');
+    if (/^task(\?|$)/.test(id) && window.Task) return window.Task.open(view, id.slice(5));
     if (id === 'estimate' && window.Estimate) return window.Estimate.open(view);
     if (/^account/.test(id) && window.Account) return window.Account.open(view);
     if ((id === 'offline' || id === 'feedback') && window.Extras) return window.Extras.open(id, view, lastPage);
@@ -580,7 +582,7 @@
   function track() {
     if (navigator.doNotTrack === '1' || navigator.onLine === false) return;
     const id = location.hash.replace(/^#\//, ''), keys = []; let k = '';
-    const sec = /^(estimate|account|my|clients|documents|profile|offline|feedback)(\/|$)/.exec(id), cat = /^c\/([a-z]{2,12})$/.exec(id);
+    const sec = /^(estimate|account|my|clients|documents|profile|offline|feedback|task)(\/|\?|$)/.exec(id), cat = /^c\/([a-z]{2,12})$/.exec(id);
     if (!id) k = 'page:home'; else if (cat) k = 'page:cat-' + cat[1]; else if (sec) k = 'page:' + sec[1]; else if (CALCS.some(c => c.id === id)) k = 'calc:' + id;
     if (k && k !== lastHit) { lastHit = k; keys.push(k); }
     try { if (!sessionStorage.getItem('hit1')) { sessionStorage.setItem('hit1', '1'); keys.push('visit', 'lang:' + lang, 'dev:' + (matchMedia('(max-width:820px)').matches ? 'mobile' : 'desktop'), 'pwa:' + (matchMedia('(display-mode:standalone)').matches ? 1 : 0)); } } catch { /* ignore */ }

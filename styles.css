@@ -733,3 +733,11 @@ body:has(.fab:not([hidden])){padding-bottom:70px}
 h2.cat .quickclear{margin-left:auto}
 .quickundo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
 .boot{text-align:center;opacity:.6;padding:48px 16px}
+/* «Ваша задача»: по ссылке из бота на странице только расчёт */
+body.taskmode #fab,body.taskmode .morelinks,body.taskmode #foot{display:none}
+.taskpage{max-width:640px;margin:0 auto;display:grid;gap:12px}.taskpage h1{margin:0;font-size:22px}.taskpage>div{display:grid;gap:12px}
+.taskq{display:flex;gap:8px}.taskq input{flex:1;min-width:0;font:inherit;padding:10px 12px;border-radius:12px;border:1.5px solid rgba(128,128,128,.35);background:transparent;color:inherit}
+.taskres{white-space:pre-line;font-size:17px;line-height:1.6}.taskcheck{display:grid;gap:10px}.taskcheck h2{margin:0;font-size:17px}
+.taskrow{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid rgba(128,128,128,.22)}.taskrow b{text-align:right;white-space:nowrap}
+.taskverdict{border-radius:12px;padding:12px;margin:10px 0 0}.taskverdict p{margin:6px 0 0}.taskverdict.ok{background:rgba(5,150,105,.16)}.taskverdict.bad{background:rgba(220,38,38,.14)}
+.taskall{text-align:center;padding:8px}

@@ -699,3 +699,73 @@ test('ошибки приложения: из текста убираются л
   assert.equal(w.ErrLog.place('https://toppro.uz/app.js', 12), 'app.js:12');
   assert.equal(w.ErrLog.place('chrome-extension://abc/x.js', 1), null);
 });
+
+test('задача из бота: разбор фразы и проверка суммы договора', async () => {
+  const { reply } = await mod('functions/_lib/botcalc.js');
+  const phrases = ['труба 25х3 200 м по 20300000 за тонну'];
+  const { onRequestGet } = await mod('functions/api/calc.js');
+  const get = q => onRequestGet({ request: new Request('https://toppro.uz/api/calc?q=' + encodeURIComponent(q)) });
+  assert.equal((await get('')).status, 400); assert.equal((await get('что-то непонятное')).status, 404);
+  const j = await (await get(phrases[0])).json(); near(j.task.kg, 325.53, 0.01);
+  const T = window.Task, c0 = T.check(j.task.kg, 20300000);
+  near(c0.net, 6608296, 2); near(c0.gross, 7401292, 3);
+  assert.equal(T.check(j.task.kg, 20300000, 7401292).ok, true); assert.equal(T.check(j.task.kg, 20300000, 7401292).withVat, true);
+  assert.equal(T.check(j.task.kg, 20300000, 6608300).withVat, false);
+  const bad = T.check(j.task.kg, 20300000, 8000000); assert.equal(bad.ok, false); assert.ok(bad.diff > 590000);
+});
+
+test('договор в боте: ИИ только читает, массу и суммы считаем сами', async () => {
+  const C = await mod('functions/_lib/contract.js');
+  const row = (o) => Object.assign({ name: 'Труба 25х3', phrase: 'труба 25х3', length_m: 200, qty: 0, mass_kg: 0, price: 20300000, price_unit: 't', line_sum: 7401292 }, o);
+  const good = C.analyze({ items: [row()], total: 7401292, vat: 'included' });
+  near(good.items[0].calc, 325.53, 0.01); assert.equal(good.items[0].cmp.ok, true); assert.equal(good.items[0].cmp.withVat, true); assert.equal(good.totalCmp.ok, true);
+  assert.match(C.report(good), /325,53 кг[\s\S]*✅ Сумма в договоре 7 401 292 сходится \(с НДС\)[\s\S]*Расхождений не нашёл/);
+  const url = C.buttons(good, 'https://toppro.uz')[0][0].url;
+  assert.equal(decodeURIComponent(url), 'https://toppro.uz/#/task?q=труба 25х3 200 м по 20300000 за тонну&s=7401292');
+  /* завышенная масса: сумма «сходится» с массой поставщика, но не с расчётной */
+  const fat = C.analyze({ items: [row({ mass_kg: 360, line_sum: 8184960 })], total: 9000000 });
+  assert.equal(fat.items[0].cmp.ok, false);
+  assert.match(C.report(fat), /Масса в договоре больше расчётной на 10,6%[\s\S]*⚠️ В договоре 8 184 960[\s\S]*не равно сумме строк[\s\S]*Расхождений: 3/);
+  const other = C.analyze({ items: [row({ name: 'Краска', phrase: '', length_m: 0, qty: 5, price: 1000, price_unit: 'pcs', line_sum: 5000 }), row({ phrase: '', length_m: 0, price_unit: 'unknown' })] });
+  assert.equal(other.items[0].cmp.ok, true); assert.match(C.report(other), /проверить не смог[\s\S]*проверено не всё/);
+  assert.equal(C.looksLikeContract('труба 25х3 200 м по 20300000 за тонну'), false);
+  assert.equal(C.looksLikeContract('Договор поставки. ' + 'Труба стальная 25х3, 200 м, сумма 7401292. '.repeat(6)), true);
+});
+
+test('договор в боте: чтение Word, запрос к Claude, лимиты и доступ', async () => {
+  const C = await mod('functions/_lib/contract.js');
+  const zlib = require('zlib');
+  const xml = Buffer.from('<w:document><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Труба 25х3</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>200 м &amp; НДС</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:document>');
+  const name = Buffer.from('word/document.xml'), z = zlib.deflateRawSync(xml);
+  const le = (n, s) => { const b = Buffer.alloc(s); b.writeUIntLE(n, 0, s); return b; };
+  const local = Buffer.concat([le(0x04034b50, 4), le(20, 2), le(0, 2), le(8, 2), le(0, 4), le(0, 4), le(z.length, 4), le(xml.length, 4), le(name.length, 2), le(0, 2), name, z]);
+  const central = Buffer.concat([le(0x02014b50, 4), le(20, 2), le(20, 2), le(0, 2), le(8, 2), le(0, 4), le(0, 4), le(z.length, 4), le(xml.length, 4), le(name.length, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 4), le(0, 4), name]);
+  const end = Buffer.concat([le(0x06054b50, 4), le(0, 4), le(1, 2), le(1, 2), le(central.length, 4), le(local.length, 4), le(0, 2)]);
+  const bytes = new Uint8Array(Buffer.concat([local, central, end]));
+  const block = await C.fileBlock(bytes, '', 'dogovor.docx');
+  assert.match(block.text, /Труба 25х3 \| 200 м & НДС/);
+  assert.equal((await C.fileBlock(new Uint8Array([37, 80, 68, 70]), 'application/pdf', 'a.pdf')).source.data, 'JVBERg==');
+  assert.equal(await C.fileBlock(new Uint8Array(4), 'application/zip', 'a.zip'), null);
+
+  const { DatabaseSync } = require('node:sqlite');
+  const db = new DatabaseSync(':memory:'); db.exec(fs.readFileSync(path.join(ROOT, 'schema.sql'), 'utf8'));
+  const args = a => (a.length ? [Object.fromEntries(a.map((v, i) => ['?' + (i + 1), v]))] : []);
+  const stmt = (sql, a = []) => ({ bind: (...b) => stmt(sql, b), first: async () => db.prepare(sql).get(...args(a)) || null, run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...args(a)).changes) } }), all: async () => ({ results: db.prepare(sql).all(...args(a)) }) });
+  const env = { DB: { prepare: s => stmt(s) }, ANTHROPIC_API_KEY: 'test-key', TELEGRAM_BOT_TOKEN: 't', ADMIN_TG_IDS: '1' };
+  const { contract } = await mod('functions/api/tg/webhook.js');
+  const sent = [], asked = [], real = global.fetch;
+  global.fetch = async (u, o) => {
+    if (String(u).includes('api.anthropic.com')) { asked.push(JSON.parse(o.body)); return new Response(JSON.stringify({ model: 'claude-opus-5-5', stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 5 }, content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: JSON.stringify({ is_contract: true, currency: 'сум', items: [{ name: 'Труба 25х3', phrase: 'труба 25х3', length_m: 200, qty: 0, mass_kg: 0, price: 20300000, price_unit: 't', line_sum: 7401292 }], total: 7401292, vat: 'included', notes: '' }) }] })); }
+    sent.push(JSON.parse(o.body)); return new Response('{"ok":true}');
+  };
+  try {
+    const msg = id => ({ from: { id }, chat: { id, type: 'private' }, text: 'Договор: труба 25х3, 200 м, сумма 7401292' });
+    await contract(env, msg(555), 1);
+    assert.equal(asked.length, 0); assert.match(sent.at(-1).text, /войдите на toppro\.uz/);
+    await contract(env, msg(1), 2); await contract(env, msg(1), 2);
+    assert.equal(asked.length, 1);
+    assert.equal(asked[0].output_config.format.type, 'json_schema'); assert.equal(asked[0].tool_choice, undefined); assert.equal(asked[0].thinking, undefined);
+    assert.match(sent.at(-1).text, /сходится \(с НДС\)/); assert.match(sent.at(-1).reply_markup.inline_keyboard[0][0].url, /#\/task\?q=/);
+    assert.equal(db.prepare('SELECT SUM(n) AS n FROM ai_usage').get().n, 1);
+  } finally { global.fetch = real; }
+});

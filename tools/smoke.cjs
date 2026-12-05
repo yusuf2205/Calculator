@@ -39,6 +39,7 @@ async function serve() {
       if (u.pathname === '/s/smoketest1') { const r = await view.onRequestGet({ params: { id: 'smoketest1' }, request: new Request('http://127.0.0.1/s/smoketest1'), env }); return send(r.status, r.headers.get('content-type'), await r.text(), { 'content-security-policy': r.headers.get('content-security-policy') || "default-src 'none'" }); }
       if (u.pathname === '/api/lead') { let b = ''; for await (const c of req) b += c; leads.push(JSON.parse(b)); return send(200, TYPES['.json'], '{"ok":true}'); }
       if (u.pathname === '/api/err') { let b = ''; for await (const c of req) b += c; reports.push(JSON.parse(b)); return send(200, TYPES['.json'], '{"ok":true}'); }
+      if (u.pathname === '/api/calc') { const r = await (await import(pathToFileURL(path.join(ROOT, 'functions/api/calc.js')).href)).onRequestGet({ request: new Request('http://127.0.0.1' + req.url) }); return send(r.status, TYPES['.json'], await r.text()); }
       if (u.pathname === '/api/me') return send(200, TYPES['.json'], '{"user":null,"configured":false,"admin":false}');
       if (u.pathname === '/api/my') return send(401, TYPES['.json'], '{"error":"auth"}'); // как на сайте без входа
       if (u.pathname.startsWith('/api/')) return send(200, TYPES['.json'], '{}');
@@ -120,6 +121,29 @@ async function main() {
       await go('#/'); await b.js("window.AppAPI.openWith('metal-weight', { fam: 'steel', shape: 'pipe', d: '57', t: '3.5', len: '12' })");
       await b.until("/55,4\\d/.test(document.body.innerText)", 'масса 12 м трубы 57×3,5');
     });
+    await check('задача из Telegram: расчёт, договор и калькулятор', async () => {
+      await open('/#/task?q=' + encodeURIComponent('труба 25х3 200 м по 20300000 за тонну'));
+      await b.until("document.querySelector('.taskcheck') && /325,53/.test(document.querySelector('.taskres').innerText)", 'расчёт из бота');
+      const put = v => b.js(`(() => { const i = document.querySelector('.taskcheck input[data-k=contract]'); i.value = '${v}'; i.dispatchEvent(new Event('input', { bubbles: true })) })()`);
+      await put('7401292'); await b.until("document.querySelector('.taskverdict.ok')", 'сумма с НДС сходится');
+      await put('8000000'); await b.until("document.querySelector('.taskverdict.bad')", 'расхождение');
+      await b.js("[...document.querySelectorAll('.taskpage button.estbtn')].pop().click()");
+      await b.until("location.hash === '#/metal-weight' && !document.body.classList.contains('taskmode') && /325,5/.test(document.querySelector('#view').innerText) && /6 608 29/.test(document.querySelector('#view').innerText.replace(/\\u00a0/g, ' '))", 'калькулятор с этими размерами');
+    });
+    await check('бот и калькулятор считают одинаково', async () => {
+      const { reply } = await import(pathToFileURL(path.join(ROOT, 'functions/_lib/botcalc.js')).href);
+      const phrases = ['труба 25х3 200 м по 20300000 за тонну', 'профиль 40х20х2 6 м', 'уголок 50х50х5 6 м', 'уголок 63х40х5 6 м', 'швеллер 12 24 м', 'балка 20 12 м', 'балка 20Б1 6 м', 'полоса 40х4 6 м', 'квадрат 20 6 м', 'шестигранник 24 3 м', 'круг 20 6 м', 'арматура 12 100 м по 12000', 'труба алюминий 40х2 10 м', 'труба нержавейка 57х3 6 м', 'труба 57х3,5 500 кг', 'лист 3 мм 1500х6000 2 шт'];
+      await open('/'); await b.until('window.AppAPI', 'приложение');
+      const bad = [];
+      for (const q of phrases) {
+        const r = reply(q);
+        const got = await b.js(`(() => { const c = AppAPI.calcs.find(x => x.id === 'metal-weight'), a = AppAPI.applyValues(c, ${JSON.stringify(r.vals)}), p = AppAPI.preview(c, a.vals); return { ignored: a.ignored, ok: p.ok, items: p.ok ? p.items.map(i => [i.l, i.n]) : p } })()`);
+        const find = l => (got.ok ? (got.items.find(i => i[0] === l) || [])[1] : undefined);
+        const want = r.task.kg, have = / кг/.test(q) ? want : find('Общая масса');
+        if (!got.ok || got.ignored.length || !(Math.abs(have - want) <= Math.max(0.01, want * 0.001)) || (/ кг/.test(q) && !(find('Длина') > 0))) bad.push(q + ' → ' + JSON.stringify(got).slice(0, 200) + ' ожидалось ' + want);
+      }
+      if (bad.length) throw new Error(bad.join('\n      '));
+    });
     await check('очистить «Недавние»', async () => {
       await go('#/metal-weight'); await go('#/');
       await b.until("document.querySelector('.quickbox .quickclear') && document.querySelectorAll('.quickbox .quick a').length", 'список «Недавние»');
@@ -168,7 +192,7 @@ async function main() {
     });
     await check('админка без входа', async () => { await open('/admin.html'); await b.until("/войдите/i.test(document.body.innerText)", 'приглашение войти'); });
     await check('политика конфиденциальности', async () => { await open('/privacy.html'); await b.until("document.body.innerText.length > 400", 'текст'); });
-    console.log(`\nПроверено разделов: ${routes.length} и ещё 11 сценариев. Ошибок: ${fails.length}.`);
+    console.log(`\nПроверено разделов: ${routes.length} и ещё 13 сценариев. Ошибок: ${fails.length}.`);
   } finally {
     await b.close(); server.closeAllConnections(); server.close();
   }
