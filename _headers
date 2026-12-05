@@ -6,7 +6,7 @@
 # защита страниц: откуда можно брать скрипты и куда отправлять запросы; запрет встраивать сайт в чужие страницы.
 # Новый внешний адрес в приложении нужно добавить сюда (иначе браузер его заблокирует). Страницы /s/ задают свои правила сами.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://telegram.org; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; font-src 'self' data: blob: https://cdn.jsdelivr.net; media-src 'self' data: blob:; connect-src 'self' data: blob: https://cdn.jsdelivr.net https://cbu.uz https://api.anthropic.com; frame-src 'self' blob: https://oauth.telegram.org; object-src 'self' blob:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://telegram.org https://static.cloudflareinsights.com; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; font-src 'self' data: blob: https://cdn.jsdelivr.net; media-src 'self' data: blob:; connect-src 'self' data: blob: https://cdn.jsdelivr.net https://cbu.uz https://api.anthropic.com https://cloudflareinsights.com; frame-src 'self' blob: https://oauth.telegram.org; object-src 'self' blob:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   Strict-Transport-Security: max-age=15552000
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff

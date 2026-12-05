@@ -26,6 +26,14 @@ async function main() {
     const h = (await get('/')).headers, miss = ['content-security-policy', 'strict-transport-security', 'x-frame-options', 'x-content-type-options', 'referrer-policy'].filter(k => !h.get(k));
     need(!miss.length, 'нет: ' + miss.join(', '));
   });
+  /* хостинг может сам вставить свой скрипт (например, статистику Cloudflare): защита не должна его блокировать */
+  await check('скрипты на странице разрешены защитой', async () => {
+    const r = await get('/', { headers: { accept: 'text/html', 'user-agent': 'Mozilla/5.0 (check-live) Chrome/130 Safari/537.36' } }), html = await r.text();
+    const rule = /(?:^|;)\s*script-src ([^;]+)/.exec(r.headers.get('content-security-policy') || '');
+    if (!rule) return 'правил нет';
+    const lost = [...new Set([...html.matchAll(/<script[^>]*\ssrc="(https:\/\/[^"\/]+)/g)].map(m => m[1]))].filter(o => !rule[1].split(/\s+/).includes(o));
+    need(!lost.length, 'заблокированы: ' + lost.join(', ') + ' — добавьте в _headers');
+  });
   await check('страница предложения (сервер)', async () => { const r = await get('/s/zzzzzzzz'); need(r.status === 404 && /Havola|404/.test(await r.text()), 'ответ ' + r.status); });
   await check('вход и сервер', async () => { const r = await get('/api/me'); need(r.ok, 'ответ ' + r.status); need((await r.json()).configured, 'вход через Telegram не настроен'); });
   await check('таблицы базы', async () => {
