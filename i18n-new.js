@@ -88,3 +88,19 @@ Object.assign(window.UZ, {
   "сум": "so'm", "стоимость использования": "foydalanish narxi",
   "О проекте": "Loyiha haqida", "Условия": "Shartlar", "Удаление данных": "Ma'lumotlarni o'chirish", "Контакты": "Aloqa"
 });
+
+/* Дата прописью, Мой IP, валюты */
+Object.assign(window.UZ, {
+  "Дата прописью": "Sana so'z bilan",
+  "Дата словами на русском и узбекском: для договоров, актов и доверенностей": "Sana rus va o'zbek tillarida so'z bilan: shartnoma, dalolatnoma va ishonchnomalar uchun",
+  "Дата": "Sana", "Русский (именительный)": "Ruscha (nominativ)", "Русский (родительный: «от …»)": "Ruscha (genitiv: «…dan»)",
+  "Цифрами": "Raqamlarda", "Raqamlarda (o'zbekcha)": "Raqamlarda (o'zbekcha)",
+  "Выберите дату": "Sanani tanlang", "Такой даты нет (поддерживаются годы 1000–9999)": "Bunday sana yo'q (1000–9999 yillar qo'llab-quvvatlanadi)",
+  "Казахстанский тенге": "Qozog'iston tengesi", "Китайский юань": "Xitoy yuani",
+  "Мой IP-адрес": "Mening IP-manzilim",
+  "Внешний адрес, страна и провайдер, сведения о браузере": "Tashqi manzil, mamlakat va provayder, brauzer haqida ma'lumot",
+  "Определяю…": "Aniqlanmoqda…", "Не удалось определить адрес: нужен интернет.": "Manzilni aniqlab bo'lmadi: internet kerak.",
+  "Версия": "Versiya", "Страна": "Mamlakat", "Провайдер": "Provayder", "Язык": "Til", "Часовой пояс": "Vaqt mintaqasi", "Экран": "Ekran", "Браузер": "Brauzer",
+  "📋 Копировать адрес": "📋 Manzilni nusxalash", "↻ Обновить": "↻ Yangilash",
+  "Адрес определяет сервер по вашему запросу и не сохраняет. Страна и провайдер — по данным Cloudflare; город не определяется. Если включён VPN, будет виден адрес VPN.": "Manzilni server so'rovingiz bo'yicha aniqlaydi va saqlamaydi. Mamlakat va provayder — Cloudflare ma'lumotlari bo'yicha; shahar aniqlanmaydi. VPN yoqilgan bo'lsa, VPN manzili ko'rinadi."
+});

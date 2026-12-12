@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path');
 const { load, ROOT } = require('./load.cjs');
 const SITE = 'https://toppro.uz';
-const DYNAMIC = new Set(['dates', 'currency']); // пример зависел бы от даты и курса
+const DYNAMIC = new Set(['dates', 'currency', 'date-words', 'tx-myip']); // пример зависел бы от даты и курса
 
 const L = {
   ru: { app: 'Калькулятор', open: 'Открыть калькулятор', fields: 'Что нужно ввести', example: 'Пример расчёта', given: 'Исходные данные', result: 'Результат', how: 'Как считается', also: 'Другие калькуляторы раздела', all: 'Все калькуляторы', allTitle: 'Все калькуляторы онлайн', allDesc: 'Проценты, суммы прописью, налоги, металл и метизы по ГОСТ, строительство, компьютеры, проверка устройств. Бесплатно и без интернета.', free: 'Бесплатно, в сумах, работает без интернета после первого открытия.', other: 'Oʻzbekcha', suffix: 'онлайн' },

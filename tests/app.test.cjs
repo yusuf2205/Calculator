@@ -769,3 +769,33 @@ test('договор в боте: чтение Word, запрос к Claude, л�
     assert.equal(db.prepare('SELECT SUM(n) AS n FROM ai_usage').get().n, 1);
   } finally { global.fetch = real; }
 });
+
+test('дата прописью (русский и узбекский)', () => {
+  const r = window.dateToWords('2026-12-12');
+  assert.equal(r.ruNom, 'Двенадцатое декабря две тысячи двадцать шестого года');
+  assert.equal(r.ruGen, 'двенадцатого декабря две тысячи двадцать шестого года');
+  assert.equal(r.uz, "Ikki ming yigirma oltinchi yil o'n ikkinchi dekabr");
+  assert.equal(r.digits, '12.12.2026');
+  assert.equal(window.dateToWords('2000-01-01').ruGen, 'первого января двухтысячного года');
+  assert.equal(window.dateToWords('2025-03-23').ruGen, 'двадцать третьего марта две тысячи двадцать пятого года');
+  assert.equal(window.dateToWords('1999-09-03').ruGen, 'третьего сентября тысяча девятьсот девяносто девятого года');
+  assert.ok(window.dateToWords('2026-02-30').error);
+  assert.ok(window.dateToWords('').error);
+});
+
+test('сумма прописью: тенге и юань', () => {
+  const k = window.numToWords('1250000.50', 'kzt');
+  assert.equal(k.ru, 'Один миллион двести пятьдесят тысяч тенге 50 тиынов');
+  const c = window.numToWords('22', 'cny');
+  assert.equal(c.ru, 'Двадцать два юаня 00 фэней');
+  assert.equal(c.uz, 'Yigirma ikki yuan 00 fen');
+});
+
+test('«Мой IP-адрес»: функция возвращает адрес и ничего не хранит', async () => {
+  const { onRequestGet } = await mod('functions/api/ip.js');
+  const r = await onRequestGet({ request: { headers: new Headers({ 'cf-connecting-ip': '203.0.113.7' }), cf: { country: 'UZ', asn: 8193, asOrganization: 'Test ISP' } } });
+  assert.deepEqual(await r.json(), { ip: '203.0.113.7', v6: false, country: 'UZ', asn: 8193, org: 'Test ISP' });
+  assert.equal(r.headers.get('cache-control'), 'no-store');
+  const r6 = await onRequestGet({ request: { headers: new Headers({ 'cf-connecting-ip': '2001:db8::1' }) } });
+  assert.equal((await r6.json()).v6, true);
+});

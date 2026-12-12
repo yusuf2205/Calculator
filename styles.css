@@ -763,3 +763,9 @@ body.taskmode #fab,body.taskmode .morelinks,body.taskmode #foot{display:none}
 .privband li span{font-size:13px;color:var(--mut);line-height:1.35;display:block}
 .privband .privlinks{margin:16px 0 0;font-size:14px}
 .privband .privlinks a{color:var(--pr)}
+
+.ipbox{margin:4px 0 12px}
+.ipbig{font:700 clamp(24px,6vw,36px)/1.2 ui-monospace,Consolas,monospace;letter-spacing:-.02em;margin:6px 0 14px;word-break:break-all;color:var(--pr)}
+.ipline{display:flex;gap:12px;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--bd);font-size:15px}
+.ipline span{color:var(--mut);flex:none}
+.ipline b{text-align:right;font-weight:600;word-break:break-word;min-width:0}

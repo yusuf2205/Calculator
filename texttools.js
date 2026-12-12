@@ -207,6 +207,22 @@
     box.append(field('Направление', dir), field('Текст', src), field('Результат', out), outBar(() => out.value, [['🧹 Очистить текст', 'tx-clean']]), note('Имена и заимствованные слова (ц, ь) проверяйте глазами: из латиницы они восстанавливаются не всегда.'));
   });
 
+  register('tx-myip', 'Мой IP-адрес', 'Внешний адрес, страна и провайдер, сведения о браузере', 'мой ip адрес провайдер what is my ip ip manzil', box => {
+    const out = el('div', 'ipbox');
+    let ip = '';
+    const line = (k, v) => '<div class="ipline"><span>' + esc(tr(k)) + '</span><b>' + esc(v || '—') + '</b></div>';
+    const local = () => line('Язык', navigator.language) + line('Часовой пояс', (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone) + line('Экран', screen.width + '×' + screen.height) + line('Браузер', navigator.userAgent);
+    const load = () => {
+      out.innerHTML = '<p class="hint">' + esc(tr('Определяю…')) + '</p>';
+      fetch('/api/ip', { cache: 'no-store' }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
+        ip = d.ip || '';
+        out.innerHTML = '<div class="ipbig">' + esc(ip || '—') + '</div>' + line('Версия', d.v6 ? 'IPv6' : 'IPv4') + line('Страна', d.country) + line('Провайдер', d.org ? d.org + (d.asn ? ' (AS' + d.asn + ')' : '') : '') + local();
+      }).catch(() => { ip = ''; out.innerHTML = '<p class="hint">' + esc(tr('Не удалось определить адрес: нужен интернет.')) + '</p>' + local(); });
+    };
+    box.append(out, row(btn('📋 Копировать адрес', () => copy(ip), 'pr'), btn('↻ Обновить', load)), note('Адрес определяет сервер по вашему запросу и не сохраняет. Страна и провайдер — по данным Cloudflare; город не определяется. Если включён VPN, будет виден адрес VPN.'));
+    load();
+  }, 'it');
+
   register('tx-layout', 'Исправить раскладку', '«ghbdtn» → «привет», если забыли переключить клавиатуру', 'раскладка клавиатура английская русская abc', box => {
     const src = area(5, 'Вставьте текст'), out = area(5); out.readOnly = true;
     const dir = select([['', 'Определить самому'], ['en2ru', 'Английская → русская'], ['ru2en', 'Русская → английская']], '');
