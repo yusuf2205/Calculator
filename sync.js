@@ -104,7 +104,8 @@
   function paintHeader() {
     const b = document.getElementById('accBtn'); if (!b) return;
     b.classList.toggle('on', !!user); b.title = user ? (user.name || 'Telegram') : tr('Аккаунт');
-    b.textContent = user ? ((user.name || 'T').trim().charAt(0).toUpperCase() || 'T') : '👤';
+    if (user) b.textContent = (user.name || 'T').trim().charAt(0).toUpperCase() || 'T';
+    else b.innerHTML = '<svg class="hi-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-4 4-6 7.5-6s6.3 2 7.5 6"/></svg>';
   }
   let statusEl = null;
   function paintStatus() {

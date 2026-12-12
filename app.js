@@ -319,6 +319,19 @@
     heroSeen.observe(hero);
   }
 
+  /* кнопки приложения: значок в начале подписи выносится в квадратик, удаление и очистка выделяются красным. Делается в одном месте для всех разделов */
+  const BTNS = '.pcbtn,.estbtn,.orderbtn', LEAD = /^\s*((?:\p{Extended_Pictographic}|[＋✓✕▶⏵⏸⏹↩↶↻➤⬇⬆])(?:\uFE0F|\u200D\p{Extended_Pictographic})*)(?=\s*\S)/u;
+  function dressButton(b) {
+    const t = b.firstChild; if (!t || t.nodeType !== 3) return;
+    const m = LEAD.exec(t.nodeValue); if (!m) return;
+    const i = document.createElement('i'); i.className = 'bi'; i.textContent = m[1]; t.nodeValue = t.nodeValue.slice(m[0].length); b.insertBefore(i, t);
+    b.classList.toggle('bad', !b.classList.contains('pr') && /^(🗑|🧹|✕|❌)/u.test(m[1]));
+  }
+  if (window.MutationObserver) new MutationObserver(list => list.forEach(m => {
+    if (m.target.matches && m.target.matches(BTNS)) dressButton(m.target);
+    m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (n.matches(BTNS)) dressButton(n); n.querySelectorAll(BTNS).forEach(dressButton); });
+  })).observe(document.body, { childList: true, subtree: true });
+
   /* раздел ещё не загружен: подключаем и открываем */
   function loadTool(c) {
     const p = el('p', 'empty', esc(tr('Загружаю раздел…'))); view.append(p);
