@@ -929,3 +929,11 @@ test('OGG → MP3 и Excel → CSV: кодирование блоками и э�
   assert.equal(F.rowsToCsv([['a;b', 'c']], ';'), '"a;b";c');
   for (const id of ['fl-ogg2mp3', 'fl-xlsx2csv']) assert.ok(window.CALCS.some(c => c.id === id), id);
 });
+
+test('расход топлива', () => {
+  const f = (x, from, to, extra = {}) => run('fuel', { x, from, to, km: 0, price: 0, ...extra }).res;
+  near(f(8, 'l100', 'kml')[0].v, 12.5, 1e-9); near(f(8, 'l100', 'mpgus')[0].v, 29.4018, .001); near(f(30, 'mpgus', 'l100')[0].v, 7.8405, .001);
+  near(f(10, 'kml', 'l100')[0].v, 10, 1e-9); near(f(40, 'mpguk', 'mpgus')[0].v, 33.3, .05);
+  const t = f(8, 'l100', 'kml', { km: 250, price: 9000 }); near(t.find(r => r.l === 'Топлива на поездку, л').v, 20); near(t.find(r => r.l === 'Стоимость поездки').v, 180000);
+  assert.ok(f(0, 'l100', 'kml').error);
+});

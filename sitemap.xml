@@ -54,6 +54,7 @@
   <url><loc>https://toppro.uz/k/pin-taper</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/concrete</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/converter</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/fuel</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/age</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/date-add</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/days-until</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -234,6 +235,7 @@
   <url><loc>https://toppro.uz/uz/k/pin-taper</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/concrete</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/converter</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/fuel</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/age</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/date-add</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/days-until</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -414,6 +416,7 @@
   <url><loc>https://toppro.uz/en/k/pin-taper</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/en/k/concrete</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/en/k/converter</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/en/k/fuel</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/en/k/age</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/en/k/date-add</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/en/k/days-until</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
