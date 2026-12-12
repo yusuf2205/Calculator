@@ -261,10 +261,14 @@
         /* все инструменты одним списком с фильтром по разделу */
         const catsWith = CATS.filter(c => shown().some(x => x.cat === c.id));
         if (homeState.cat && !catsWith.some(c => c.id === homeState.cat)) homeState.cat = '';
-        const all = el('section', 'allsec'), bar = el('div', 'chips allbar'), grid = el('div', 'grid');
+        const all = el('section', 'allsec'), bar = el('div', 'chips allbar'), grid = el('div', 'catlist');
         const paint = () => {
           grid.innerHTML = '';
-          shown().filter(x => !homeState.cat || x.cat === homeState.cat).forEach(x => grid.append(card(x)));
+          catsWith.filter(c => !homeState.cat || c.id === homeState.cat).forEach(c => {
+            const tools = shown().filter(x => x.cat === c.id), g = el('div', 'grid'), h = el('div', 'cathead');
+            h.innerHTML = `<h3><span class="ico" style="--c:${c.color}" aria-hidden="true">${c.icon}</span>${esc(tr(c.name))}<em>${tools.length}</em></h3><a href="#/c/${c.id}">${esc(tr('Смотреть раздел'))} →</a>`;
+            tools.forEach(x => g.append(card(x))); grid.append(h, g);
+          });
           bar.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', (b.dataset.cat || '') === (homeState.cat || '')));
         };
         const chip = (id, label) => { const b = el('button', 'chip', esc(label)); b.type = 'button'; b.dataset.cat = id; b.onclick = () => { homeState.cat = id; paint(); }; const c = CATS.find(x => x.id === id); if (c) b.style.setProperty('--c', c.color); bar.append(b); };
@@ -332,6 +336,8 @@
     m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (n.matches(BTNS)) dressButton(n); n.querySelectorAll(BTNS).forEach(dressButton); });
   })).observe(document.body, { childList: true, subtree: true });
 
+  window.UZ['Смотреть раздел'] = window.UZ['Смотреть раздел'] || 'Bõlimni kõriş';
+
   /* раздел ещё не загружен: подключаем и открываем */
   function loadTool(c) {
     const p = el('p', 'empty', esc(tr('Загружаю раздел…'))); view.append(p);
@@ -360,6 +366,7 @@
     if (c.custom === 'basic') return basic(box);
     if (c.custom === 'devtest' && window.DevTests) return window.DevTests.open(c.id, box);
     if (c.custom === 'tool' && window.Tools) return window.Tools.open(c.id, box);
+    if (c.id === 'num2words' && window.Amount) { wrap.remove(); leaveKey = 'v2:' + c.id; return window.Amount.open(view, store.get('v2:' + c.id) || {}); }
 
     const vals = store.get('v2:' + c.id) || {};
     leaveKey = 'v2:' + c.id;
@@ -632,6 +639,8 @@
   let leaveKey = null, lastPage = '';
   function route() {
     drawFab(); watchHero(null);
+    const sum = /^#\/num2words\?(.*)$/.exec(location.hash);
+    if (sum) { store.set('v2:num2words', Object.fromEntries(new URLSearchParams(sum[1]))); history.replaceState(null, '', '#/num2words'); }
     const id = location.hash.replace(/^#\//, '');
     const c = CALCS.find(x => x.id === id);
     if (leaveKey && leaveKey !== 'v2:' + id) { try { localStorage.removeItem(leaveKey); } catch (e) { /* ignore */ } leaveKey = null; }

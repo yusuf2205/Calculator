@@ -986,3 +986,15 @@ test('повторы скрыты из списков, их замена ест�
   const home = require('fs').readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.ok(!home.includes('/k/sheet-hot"') && home.includes('/k/metal-weight"'));
 });
+
+test('сумма прописью: копейки, НДС, предоплата и формулировки', () => {
+  const A = window.Amount, o = { cur: 'uzs', lang: 'ru', kase: 'first', minorWords: false };
+  assert.equal(A.toCents('1 250 000,505'), 125000051n);
+  assert.equal(A.toCents('абв'), null);
+  assert.equal(A.vat(54345334500n, 'incl', 12).tax, 5822714411n);
+  assert.equal(A.vat(10000n, 'add', 12).total, 11200n);
+  assert.deepEqual(plain(A.split(10001n, 30).map(String)), ['3000', '7001']);
+  assert.equal(A.say(100n, o).contract, '1,00 (Один) сум 00 тийинов');
+  assert.equal(A.say(100202n, { ...o, cur: 'rub', minorWords: true }).words, 'Одна тысяча два рубля две копейки');
+  assert.equal(A.say(900n, { ...o, lang: 'cyr' }).words, 'Тўққиз сўм 00 тийин');
+});

@@ -199,12 +199,36 @@
   /* ───────────── страницы инструментов ───────────── */
   const outBar = (get, targets) => row(btn('📋 Копировать', () => copy(get()), 'pr'), navigator.share ? btn('↗ Поделиться', () => { const t = get(); if (t) navigator.share({ text: t }).catch(() => {}); }) : null, ...(targets || []).map(([label, id]) => btn(label, () => { const t = get(); if (t) pass(t, id); })));
 
+  /* латиница по прежнему алфавиту: õ → oʻ, ş → sh (внутри слова из заглавных — SH) */
+  const OLD = { õ: 'oʻ', ğ: 'gʻ', ş: 'sh', ç: 'ch' };
+  const toOld = s => String(s).replace(/[õğşç]/gi, (m, i, all) => { const o = OLD[m.toLowerCase()]; if (m === m.toLowerCase()) return o; const next = all[i + 1] || '', prev = all[i - 1] || ''; return isUpper(next) || (!isLetter(next) && isUpper(prev)) ? o.toUpperCase() : o.charAt(0).toUpperCase() + o.slice(1); });
   register('tx-translit', 'Латиница ↔ кириллица (узбекский)', 'Переводит узбекский текст с учётом o‘, g‘, sh и ch', 'транслит транслитерация узбекский lotin kirill krill o‘girish', box => {
-    const src = area(7, 'Вставьте текст'), out = area(7); out.readOnly = true;
-    const dir = select([['auto', 'Определить самому'], ['lat', 'В латиницу'], ['cyr', 'В кириллицу']], 'auto');
-    const run = () => { const t = src.value; const to = dir.value === 'auto' ? (mostlyCyrillic(t) ? 'lat' : 'cyr') : dir.value; out.value = to === 'lat' ? toLatin(t) : toCyrillic(t); };
-    src.oninput = dir.onchange = run; src.value = take(); run();
-    box.append(field('Направление', dir), field('Текст', src), field('Результат', out), outBar(() => out.value, [['🧹 Очистить текст', 'tx-clean']]), note('Имена и заимствованные слова (ц, ь) проверяйте глазами: из латиницы они восстанавливаются не всегда.'));
+    box.classList.add('tl');
+    let dir = 'auto', alpha = 'new';
+    const src = area(7, 'Вставьте или напечатайте текст на узбекском'), out = el('div', 'tl-out'), head = el('small'), info = el('p', 'hint');
+    /* ряд переключателей: выбран один */
+    const seg = (items, get, set) => { const g = el('div', 'am-seg'); g.setAttribute('role', 'group'); const paint = () => [...g.children].forEach((b, i) => b.setAttribute('aria-pressed', items[i][0] === get())); items.forEach(([v, name]) => { const b = el('button', '', esc(tr(name))); b.type = 'button'; b.onclick = () => { set(v); paint(); run(); }; g.append(b); }); paint(); return g; };
+    const dirs = seg([['auto', 'Само'], ['lat', 'В латиницу'], ['cyr', 'В кириллицу']], () => dir, v => { dir = v; });
+    const alphabet = seg([['new', 'Новый: õ ğ ş ç'], ['old', 'Прежний: oʻ gʻ sh ch']], () => alpha, v => { alpha = v; });
+    let result = '';
+    function run() {
+      const text = src.value, to = dir === 'auto' ? (mostlyCyrillic(text) ? 'lat' : 'cyr') : dir;
+      result = to === 'lat' ? (alpha === 'old' ? toOld(toLatin(text)) : toLatin(text)) : toCyrillic(text);
+      alphabet.hidden = to !== 'lat';
+      head.textContent = tr(to === 'lat' ? 'Латиницей' : 'Кириллицей');
+      out.textContent = result || tr('Здесь появится перевод'); out.classList.toggle('empty', !result);
+      const s = stats(text); info.textContent = text ? tr('Слов') + ': ' + s.words + ', ' + tr('знаков') + ': ' + s.chars : '';
+    }
+    const file = el('input'); file.type = 'file'; file.accept = '.txt,.csv,.md,text/plain'; file.hidden = true;
+    file.onchange = async () => { const f = file.files[0]; file.value = ''; if (!f) return; if (f.size > 1e6) { toast('Файл больше 1 МБ'); return; } src.value = await f.text(); run(); };
+    const paste = navigator.clipboard && navigator.clipboard.readText ? btn('📥 Вставить', () => navigator.clipboard.readText().then(x => { src.value = x; run(); }).catch(() => toast('Браузер не разрешил вставку'))) : null;
+    src.oninput = run; src.value = take();
+    const result_ = el('div', 'tl-res'); result_.append(head, out, outBar(() => result, []), row(
+      btn('💾 Скачать', () => { if (result) download(new Blob([result], { type: 'text/plain;charset=utf-8' }), 'matn.txt'); }),
+      btn('⇅ Перевести обратно', () => { if (!result) return; src.value = result; dir = 'auto'; [...dirs.children].forEach((b, i) => b.setAttribute('aria-pressed', !i)); run(); })));
+    box.append(dirs, alphabet, field('Текст на узбекском', src), row(paste, btn('📄 Открыть файл', () => file.click()), btn('🧹 Очистить', () => { src.value = ''; run(); src.focus(); }), btn('Пример', () => { src.value = 'Салом, дунё! Ўзбекистон Республикаси'; run(); })), file, info, result_,
+      note('Апостроф в oʻ и gʻ подходит любой. Имена и заимствованные слова (ц, ь) проверяйте глазами: из латиницы они восстанавливаются не всегда.'));
+    run();
   }, 'text');
 
   register('tx-myip', 'Мой IP-адрес', 'Внешний адрес, страна и провайдер, сведения о браузере', 'мой ip адрес провайдер what is my ip ip manzil', box => {
@@ -325,7 +349,8 @@
     box.append(field('Язык на фото', lsel), filePick('Выбрать фото', true, run), status, field('Распознанный текст', out), outBar(() => out.value, [['🧹 Очистить текст', 'tx-clean'], ['🔤 Латиница ↔ кириллица', 'tx-translit']]), note('Фото никуда не отправляется: текст распознаётся на вашем устройстве.'));
   }, 'text');
 
-  window.ToolKit = { pass, take, tr, esc, el, btn, row, note, field, input, area, select, check, grid, toast, copy, download, canShareFiles, filePick, register, words };
+  words({"Само":"Õzi","Новый: õ ğ ş ç":"Yangi: õ ğ ş ç","Прежний: oʻ gʻ sh ch":"Eski: oʻ gʻ sh ch","Вставьте или напечатайте текст на узбекском":"Õzbekça matnni qõying yoki yozing","Латиницей":"Lotinda","Кириллицей":"Kirillda","Здесь появится перевод":"Tarjima şu yerda çiqadi","Текст на узбекском":"Õzbekça matn","Файл больше 1 МБ":"Fayl 1 MB dan katta","📥 Вставить":"📥 Qõyiş","Браузер не разрешил вставку":"Brauzer qõyişga ruxsat bermadi","⇅ Перевести обратно":"⇅ Orqaga õgiriş","📄 Открыть файл":"📄 Fayl oçiş","Апостроф в oʻ и gʻ подходит любой. Имена и заимствованные слова (ц, ь) проверяйте глазами: из латиницы они восстанавливаются не всегда.":"oʻ va gʻ da istalgan apostrof bõladi. Ism va özlaşma sõzlarni (ц, ь) kõz bilan tekşiring.","Смотреть раздел":"Bõlimni kõriş"});
+  window.ToolKit = { toLatin, toCyrillic, pass, take, tr, esc, el, btn, row, note, field, input, area, select, check, grid, toast, copy, download, canShareFiles, filePick, register, words };
   window.Tools = { open };
   window.TextTools = { toLatin, toCyrillic, fixLayout, clean, CASES, stats, marks, fill, formModel, FORMS };
 
