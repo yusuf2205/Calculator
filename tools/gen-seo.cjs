@@ -3,6 +3,7 @@
 const fs = require('fs'), path = require('path');
 const { load, ROOT } = require('./load.cjs');
 const SITE = 'https://toppro.uz';
+const EXAMPLE_NOW = Date.UTC(2026, 0, 15, 12); // «сегодня» в примерах; полдень, чтобы дата не зависела от часового пояса
 const DYNAMIC = new Set(['dates', 'currency', 'date-words', 'tx-myip']); // пример зависел бы от даты и курса
 
 const L = {
@@ -40,7 +41,7 @@ ${body}
 }
 
 function build() {
-  const app = load(), { window, tr, fmt } = app, out = new Map();
+  const app = load({ now: EXAMPLE_NOW }), { window, tr, fmt } = app, out = new Map();
   const cats = window.CATS, calcs = window.CALCS, listed = calcs.filter(c => !window.DUPS[c.id]);   // повторы не попадают в списки, но их страницы остаются
   const ic = icon => `<span class="i" aria-hidden="true">${icon || ''}</span>`;
   for (const lang of LANGS) {

@@ -226,10 +226,10 @@
       const hot = byId(TRENDING);
       if (hot.length) {
         const row = el('div', 'trend', `<span>${esc(tr('Популярное'))}</span>`);
-        hot.forEach(x => { const a = el('a', '', esc(tr(x.title))); a.href = '#/' + x.id; row.append(a); });
+        hot.forEach(x => { const cat = CATS.find(c => c.id === x.cat) || {}, a = el('a', '', `<i aria-hidden="true">${iconOf(x, cat)}</i><b>${esc(tr(x.title))}</b>`); a.href = '#/' + x.id; row.append(a); });
         hero.append(row);
       }
-      hero.append(el('p', 'herostat', `<b>${shown().length}</b> ${esc(tr('инструментов'))} · <b>${CATS.length}</b> ${esc(tr('разделов'))} · ${esc(tr('на устройстве'))} · ${esc(tr('без регистрации'))}`));
+      hero.append(el('p', 'herostat', [`<b>${shown().length}</b> ${esc(tr('инструментов'))}`, `<b>${CATS.length}</b> ${esc(tr('разделов'))}`, esc(tr('на устройстве')), esc(tr('без регистрации'))].map(x => `<span>${x}</span>`).join('')));
     }
     const acts = el('div', 'heroacts'), agent = el('a', 'askbtn', '🤖 ' + esc(tr('ИИ-агент'))), ask = el('button', 'askbtn', '✨ ' + esc(tr('Описать задачу или вставить скриншот')));
     agent.href = '#/ai-agent'; ask.type = 'button'; ask.onclick = () => window.openAgent && window.openAgent();
@@ -267,7 +267,7 @@
           shown().filter(x => !homeState.cat || x.cat === homeState.cat).forEach(x => grid.append(card(x)));
           bar.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', (b.dataset.cat || '') === (homeState.cat || '')));
         };
-        const chip = (id, label) => { const b = el('button', 'chip', esc(label)); b.type = 'button'; b.dataset.cat = id; b.onclick = () => { homeState.cat = id; paint(); }; bar.append(b); };
+        const chip = (id, label) => { const b = el('button', 'chip', esc(label)); b.type = 'button'; b.dataset.cat = id; b.onclick = () => { homeState.cat = id; paint(); }; const c = CATS.find(x => x.id === id); if (c) b.style.setProperty('--c', c.color); bar.append(b); };
         chip('', tr('Все'));
         catsWith.forEach(c => chip(c.id, tr(c.name)));
         all.append(el('h2', 'cat plain', `${esc(tr('Все инструменты'))}<em>${shown().length}</em>`), bar, grid);

@@ -12,6 +12,8 @@ function load(hooks = {}) {
     localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k), key: i => [...store.keys()][i] ?? null, get length() { return store.size; } },
     document: { addEventListener() {}, getElementById: () => null, querySelector: () => null, createElement: () => ({ style: {}, append() {}, setAttribute() {} }), body: { append() {} } },
   };
+  /* hooks.now: постоянное «сегодня», чтобы примеры на страницах для поиска не менялись каждый день */
+  if (hooks.now) ctx.Date = class extends Date { constructor(...a) { if (a.length) super(...a); else super(hooks.now); } static now() { return hooks.now; } };
   vm.createContext(ctx);
   /* в браузере window и есть глобальный объект: делаем свойства window видимыми как глобальные */
   const sync = () => Object.keys(window).forEach(k => { if (!(k in ctx)) ctx[k] = window[k]; });
