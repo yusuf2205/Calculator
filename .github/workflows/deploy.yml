@@ -42,8 +42,7 @@ jobs:
           set +e
           node tools/smoke.cjs > smoke.log 2>&1; code=$?
           tail -n 60 smoke.log
-          if [ $code -ne 0 ]; then echo "::error title=smoke::$(grep -v '^$' smoke.log | tail -n 12 | tr '
-' ' ' | cut -c1-1200)"; fi
+          if [ $code -ne 0 ]; then echo "::error title=smoke::$(grep -v '^$' smoke.log | tail -n 12 | paste -sd' ' - | cut -c1-1200)"; fi
           exit $code
 
   deploy:
