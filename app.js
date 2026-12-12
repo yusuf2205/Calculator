@@ -234,7 +234,7 @@
     const acts = el('div', 'heroacts'), agent = el('a', 'askbtn', '🤖 ' + esc(tr('ИИ-агент'))), ask = el('button', 'askbtn', '✨ ' + esc(tr('Описать задачу или вставить скриншот')));
     agent.href = '#/ai-agent'; ask.type = 'button'; ask.onclick = () => window.openAgent && window.openAgent();
     if (window.AIAgent) acts.append(agent); acts.append(ask); hero.append(acts);
-    view.append(hero);
+    view.append(hero); watchHero(hero);
     const desk = el('div', 'desk'); if (!cur) view.append(desk);
     const drawDesk = () => { desk.hidden = !!input.value.trim(); };
     if (!cur) { quickBlock(desk); if (window.AIAgent) todayBlock(desk); }
@@ -309,6 +309,15 @@
     box.append(today);
   }
   const drawFab = () => { const f = $('#fab'); if (!f) return; f.hidden = !window.AIAgent || /^#\/ai-(agent|chat)$/.test(location.hash); f.querySelector('b').textContent = tr('ИИ-агент'); };
+
+  /* в верхнем блоке своя кнопка агента: плавающая прячется, пока блок виден, и не закрывает кнопки */
+  let heroSeen = null;
+  function watchHero(hero) {
+    const f = $('#fab'); if (heroSeen) heroSeen.disconnect(); heroSeen = null; if (!f) return; f.classList.remove('away');
+    if (!hero || !window.AIAgent || !window.IntersectionObserver) return;
+    heroSeen = new IntersectionObserver(es => f.classList.toggle('away', es[es.length - 1].isIntersecting), { rootMargin: '-60px 0px 0px 0px' });
+    heroSeen.observe(hero);
+  }
 
   /* раздел ещё не загружен: подключаем и открываем */
   function loadTool(c) {
@@ -609,7 +618,7 @@
   /* введённые значения не сохраняются между заходами: при уходе со страницы калькулятора поля очищаются */
   let leaveKey = null, lastPage = '';
   function route() {
-    drawFab();
+    drawFab(); watchHero(null);
     const id = location.hash.replace(/^#\//, '');
     const c = CALCS.find(x => x.id === id);
     if (leaveKey && leaveKey !== 'v2:' + id) { try { localStorage.removeItem(leaveKey); } catch (e) { /* ignore */ } leaveKey = null; }
