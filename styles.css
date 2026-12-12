@@ -833,3 +833,42 @@ a.card b{line-height:1.3}a.card small{font-size:13px}
 @media(min-width:721px){.allbar{flex-wrap:wrap;overflow:visible;padding-top:0}}
 @media(max-width:560px){.tiles.slim a.tile{padding:12px;gap:8px}.tiles.slim a.tile .ico{width:42px;min-width:42px;height:42px;font-size:20px}.tiles.slim a.tile em{top:12px;right:12px}}
 @media(prefers-reduced-motion:reduce){a.tile,a.card{transition:none}a.tile:hover,a.card:hover{transform:none}}
+
+/* окно чата ИИ: шапка, «Популярное», строка ввода */
+body:has(.panel.sc) .head>.ico,body:has(.panel.sc) .head>div{display:none}
+body:has(.panel.sc) .head{justify-content:flex-end;margin:-40px 0 10px;min-height:44px}
+.panel.sc{border-radius:28px;padding:18px 20px 20px;box-shadow:0 24px 50px -34px rgba(30,41,90,.45)}
+.sc-head,.sc .chhead{display:flex;align-items:center;gap:8px;min-height:44px}
+.sc-head b,.sc .chhead b{flex:1;min-width:0;font-size:20px;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-i{flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
+.sc-i:hover,.sc-i[aria-expanded=true]{background:var(--key)}
+.sc svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sc-panel,.sc .chtools{margin:8px 0 4px;padding:10px 12px;border:1px solid var(--bd);border-radius:18px}
+.sc-panel[hidden],.sc .chtools[hidden]{display:none}
+.sc-panel .aiset{border:0;padding:0;margin:0}
+.sc .chfeed{height:auto;min-height:300px;max-height:58vh;margin:6px 0 0;padding:6px 0;border:0;border-radius:0}
+.sc-trend{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.sc-trend p{margin:6px 0 2px;font-size:15px;font-weight:600;color:var(--mut)}
+.sc-trend button{max-width:min(100%,460px);padding:13px 20px;border:0;border-radius:24px;background:var(--key);color:#0b74d1;font:inherit;font-size:15px;line-height:1.35;text-align:left;cursor:pointer}
+.sc-trend button:hover{background:color-mix(in srgb,#0b74d1 12%,var(--key))}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .sc-trend button{color:#6cc0ff}}
+:root[data-theme=dark] .sc-trend button{color:#6cc0ff}
+.sc .chempty{margin:auto 0 0;padding-top:14px;text-align:left;font-size:13px}
+.sc .chinput{margin-top:10px}
+.sc-compose{display:flex;align-items:flex-end;gap:10px}
+.sc-field{flex:1;min-width:0;display:flex;align-items:flex-end;gap:2px;padding:6px;border-radius:28px;background:var(--key)}
+.sc-field:focus-within{box-shadow:0 0 0 2px var(--pr)}
+.sc .sc-field textarea{flex:1;width:auto;min-width:0;min-height:40px;max-height:160px;margin:0;padding:9px 4px;border:0;border-radius:0;background:none;box-shadow:none;outline:0;color:inherit;font:inherit;font-size:16px;line-height:22px;resize:none}
+.sc-field .sc-i{color:var(--mut)}
+.sc-field .sc-i:hover{color:var(--tx);background:var(--card)}
+.sc-field .sc-mic.on{color:var(--err);animation:agpulse 1s infinite}
+.sc-orb{flex:none;display:grid;place-items:center;width:52px;height:52px;padding:0;border:0;border-radius:50%;color:#fff;cursor:pointer;background:radial-gradient(circle at 28% 28%,#f5b8ee,transparent 55%),radial-gradient(circle at 75% 75%,#67d8f5,transparent 60%),linear-gradient(135deg,#a78bfa,#6366f1);box-shadow:0 10px 22px -10px #7c6cf0;transition:transform .15s}
+.sc-orb:hover{transform:scale(1.06)}
+.sc-orb[hidden]{display:none}
+.sc-orb svg{filter:drop-shadow(0 1px 2px rgba(30,20,90,.55))}
+.sc button:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
+.sc .chat{display:block}
+.sc .chside{display:none;width:auto;margin-bottom:10px;padding:10px 12px;border:1px solid var(--bd);border-radius:18px}
+.sc .chside.open{display:block}
+@media(max-width:520px){.panel.sc{padding:12px 12px 14px;border-radius:24px}.sc .chfeed{min-height:46vh}.sc-orb{width:48px;height:48px}}
+@media(prefers-reduced-motion:reduce){.sc-orb{transition:none}.sc-orb:hover{transform:none}}

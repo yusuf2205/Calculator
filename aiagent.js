@@ -272,8 +272,9 @@
   function card(title, ...nodes) { const c = el('div', 'agcard'); c.append(el('b', '', esc(title)), ...nodes.filter(Boolean)); return c; }
 
   K.register('ai-agent', 'ИИ-агент', 'Поручите задачу: считает, планирует, ищет в интернете, готовит файлы и сообщения', 'агент ассистент ии помощник задача исследование agent yordamchi', box => {
-    box.classList.add('chatbox');
-    const tabs = el('div', 'aitabs'), about = el('p', 'hint'), opts = el('div'), plan = el('div', 'agplan'), feed = el('div', 'chfeed agfeed'), confirmBox = el('div'), filesBox = el('div', 'aifiles'), ta = K.area(3, 'Что поручить? (Ctrl+Enter — запустить)'), status = el('p', 'hint'), hist = el('details', 'aihist'), histList = el('div');
+    box.classList.add('chatbox', 'sc');
+    const UI = AI.chatUi, title = el('b'), drawer = el('div', 'sc-panel'), setup = el('div', 'sc-panel');
+    const tabs = el('div', 'aitabs'), about = el('p', 'hint'), opts = el('div'), plan = el('div', 'agplan'), feed = el('div', 'chfeed agfeed'), confirmBox = el('div'), filesBox = el('div', 'aifiles'), ta = K.area(1, 'Чем помочь?'), status = el('p', 'hint'), hist = el('details', 'aihist'), histList = el('div');
     ta.spellcheck = true;
     let mode = 'assistant', files = [];
     const draft = { perm: 'ask', web: false, data: false, model: AI.defModel() };
@@ -283,10 +284,11 @@
       tabs.innerHTML = '';
       Object.entries(MODES).forEach(([id, m]) => { const b = el('button', id === mode ? 'on' : '', esc(m.icon + ' ' + tr(m.name))); b.type = 'button'; b.onclick = () => { if (id === mode) return; mode = id; openId = null; draw(); }; tabs.append(b); });
       about.textContent = tr(MODES[mode].about);
+      title.textContent = tr(mode === 'assistant' ? 'ИИ-агент' : MODES[mode].name);
     }
     function drawOpts() {
       opts.innerHTML = '';
-      const s = cur(), t = s || draft, d = el('details', 'aiset');
+      const s = cur(), t = s || draft, d = el('details', 'aiset'); d.open = true;
       const perm = K.select(PERMS, t.perm), model = K.select(AI.models(), AI.pickModel(t.model)), web = K.check('Разрешить поиск в интернете', MODES[mode].web || t.web), data = K.check('Разрешить читать мои задачи, деньги, смету, клиентов', t.data);
       perm.onchange = () => { t.perm = perm.value; if (s) persist(s); drawOpts(); };
       model.onchange = () => { draft.model = model.value; };
@@ -305,7 +307,7 @@
       feed.innerHTML = ''; feed.classList.toggle('empty', !s);
       if (!s) {
         const ex = { assistant: ['Посчитай вес 12 м трубы 57×3,5', 'Напомни завтра в 10:00 позвонить поставщику', 'Запиши расход 250 000 сум на транспорт'], agent: ['Составь смету забора 30 м из профтрубы и подготовь письмо заказчику', 'Разбери мои расходы за месяц и сделай отчёт в Excel', 'Составь план запуска небольшой пекарни с задачами по датам'], research: ['Сравни цены и поставщиков арматуры в Ташкенте', 'Какие налоги платит ИП в Узбекистане сейчас', 'Чем отличается бетон М300 от М350 по нормам'] }[mode];
-        feed.append(el('p', 'chempty', esc(tr('Например:'))), ...ex.map(x => K.btn(x, () => { ta.value = tr(x); ta.focus(); })));
+        feed.append(UI.trending(ex, x => { ta.value = x; UI.grow(ta); ta.focus(); }));
       } else s.log.forEach(e => feed.append(entry(e)));
       if (s && running(s) && !waits.has(s.id)) feed.append(el('div', 'chwait', esc(tr(s.searching ? 'Ищу в интернете…' : 'Агент работает…'))));
       if (bottom) feed.scrollTop = feed.scrollHeight;
@@ -322,7 +324,7 @@
       hist.querySelector('summary').textContent = tr('История задач') + ' (' + l.length + ')';
       l.slice(0, 50).forEach(s => {
         const r = el('div', 'aihrow'), o = el('button', 'aihopen', `<b>${MODES[s.mode].icon} ${esc(s.title || tr('Без названия'))}</b><small>${esc(new Date(s.t).toLocaleString('ru-RU'))}${running(s) ? ' · ' + esc(tr('выполняется')) : ''}</small>`), x = el('button', 'aihdel', '✕'); o.type = x.type = 'button';
-        o.onclick = () => { openId = s.id; mode = s.mode; draw(); feed.scrollTop = feed.scrollHeight; };
+        o.onclick = () => { openId = s.id; mode = s.mode; show(drawer, false); draw(); feed.scrollTop = feed.scrollHeight; };
         x.onclick = () => { if (!confirm(tr('Удалить эту задачу?'))) return; const j = jobOf(s); if (j) j.stop(); sessions.splice(sessions.indexOf(s), 1); AI.store.del('agent', s.id); if (openId === s.id) openId = null; draw(); };
         r.append(o, x); histList.append(r);
       });
@@ -347,26 +349,32 @@
       let s = cur();
       if (s && running(s)) { K.toast('Дождитесь ответа или остановите'); return; }
       if (!s) { s = Object.assign(newSession(mode), draft); sessions.push(s); openId = s.id; }
-      start(s, text, files); ta.value = ''; files = []; status.textContent = ''; drawFiles(); draw(); feed.scrollTop = feed.scrollHeight; watch(s);
+      start(s, text, files); ta.value = ''; UI.grow(ta); files = []; status.textContent = ''; drawFiles(); draw(); feed.scrollTop = feed.scrollHeight; watch(s);
     }
     const drawFiles = () => { filesBox.innerHTML = ''; files.forEach((f, i) => { const c = el('span', 'aichip', '📎 ' + esc(f.name)), x = el('button', '', '✕'); x.type = 'button'; x.onclick = () => { files.splice(i, 1); drawFiles(); }; c.append(x); filesBox.append(c); }); };
     const picker = el('input'); picker.type = 'file'; picker.accept = AI.FILE_ACCEPT; picker.multiple = true; picker.hidden = true;
     picker.onchange = async () => { const l = [...picker.files]; picker.value = ''; for (const f of l) { if (files.length >= 8) { K.toast('Не более 8 файлов в сообщении'); break; } status.textContent = tr('Читаю файл…'); try { files.push(await AI.readFile(f)); status.textContent = ''; drawFiles(); } catch (e) { status.textContent = '⚠ ' + f.name + ': ' + (e.message || e); } } };
     ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); go(); } });
-    const goBtn = K.btn('🚀 Запустить', go, 'pr'), stopBtn = K.btn('⏹ Остановить', () => { const j = cur() && jobOf(cur()); if (j) j.stop(); });
+    const goBtn = UI.iconBtn('up', 'Запустить', go, 'sc-orb'), stopBtn = UI.iconBtn('stop', 'Остановить', () => { const j = cur() && jobOf(cur()); if (j) j.stop(); }, 'sc-orb');
     stopBtn.hidden = true;
     const keys = AI.keyBox(() => { status.textContent = ''; });
     hist.append(el('summary'), histList);
     const links = el('div', 'dtrow'); [['#/ai-auto', '⏰ Автоматизации'], ['#/wk-tasks', '🗓 Планировщик'], ['#/wk-connect', '🔌 Связь']].forEach(([h, n]) => { const a = el('a', 'pcbtn', esc(tr(n))); a.href = h; links.append(a); });
-    const compose = el('div', 'chinput'); compose.append(filesBox, ta, K.row(goBtn, stopBtn, K.btn('📎 Файл', () => picker.click()), AI.mic(ta), K.btn('＋ Новая задача', () => { openId = null; draw(); ta.focus(); })), picker, status);
-    box.append(tabs, about, opts, plan, feed, confirmBox, compose, hist, links, keys);
+    const compose = el('div', 'chinput'); compose.append(filesBox, UI.composer(ta, goBtn, stopBtn, () => picker.click()), picker, status);
+    /* шапка: слева режимы и история, справа права и настройки */
+    const menuBtn = UI.iconBtn('menu', 'Меню', () => show(drawer, drawer.hidden)), moreBtn = UI.iconBtn('more', 'Права и настройки', () => show(setup, setup.hidden));
+    function show(panel, on) { drawer.hidden = !(on && panel === drawer); setup.hidden = !(on && panel === setup); menuBtn.setAttribute('aria-expanded', !drawer.hidden); moreBtn.setAttribute('aria-expanded', !setup.hidden); }
+    const head = el('div', 'sc-head'); head.append(menuBtn, title, moreBtn); show(drawer, false);
+    drawer.append(tabs, about, K.row(K.btn('＋ Новая задача', () => { openId = null; show(drawer, false); draw(); ta.focus(); }, 'pr')), hist, links);
+    setup.append(opts);
+    box.append(head, drawer, setup, plan, feed, confirmBox, compose, keys);
 
     load().then(() => {
       const p = pending; pending = null;
       if (p) { openId = null; mode = p.mode; ta.value = p.text; files = p.files.slice(0, 8); }
       else if (cur()) mode = cur().mode;
       else { const live = sessions.find(running); if (live) { openId = live.id; mode = live.mode; } }
-      drawFiles(); draw(); feed.scrollTop = feed.scrollHeight;
+      drawFiles(); draw(); UI.grow(ta); feed.scrollTop = feed.scrollHeight;
       if (p && p.auto && (p.text || files.length)) go();
     });
   }, 'ai');

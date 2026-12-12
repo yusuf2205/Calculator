@@ -395,7 +395,34 @@
   }
   if (window.addEventListener) window.addEventListener('beforeunload', e => { if ([...jobs.values()].some(j => j.running)) { e.preventDefault(); e.returnValue = ''; } });
 
-  window.AI = { MODELS, models, pickModel, EFFORTS, S, ready, why, refresh, send, errorText, defModel, uid, keyBox, collector, textOf, sourcesOf, requestBody, stream, markdown, show, diff, diffHtml, readFile, blockOf, FILE_ACCEPT, mic, store, jobs, job, notifyToggle };
+  /* ───── вид окна чата: шапка, «Популярное», строка ввода с микрофоном и круглой кнопкой ───── */
+  const ICONS = {
+    menu: '<path d="M5 9h14M5 15h9"/>', more: '<path d="M12 5.5v.01M12 12v.01M12 18.5v.01" stroke-width="3.2"/>',
+    clip: '<path d="M19 11.5l-6.8 6.8a4.2 4.2 0 0 1-6-6l7.4-7.3a2.8 2.8 0 0 1 4 4l-7.4 7.3a1.4 1.4 0 0 1-2-2l6.5-6.4"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+    up: '<path d="M12 19V5M6 11l6-6 6 6"/>', stop: '<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/>',
+  };
+  const svg = n => '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[n] + '</svg>';
+  function dress(b, icon, label, cls) { b.type = 'button'; b.className = cls || 'sc-i'; b.innerHTML = svg(icon); b.title = tr(label); b.setAttribute('aria-label', b.title); return b; }
+  const iconBtn = (icon, label, fn, cls) => { const b = dress(el('button'), icon, label, cls); b.onclick = fn; return b; };
+  function grow(ta) { ta.style.height = 'auto'; if (ta.scrollHeight) ta.style.height = Math.min(ta.scrollHeight, 160) + 'px'; }
+  function composer(ta, send, stop, attach) {
+    const row = el('div', 'sc-compose'), field = el('div', 'sc-field'), voice = mic(ta);
+    ta.rows = 1; ta.title = tr('Ctrl+Enter — отправить'); ta.addEventListener('input', () => grow(ta));
+    field.append(iconBtn('clip', 'Прикрепить файл', attach), ta);
+    if (voice) field.append(dress(voice, 'mic', 'Диктовать', 'sc-i sc-mic'));
+    row.append(field, send, stop); return row;
+  }
+  /* готовые вопросы, пока переписка пуста */
+  function trending(list, pick) {
+    const box = el('div', 'sc-trend'); box.append(el('p', '', esc(tr('Популярное'))));
+    list.forEach(x => { const b = el('button', '', esc(tr(x))); b.type = 'button'; b.onclick = () => pick(tr(x)); box.append(b); });
+    return box;
+  }
+  K.words({"Чем помочь?":"Qanday yordam beray?","Ctrl+Enter — отправить":"Ctrl+Enter — yuboriş","Прикрепить файл":"Fayl biriktiriş","Диктовать":"Aytib yoziş","Меню":"Menyu","Действия":"Amallar","Диалоги":"Suhbatlar","Запустить":"Boşlaş","Остановить":"Tõxtatiş","Объясни простыми словами, что такое НДС":"QQS nima ekanini sodda tilda tuşuntir","Напиши вежливое письмо поставщику о задержке":"Yetkazib beruvçiga keçikiş haqida xuşmuomala xat yoz","Как посчитать вес металлической трубы?":"Metall quvur oğirligi qanday hisoblanadi?","Составь план на неделю":"Bir haftalik reja tuz"});
+  const chatUi = { iconBtn, composer, trending, grow };
+
+  window.AI = { chatUi, MODELS, models, pickModel, EFFORTS, S, ready, why, refresh, send, errorText, defModel, uid, keyBox, collector, textOf, sourcesOf, requestBody, stream, markdown, show, diff, diffHtml, readFile, blockOf, FILE_ACCEPT, mic, store, jobs, job, notifyToggle };
 
   K.words({
     'Модели для участников (вам доступны все). Если участник выберет запрещённую, ответит разрешённая.': 'Iştirokçilar uçun modellar (sizga hammasi oçiq). Ruxsat berilmagani tanlansa, ruxsat berilgani javob beradi.', 'Разрешите участникам хотя бы одну модель': 'Iştirokçilarga kamida bitta modelga ruxsat bering', 'Расход по участникам': 'Iştirokçilar bõyiça sarf',

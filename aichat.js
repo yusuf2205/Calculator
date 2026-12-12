@@ -57,18 +57,21 @@
     persist(c); changed(); return j;
   }
 
+  const EXAMPLES = ['Объясни простыми словами, что такое НДС', 'Напиши вежливое письмо поставщику о задержке', 'Как посчитать вес металлической трубы?', 'Составь план на неделю'];
+
   K.register('ai-chat', 'Чат с ИИ', 'Диалоги с ИИ: файлы и фото, поиск в интернете, история на устройстве', 'чат ии вопрос ответ диалог claude chat suhbat', box => {
-    box.classList.add('chatbox');
+    box.classList.add('chatbox', 'sc');
+    const UI = AI.chatUi;
     const root = el('div', 'chat'), side = el('div', 'chside'), main = el('div', 'chmain');
     root.append(side, main); box.append(root);
     const search = K.input('', 'Поиск по диалогам', 100), list = el('div', 'chlist'), archToggle = K.check('Архив', false);
-    const head = el('div', 'chhead'), tools = el('div', 'chtools'), feed = el('div', 'chfeed'), filesBox = el('div', 'aifiles'), ta = K.area(3, 'Сообщение… (Ctrl+Enter — отправить)'), status = el('p', 'hint');
+    const head = el('div', 'chhead'), tools = el('div', 'chtools'), feed = el('div', 'chfeed'), filesBox = el('div', 'aifiles'), ta = K.area(1, 'Чем помочь?'), status = el('p', 'hint');
     ta.spellcheck = true;
-    let files = [], editing = null, settingsOpen = false;
+    let files = [], editing = null, settingsOpen = false, toolsOpen = false;
     const cur = () => chats && chats.find(c => c.id === openId);
     const alive = () => root.isConnected;
 
-    function select(id) { openId = id; editing = null; files = []; ta.value = ''; settingsOpen = false; side.classList.remove('open'); drawAll(); }
+    function select(id) { openId = id; editing = null; files = []; ta.value = ''; UI.grow(ta); settingsOpen = false; toolsOpen = false; side.classList.remove('open'); drawAll(); }
     function create() { const empty = chats.find(c => !c.msgs.length && !c.arch); if (empty) { select(empty.id); return; } const c = newChat(); chats.push(c); persist(c); select(c.id); }
 
     function drawList() {
@@ -84,9 +87,11 @@
 
     function drawHead() {
       const c = cur(); head.innerHTML = ''; tools.innerHTML = '';
-      const menu = K.btn('☰ Диалоги', () => side.classList.toggle('open'), 'chmenu');
+      const menu = UI.iconBtn('menu', 'Диалоги', () => side.classList.toggle('open'));
+      const more = UI.iconBtn('more', 'Действия', () => { toolsOpen = !toolsOpen; drawHead(); });
+      more.setAttribute('aria-expanded', toolsOpen); tools.hidden = !toolsOpen;
       if (!c) { head.append(menu); return; }
-      head.append(menu, el('b', '', esc(titleOf(c))));
+      head.append(menu, el('b', '', esc(c.msgs.length ? titleOf(c) : tr('Чат с ИИ'))), more);
       const changed = () => { persist(c); drawList(); drawHead(); };
       tools.append(
         K.btn(c.pin ? '📌 Открепить' : '📌 Закрепить', () => { c.pin = !c.pin; changed(); }),
@@ -134,7 +139,7 @@
     function drawFeed() {
       const c = cur(), bottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
       feed.innerHTML = '';
-      if (!c || !c.msgs.length) feed.append(el('p', 'chempty', esc(tr('Напишите вопрос или прикрепите файл. Диалог сохранится на этом устройстве.'))));
+      if (!c || !c.msgs.length) feed.append(UI.trending(EXAMPLES, x => { ta.value = x; UI.grow(ta); ta.focus(); }), el('p', 'chempty', esc(tr('Напишите вопрос или прикрепите файл. Диалог сохранится на этом устройстве.'))));
       else c.msgs.forEach(m => feed.append(bubble(c, m)));
       if (bottom) feed.scrollTop = feed.scrollHeight;
       const busy = !!c && running(c); sendBtn.hidden = busy; stopBtn.hidden = !busy;
@@ -162,7 +167,7 @@
       const c = cur(), text = ta.value.trim(); if (!c || (!text && !files.length) || !ready(c)) return;
       c.msgs.push({ id: AI.uid(), role: 'user', text, files: files.length ? files : undefined });
       if (!c.title) c.title = (text || files[0].name).replace(/\s+/g, ' ').slice(0, 48);
-      ta.value = ''; files = []; drawFiles(); start(c);
+      ta.value = ''; UI.grow(ta); files = []; drawFiles(); start(c);
     }
 
     const drawFiles = () => { filesBox.innerHTML = ''; files.forEach((f, i) => { const s = el('span', 'aichip', '📎 ' + esc(f.name)), x = el('button', '', '✕'); x.type = 'button'; x.onclick = () => { files.splice(i, 1); drawFiles(); }; s.append(x); filesBox.append(s); }); };
@@ -181,10 +186,10 @@
     main.ondragover = e => e.preventDefault();
     main.ondrop = e => { const l = [...((e.dataTransfer && e.dataTransfer.files) || [])]; if (l.length) { e.preventDefault(); addFiles(l); } };
 
-    const sendBtn = K.btn('➤ Отправить', send, 'pr'), stopBtn = K.btn('⏹ Остановить', () => { const j = cur() && AI.jobs.get('chat:' + cur().id); if (j) j.stop(); });
+    const sendBtn = UI.iconBtn('up', 'Отправить', send, 'sc-orb'), stopBtn = UI.iconBtn('stop', 'Остановить', () => { const j = cur() && AI.jobs.get('chat:' + cur().id); if (j) j.stop(); }, 'sc-orb');
     const keys = AI.keyBox(() => { status.textContent = ''; });
     side.append(K.row(K.btn('＋ Новый диалог', create, 'pr')), search, archToggle, list);
-    const compose = el('div', 'chinput'); compose.append(filesBox, ta, K.row(K.btn('📎 Файл', () => picker.click()), AI.mic(ta), stopBtn, sendBtn), picker, status);
+    const compose = el('div', 'chinput'); compose.append(filesBox, UI.composer(ta, sendBtn, stopBtn, () => picker.click()), picker, status);
     main.append(head, tools, feed, compose, keys);
     function drawAll() { drawList(); drawHead(); drawFiles(); drawFeed(); const c = cur(); if (c) { feed.scrollTop = feed.scrollHeight; watch(c); chats.forEach(x => { if (x !== c) watch(x); }); } }
     load().then(() => { if (!cur()) { const first = visible(chats, '', false)[0]; if (first) openId = first.id; } if (cur()) drawAll(); else create(); });
