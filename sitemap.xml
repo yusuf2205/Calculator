@@ -65,6 +65,7 @@
   <url><loc>https://toppro.uz/k/savings</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/roman</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/bmi</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/bmr</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/calories</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/dates</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/num2words</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -131,6 +132,7 @@
   <url><loc>https://toppro.uz/k/time-stopwatch</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/time-timer</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/time-zones</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/time-pomodoro</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/gen-barcode</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/tx-diff</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/dev-markdown</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -246,6 +248,7 @@
   <url><loc>https://toppro.uz/uz/k/savings</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/roman</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/bmi</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/bmr</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/calories</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/dates</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/num2words</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -312,6 +315,7 @@
   <url><loc>https://toppro.uz/uz/k/time-stopwatch</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/time-timer</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/time-zones</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/time-pomodoro</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/gen-barcode</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/tx-diff</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/dev-markdown</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -427,6 +431,7 @@
   <url><loc>https://toppro.uz/en/k/savings</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/en/k/roman</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/en/k/bmi</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/en/k/bmr</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/en/k/calories</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/en/k/dates</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/en/k/num2words</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -493,6 +498,7 @@
   <url><loc>https://toppro.uz/en/k/time-stopwatch</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/en/k/time-timer</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/en/k/time-zones</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/en/k/time-pomodoro</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/en/k/gen-barcode</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/en/k/tx-diff</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/en/k/dev-markdown</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>

@@ -937,3 +937,10 @@ test('расход топлива', () => {
   const t = f(8, 'l100', 'kml', { km: 250, price: 9000 }); near(t.find(r => r.l === 'Топлива на поездку, л').v, 20); near(t.find(r => r.l === 'Стоимость поездки').v, 180000);
   assert.ok(f(0, 'l100', 'kml').error);
 });
+
+test('основной обмен и помодоро', () => {
+  const r = run('bmr', { sex: 'm', age: 30, w: 70, h: 175 }).res; near(r[0].v, 1648.75, .01); near(r[1].v, 88.362 + 13.397 * 70 + 4.799 * 175 - 5.677 * 30, .01);
+  near(run('bmr', { sex: 'f', age: 30, w: 60, h: 165 }).res[1].v, 447.593 + 9.247 * 60 + 3.098 * 165 - 4.33 * 30, .01);
+  const cfg = { work: 25, short: 5, long: 15, every: 4 }, P = i => plain(window.TimeKit.pomoPhase(i, cfg));
+  assert.deepEqual(P(0), { kind: 'work', n: 1, min: 25 }); assert.deepEqual(P(1), { kind: 'short', n: 1, min: 5 }); assert.equal(P(6).kind, 'work'); assert.deepEqual(P(7), { kind: 'long', n: 4, min: 15 }); assert.equal(P(9).kind, 'short');
+});

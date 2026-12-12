@@ -126,7 +126,30 @@
     setNow(); draw();
   }, CAT);
 
+  /* ───── помодоро ───── */
+  /* номер фазы с нуля: работа, перерыв, работа, перерыв… каждый N-й перерыв длинный */
+  function pomoPhase(i, cfg) { const work = i % 2 === 0, n = Math.floor(i / 2) + 1; return work ? { kind: 'work', n, min: cfg.work } : n % cfg.every === 0 ? { kind: 'long', n, min: cfg.long } : { kind: 'short', n, min: cfg.short }; }
+  window.TimeKit.pomoPhase = pomoPhase;
+  register('time-pomodoro', 'Помодоро', 'Работа по 25 минут и перерывы: короткие и длинный после четырёх подходов', 'помодоро pomodoro таймер работа перерыв фокус концентрация учёба метод', box => {
+    const w = input('25', '', 3), s = input('5', '', 3), l = input('15', '', 3), cfgIn = grid(field('Работа, мин', w), field('Перерыв, мин', s), field('Длинный перерыв, мин', l));
+    const label = el('div', 'tmphase'), disp = el('div', 'swdisp', '25:00'), bar = el('div', 'tmbar'), fill = el('i'), count = el('p', 'hint'); bar.append(fill);
+    const cfg = () => ({ work: Math.max(1, Math.min(180, Number(w.value) || 25)), short: Math.max(1, Math.min(60, Number(s.value) || 5)), long: Math.max(1, Math.min(120, Number(l.value) || 15)), every: 4 });
+    let idx = 0, ph = pomoPhase(0, cfg()), total = ph.min * 60000, left = total, end = 0; const origTitle = document.title;
+    const NAMES = { work: '🍅 Работаем', short: '☕ Короткий перерыв', long: '🌴 Длинный перерыв' };
+    const show = () => { label.textContent = tr(NAMES[ph.kind]) + ' · ' + ph.n; disp.textContent = fmtTime(left, false); fill.style.width = (1 - left / total) * 100 + '%'; document.title = end ? fmtTime(left, false) + ' · ' + origTitle : origTitle; count.textContent = tr('Помидоров готово') + ': ' + Math.ceil(idx / 2); };
+    const load = () => { ph = pomoPhase(idx, cfg()); total = left = ph.min * 60000; box.classList.toggle('tmdone', false); show(); };
+    const go = btn('▶ Старт', () => { if (end) { left = end - Date.now(); end = 0; } else end = Date.now() + left; sync(); }, 'pr');
+    const skip = btn('⏭ Дальше', () => { end = 0; idx++; load(); sync(); }), reset = btn('↺ Сначала', () => { end = 0; idx = 0; load(); sync(); });
+    const sync = () => { go.textContent = tr(end ? '⏸ Пауза' : left < total ? '▶ Дальше' : '▶ Старт'); show(); };
+    [w, s, l].forEach(i => { i.onchange = () => { if (!end && left === total) load(); }; });
+    ticker(box, () => { if (!end) return; left = end - Date.now(); if (left <= 0) { beep(3); idx++; ph = pomoPhase(idx, cfg()); total = left = ph.min * 60000; end = Date.now() + left; } show(); });
+    box.append(cfgIn, label, disp, bar, row(go, skip, reset), count, el('p', 'hint', esc(tr('Звук прозвучит в конце каждого этапа, следующий начнётся сам. Держите вкладку открытой.')))); load(); sync();
+  }, CAT);
+
   words({
+    'Помодоро': 'Pomodoro', 'Работа по 25 минут и перерывы: короткие и длинный после четырёх подходов': '25 daqiqalik ish va tanaffuslar: qisqa va to‘rt yondashuvdan keyin uzun',
+    'Работа, мин': 'Ish, daq', 'Перерыв, мин': 'Tanaffus, daq', 'Длинный перерыв, мин': 'Uzun tanaffus, daq', '🍅 Работаем': '🍅 Ishlayapmiz', '☕ Короткий перерыв': '☕ Qisqa tanaffus', '🌴 Длинный перерыв': '🌴 Uzun tanaffus',
+    '⏭ Дальше': '⏭ Keyingisi', '↺ Сначала': '↺ Boshidan', 'Помидоров готово': 'Tayyor pomidorlar', 'Звук прозвучит в конце каждого этапа, следующий начнётся сам. Держите вкладку открытой.': 'Har bosqich oxirida ovoz chiqadi, keyingisi o‘zi boshlanadi. Varaqni ochiq qoldiring.',
     "Часовые пояса": "Vaqt mintaqalari", "Сколько времени в другом городе: перевод времени между Ташкентом, Москвой, Дубаем и другими": "Boshqa shaharda soat nechada: Toshkent, Moskva, Dubay va boshqalar o‘rtasida vaqtni o‘tkazish", "Город, где указано время": "Vaqt ko‘rsatilgan shahar", "Дата и время": "Sana va vaqt", "🕒 Сейчас": "🕒 Hozir", "дн.": "kun", "Учитывается переход на летнее время. Данные берутся из часов вашего устройства.": "Yozgi vaqtga o‘tish hisobga olinadi. Ma’lumot qurilmangiz soatidan olinadi.", "Ташкент": "Toshkent", "Москва": "Moskva", "Алма-Ата": "Almati", "Бишкек": "Bishkek", "Душанбе": "Dushanbe", "Ашхабад": "Ashgabat", "Баку": "Boku", "Киев": "Kiyev", "Минск": "Minsk", "Стамбул": "Istanbul", "Дубай": "Dubay", "Эр-Рияд": "Ar-Riyod", "Дели": "Dehli", "Пекин": "Pekin", "Сеул": "Seul", "Токио": "Tokio", "Лондон": "London", "Берлин": "Berlin", "Париж": "Parij", "Нью-Йорк": "Nyu-York", "Чикаго": "Chikago", "Лос-Анджелес": "Los-Anjeles", "Сидней": "Sidney",
     'Секундомер': 'Sekundomer', 'С кругами: время каждого круга, лучший и худший': 'Doiralar bilan: har bir doira vaqti, eng yaxshi va eng yomon',
     'Таймер': 'Taymer', 'Обратный отсчёт со звуком: чай, яйца, тренировка, помодоро': 'Ovozli teskari sanash: choy, tuxum, mashq, pomodoro',

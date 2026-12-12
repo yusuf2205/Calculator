@@ -269,4 +269,9 @@ Object.assign(window.UZ, {
   "Литров на 100 км": "100 km ga litr",
   "Топлива на поездку, л": "Safarga yoqilg‘i, l",
   "Стоимость поездки": "Safar narxi",
+  "Основной обмен (BMR)": "Asosiy almashinuv (BMR)",
+  "Сколько калорий тело тратит в покое: формулы Миффлина — Сан-Жеора и Харриса — Бенедикта": "Tana tinchlikda qancha kaloriya sarflaydi: Mifflin — San-Jeor va Xarris — Benedikt formulalari",
+  "Миффлин — Сан-Жеор": "Mifflin — San-Jeor",
+  "Харрис — Бенедикт": "Xarris — Benedikt",
+  "Среднее двух формул": "Ikki formulaning o‘rtachasi",
 });
