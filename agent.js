@@ -146,7 +146,7 @@
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { toast(tr('Голосовой ввод не поддерживается этим браузером')); return; }
     if (rec) { try { rec.stop(); } catch { /* ignore */ } return; }
-    rec = new SR(); rec.lang = A.lang() === 'uz' ? 'uz-UZ' : 'ru-RU'; rec.interimResults = true; rec.continuous = false;
+    rec = new SR(); rec.lang = { uz: 'uz-UZ', en: 'en-US' }[A.lang()] || 'ru-RU'; rec.interimResults = true; rec.continuous = false;
     const base = ta.value;
     rec.onresult = e => { let t = ''; for (const r of e.results) t += r[0].transcript; ta.value = (base ? base.replace(/\s+$/, '') + ' ' : '') + t; };
     rec.onerror = e => { toast('⚠ ' + (e.error === 'not-allowed' ? tr('Нет доступа к микрофону') : e.error)); };

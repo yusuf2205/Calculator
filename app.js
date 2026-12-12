@@ -8,21 +8,33 @@
   };
 
   /* ───── язык ───── */
-  let lang = store.get('lang') || ((navigator.language || '').startsWith('uz') ? 'uz' : 'ru');
+  /* языки: ru, uz, en. Адрес вида /?lang=en (ссылки со страниц /en/k/) важнее сохранённого выбора */
+  const LANGS = ['ru', 'uz', 'en'], NL = (navigator.language || '').toLowerCase(), QL = new URLSearchParams(location.search).get('lang');
+  let lang = LANGS.includes(QL) ? QL : store.get('lang') || (NL.startsWith('uz') ? 'uz' : NL.startsWith('en') ? 'en' : 'ru');
+  if (LANGS.includes(QL) && store.get('lang') !== QL) store.set('lang', QL);
+  const EN_TOK = [[' кг/м', ' kg/m'], [' кг', ' kg'], [' мм', ' mm'], ['(легкая)', '(light)'], ['(обыкновенная)', '(regular)'], ['(усиленная)', '(reinforced)'], ['ГОСТ', 'GOST'], ['Ду ', 'DN '], ['Ру ', 'PN '], ['МПа', 'MPa'], ['(не рекомендуется)', '(not recommended)'], ['с соединительным выступом', 'with raised face'], ['(отверстие ', '(bore '], ['dв', 'd_b'], ['Курс 1 ', 'Rate of 1 '], [' г. ', ' y '], [' мес. ', ' mo '], [' дн.', ' d'], [' МПа', ' MPa']];
   // динамические подписи (типоразмеры): переводим только единицы и классы труб
   const UZ_TOK = [[' кг/м', ' kg/m'], [' кг', ' kg'], [' мм', ' mm'], ['(легкая)', '(yengil)'], ['(обыкновенная)', '(oddiy)'], ['(усиленная)', '(kuchaytirilgan)'], ['№ ', '№ ']];
   const tr = s => {
+    if (lang === 'en') {
+      if (window.EN && window.EN[s]) return window.EN[s];
+      const dm = /^Делим на (\d+)$/.exec(String(s)); if (dm) return 'Divide by ' + dm[1];
+      return /[А-Яа-я]/.test(String(s)) ? EN_TOK.reduce((a, [r, u]) => a.split(r).join(u), String(s)) : s;
+    }
     if (lang !== 'uz') return s;
     if (window.UZ[s]) return window.UZ[s];
     const dm = /^Делим на (\d+)$/.exec(String(s)); if (dm) return dm[1] + " ga bo'lamiz";
     return /кг|мм|\(/.test(String(s)) ? UZ_TOK.reduce((a, [r, u]) => a.split(r).join(u), String(s)) : s;
   };
-  const setLang = l => { lang = l; store.set('lang', l); document.documentElement.lang = l; $('#lang').textContent = l === 'uz' ? 'RU' : 'UZ'; $('#logo').textContent = '🧮 ' + tr('Калькулятор'); $('#foot').textContent = tr('Работает без интернета · Расчёты метизов и металлов приблизительные (по номинальным размерам)'); setNet(); if ($('#install')) $('#install').textContent = tr('Установить'); if (window.Estimate) window.Estimate.badge(); document.querySelectorAll('[data-tr]').forEach(a => { a.textContent = tr(a.dataset.tr); }); route(); };
+  /* английский словарь большой: подгружается только тем, кто его выбрал */
+  const loadEN = () => new Promise(ok => { const s = document.createElement('script'); s.src = 'i18n-en.js'; s.onload = s.onerror = () => { window.EN = window.EN || {}; ok(); }; document.head.append(s); });
+  const NEXT = { ru: 'uz', uz: 'en', en: 'ru' }, LANG_NAME = { ru: 'Русский', uz: 'O‘zbekcha', en: 'English' };
+  const setLang = l => { if (l === 'en' && !window.EN) { loadEN().then(() => setLang(l)); return; } lang = l; store.set('lang', l); document.documentElement.lang = l; $('#lang').textContent = NEXT[l].toUpperCase(); $('#lang').title = LANG_NAME[NEXT[l]]; $('#logo').textContent = '🧮 ' + tr('Калькулятор'); $('#foot').textContent = tr('Работает без интернета · Расчёты метизов и металлов приблизительные (по номинальным размерам)'); setNet(); if ($('#install')) $('#install').textContent = tr('Установить'); if (window.Estimate) window.Estimate.badge(); document.querySelectorAll('[data-tr]').forEach(a => { a.textContent = tr(a.dataset.tr); }); route(); };
 
   const fmt = (x, d = 6) => {
     if (typeof x !== 'number') return String(x);
     if (!isFinite(x)) return '—';
-    return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: d }).format(+x.toFixed(d));
+    return new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'ru-RU', { maximumFractionDigits: d }).format(+x.toFixed(d));
   };
   /* разряды при вводе: 1 000 000,5 (в значении хранится число без пробелов) */
   const NB = ' ', SP = /[\s  ]/g;
@@ -147,7 +159,7 @@
   const CAT_DESC = {
     pct: 'Процент от числа, НДС, скидка, наценка', text: 'Суммы и числа словами на трёх языках', fin: 'Кредит, вклад, зарплата, курсы валют',
     metal: 'Вес металлопроката по ГОСТ, трубы, листы', fast: 'Болты, гайки, шайбы, заклёпки, штифты', build: 'Бетон, кирпич, плитка, краска, обои, кровля',
-    ai: 'Агент, чат, Text Assistant, автоматизации', work: 'Задачи, деньги, файлы, таблицы, рисунки, связь', pdf: 'Объединить, сжать, конвертировать, подписать, защитить', qr: 'Создать, отсканировать, напечатать, считать переходы', media: 'Транслит, шаблоны, документы, фото и сканер', math: 'Дроби, уравнения, корни, системы счисления', geo: 'Площадь, объём, теорема Пифагора', unit: 'Длина, масса, температура, площадь', life: 'Даты, ИМТ и другие расчёты', it: 'Конфигуратор ПК, ИБП, сеть, диски', test: 'Тесты для ноутбука, компьютера и телефона',
+    dev: 'JSON, Base64, UUID, хэши, пароли, регулярные выражения', ai: 'Агент, чат, Text Assistant, автоматизации', work: 'Задачи, деньги, файлы, таблицы, рисунки, связь', pdf: 'Объединить, сжать, конвертировать, подписать, защитить', qr: 'Создать, отсканировать, напечатать, считать переходы', media: 'Транслит, шаблоны, документы, фото и сканер', math: 'Дроби, уравнения, корни, системы счисления', geo: 'Площадь, объём, теорема Пифагора', unit: 'Длина, масса, температура, площадь', life: 'Даты, ИМТ и другие расчёты', it: 'Конфигуратор ПК, ИБП, сеть, диски', test: 'Тесты для ноутбука, компьютера и телефона',
   };
   /* разделы на главной, собранные по смыслу */
   const GROUPS = [['docs', 'Документы и ИИ', ['pdf', 'qr', 'ai', 'media', 'work']], ['calc', 'Расчёты', ['pct', 'text', 'fin', 'math', 'geo', 'unit', 'life']], ['build', 'Стройка и металл', ['build', 'metal', 'fast']], ['tech', 'Техника', ['it', 'dev', 'test']]];
@@ -347,7 +359,7 @@
       det.append(el('summary', '', esc(tr('История расчётов')) + ' <em>' + hist.length + '</em>'));
       hist.forEach((h, i) => {
         const row = el('div', 'hrow');
-        const d = new Date(h.t), when = d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        const d = new Date(h.t), when = d.toLocaleDateString(lang === 'en' ? 'en-GB' : 'ru-RU', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString(lang === 'en' ? 'en-GB' : 'ru-RU', { hour: '2-digit', minute: '2-digit' });
         const b = el('button', 'hmain', `<span class="hw">${esc(when)}</span><span class="hi">${esc(h.i)}</span><b>${esc(h.r)}</b>`); b.type = 'button'; b.title = tr('Открыть эти значения');
         b.onclick = () => { Object.keys(vals).forEach(k => delete vals[k]); Object.assign(vals, h.v); build(); calc(true); window.scrollTo({ top: 0, behavior: 'smooth' }); };
         const x = el('button', 'hdel', '✕'); x.type = 'button'; x.title = tr('Удалить'); x.onclick = () => { hist.splice(i, 1); store.set(HK, hist); drawHist(); };
@@ -657,7 +669,7 @@
     const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
     const next = cur === 'dark' ? 'light' : 'dark'; store.set('theme', next); applyTheme(next);
   };
-  $('#lang').onclick = () => setLang(lang === 'uz' ? 'ru' : 'uz');
+  $('#lang').onclick = () => setLang(NEXT[lang]);
 
   /* ───── статус сети, курсы, установка ───── */
   const net = $('#net');

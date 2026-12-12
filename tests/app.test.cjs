@@ -844,3 +844,16 @@ test('инструменты разработчика: JSON, Base64, URL, хэш
   assert.equal(D.CASE_FORMS.snake(D.caseWords('helloWorldFoo')), 'hello_world_foo');
   assert.equal(D.CASE_FORMS.constant(D.caseWords('my-var name')), 'MY_VAR_NAME');
 });
+
+test('английская версия: перевод есть для каждой строки узбекского словаря и для всех калькуляторов', () => {
+  const miss = Object.keys(window.UZ).filter(k => !window.EN[k] && !/^[\d\s.,:;·×\-—+=%/()°²³A-Za-z]*$/.test(k));
+  assert.deepEqual(plain(miss), [], 'нет английского перевода (добавьте в i18n-en.js): ' + miss.slice(0, 5).join(' | '));
+  app.setLang('en');
+  assert.equal(app.tr('Калькулятор'), 'Calculator');
+  assert.equal(app.tr('Делим на 12'), 'Divide by 12');
+  assert.equal(app.tr('ГОСТ 8509-93'), 'GOST 8509-93');
+  assert.match(app.fmt(1250000.5, 2), /^1,250,000\.5$/);
+  const noTitle = window.CALCS.filter(c => /[А-Яа-я]/.test(app.tr(c.title)) || /[А-Яа-я]/.test(app.tr(c.desc))).map(c => c.id);
+  assert.deepEqual(plain(noTitle), []);
+  app.setLang('ru');
+});

@@ -325,7 +325,7 @@
     let rec = null;
     const b = K.btn('🎤 Диктовать', () => {
       if (rec) { rec.stop(); return; }
-      rec = new SR(); rec.lang = (lang || window.AppAPI.lang()) === 'uz' ? 'uz-UZ' : 'ru-RU'; rec.continuous = true; rec.interimResults = true;
+      rec = new SR(); rec.lang = ({ uz: 'uz-UZ', en: 'en-US' }[lang || window.AppAPI.lang()] || 'ru-RU'); rec.continuous = true; rec.interimResults = true;
       const base = target.value ? target.value.replace(/\s+$/, '') + ' ' : '';
       rec.onresult = e => { if (!target.isConnected) { rec.stop(); return; } let t = ''; for (const r of e.results) t += r[0].transcript; target.value = base + t; target.dispatchEvent(new Event('input')); };
       rec.onerror = e => { if (e.error === 'not-allowed') K.toast('Нет доступа к микрофону'); };

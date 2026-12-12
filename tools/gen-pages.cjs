@@ -2,6 +2,7 @@
    Запуск:  node tools/gen-pages.cjs   — перезаписывает about.html, contact.html, terms.html, data-deletion.html */
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), SITE = 'https://toppro.uz', BOT = 'https://t.me/calculatoru_bot', DATE = '12.12.2026';
+const { PAGES_EN, PRIVACY_EN } = require('./pages-en.cjs');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const card = (h, body) => `<div class="card"><h2>${h}</h2>${body}</div>`;
 
@@ -56,21 +57,39 @@ const PAGES = {
   },
 };
 
+const REV = { ru: 'редакция от', uz: 'tahrir sanasi:', en: 'version dated' };
 for (const [slug, p] of Object.entries(PAGES)) {
-  const sec = (l, id) => `<section${id ? ` id="${id}"` : ''} lang="${l}"><h1>${esc(p[l].t)}</h1><p class="mut">toppro.uz · ${l === 'ru' ? 'редакция от' : 'tahrir sanasi:'} ${DATE}</p>${p[l].b.map(([h, b]) => card(esc(h), b)).join('')}</section>`;
+  p.en = PAGES_EN[slug];
+  const sec = (l, id) => `<section${id ? ` id="${id}"` : ''} lang="${l}"><h1>${esc(p[l].t)}</h1><p class="mut">toppro.uz · ${REV[l]} ${DATE}</p>${p[l].b.map(([h, b]) => card(esc(h), b)).join('')}</section>`;
   const html = `<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(p.ru.t)} — Калькулятор</title><meta name="description" content="${esc(p.ru.d)}">
 <link rel="canonical" href="${SITE}/${slug}">
 <meta property="og:title" content="${esc(p.ru.t)} — Калькулятор"><meta property="og:description" content="${esc(p.ru.d)}"><meta property="og:url" content="${SITE}/${slug}"><meta property="og:image" content="${SITE}/icons/icon-512.png">
 <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/k/page.css"></head>
-<body><div class="w"><header><a href="/">🧮 Калькулятор</a><a href="#uz">Oʻzbekcha</a></header>
+<body><div class="w"><header><a href="/">🧮 Калькулятор</a><span><a href="#uz">Oʻzbekcha</a> · <a href="#en">English</a></span></header>
 ${sec('ru')}
 ${sec('uz', 'uz')}
+${sec('en', 'en')}
 <p class="mut"><a href="/about">О проекте</a> · <a href="/contact">Контакты</a> · <a href="/terms">Условия</a> · <a href="/privacy">Конфиденциальность</a> · <a href="/data-deletion">Удаление данных</a></p>
 </div></body></html>
 `;
   fs.writeFileSync(path.join(ROOT, slug + '.html'), html);
   console.log('записано', slug + '.html');
+}
+/* английский раздел политики конфиденциальности: вставляется в privacy.html перед закрывающими тегами */
+{
+  const f = path.join(ROOT, 'privacy.html');
+  let h = fs.readFileSync(f, 'utf8');
+  const crlf = h.includes('\r\n'), nl = crlf ? '\r\n' : '\n';
+  h = h.replace(/\r?\n/g, '\n');
+  const tail = '</div></body></html>';
+  const i = h.indexOf('<h1 id="en"');
+  if (i >= 0) h = h.slice(0, i) + tail + '\n';
+  h = h.replace('<a href="#uz">Oʻzbekcha</a></header>', '<span><a href="#uz">Oʻzbekcha</a> · <a href="#en">English</a></span></header>');
+  const en = '<h1 id="en" lang="en">' + esc(PRIVACY_EN.t) + '</h1>\n<p class="mut" lang="en">toppro.uz · version dated 12.12.2026</p>\n' + PRIVACY_EN.b.map(([t, b]) => '<div class="card" lang="en"><h2>' + esc(t) + '</h2>' + b + '</div>').join('\n') + '\n';
+  h = h.replace(tail, () => en + tail);
+  fs.writeFileSync(f, crlf ? h.replace(/\n/g, '\r\n') : h);
+  console.log('записано privacy.html (English)');
 }
 // sitemap формирует tools/gen-seo.cjs (в нём перечислены и эти страницы)

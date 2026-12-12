@@ -186,7 +186,7 @@
 
   function drawReport(box) {
     const rp = report();
-    const monthName = key => { const [y, m] = key.split('-'); return new Date(+y, +m - 1, 1).toLocaleDateString(A().lang() === 'uz' ? 'uz-UZ' : 'ru-RU', { month: 'long', year: 'numeric' }); };
+    const monthName = key => { const [y, m] = key.split('-'); return new Date(+y, +m - 1, 1).toLocaleDateString(({ uz: 'uz-UZ', en: 'en-GB' }[A().lang()] || 'ru-RU'), { month: 'long', year: 'numeric' }); };
     const sum = rp.months.reduce((a, m) => ({ revenue: a.revenue + m.revenue, profit: a.profit + m.profit, n: a.n + m.n }), { revenue: 0, profit: 0, n: 0 });
     const stat = (l, v) => `<div class="panel jstat"><small>${esc(tr(l))}</small><b>${esc(v)}</b></div>`;
     box.append(el('div', 'jstats', stat('Выручка за всё время', money(sum.revenue)) + stat('Прибыль без НДС', money(sum.profit)) + stat('Оплачено счетов', String(sum.n)) + stat('Ждут оплаты', rp.wait ? `${rp.wait} · ${money(rp.waitSum)}` : '0')));

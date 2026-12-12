@@ -158,6 +158,15 @@ async function main() {
       await b.until("/Объединить PDF/i.test(document.body.innerText)", 'результат поиска');
     });
     await check('узбекский язык', async () => { await b.js("localStorage.setItem('lang', '\"uz\"')"); await open('/#/metal-weight'); await b.until("window.AppAPI && window.AppAPI.lang() === 'uz' && /Metall/i.test(document.body.innerText)", 'узбекская версия'); await b.js("localStorage.setItem('lang', '\"ru\"')"); });
+    await check('английский язык', async () => {
+      await b.js("localStorage.setItem('lang', '\"en\"')"); await open('/#/metal-weight');
+      await b.until("window.AppAPI && window.AppAPI.lang() === 'en' && /Metal/i.test(document.body.innerText)", 'английская версия');
+      await open('/'); await b.until(filled, 'главная по-английски');
+      const cyr = await b.js("((document.querySelector('#view') || document.body).innerText.match(/[А-Яа-яЁё]+/g) || []).join(', ')");
+      if (cyr) throw new Error('на главной остался русский текст: ' + cyr.slice(0, 200));
+      for (const r of (process.env.SMOKE_QUICK ? [] : routes)) await check('en ' + r, async () => { await go(r); await b.until(filled, 'содержимое раздела (English)'); });
+      await b.js("localStorage.setItem('lang', '\"ru\"')"); await open('/');
+    });
     await check('телефон: главная и конфигуратор', async () => {
       await b.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 740, deviceScaleFactor: 2, mobile: true });
       for (const u of ['/', '/#/pc-build', '/#/estimate']) {
