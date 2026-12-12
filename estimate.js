@@ -10,17 +10,17 @@
   const VAT = 12;
 
   Object.assign(window.UZ || (window.UZ = {}), {
-    'Смета': 'Smeta', 'Всё в смету': 'Hammasini smetaga', 'Масса × цена за кг, итог с НДС, экспорт в Excel и PDF': 'Massa × kg narxi, QQS bilan jami, Excel va PDF eksport', 'Моя смета': 'Mening smetam', 'Смета пуста': "Smeta bo'sh",
-    'Добавляйте позиции кнопкой «В смету» в калькуляторах металлов и метизов — здесь появится список, цена и итог.': "Metall va mahkamlash buyumlari kalkulyatorlarida «Smetaga» tugmasi bilan pozitsiyalar qo'shing — bu yerda ro'yxat, narx va jami ko'rinadi.",
-    'Цена за 1 кг, сум': "1 kg narxi, so'm", 'Стоимость': 'Qiymati', 'В смету': 'Smetaga', 'Добавлено в смету': "Smetaga qo'shildi", '＋ В смету': '＋ Smetaga',
-    'Открыть смету': 'Smetani ochish', 'Название / объект': 'Nomi / obyekt', 'Заказчик': 'Buyurtmachi', 'Например: Ограждение двора': "Masalan: Hovli to'sig'i", 'Например: ООО «Строй»': 'Masalan: «Stroy» MChJ',
-    'Наименование': 'Nomi', 'Кол-во': 'Miqdori', 'Ед.': 'Birl.', 'Цена, сум': "Narxi, so'm", 'Сумма, сум': "Summa, so'm", 'Параметры': 'Parametrlar',
-    'Своя позиция': "O'z pozitsiyam", '＋ Своя позиция': "＋ O'z pozitsiyam", 'Новая позиция': 'Yangi pozitsiya', 'Доставка, работа, прочее': 'Yetkazib berish, ish, boshqa',
-    'Общая масса': 'Umumiy massa', 'Итого': 'Jami', 'НДС': 'QQS', 'Всего с НДС': 'QQS bilan jami', 'Всего': 'Jami', 'Прибавить НДС 12%': "QQS 12% qo'shish", 'Прописью': "So'z bilan",
-    'Скачать Excel': 'Excel yuklab olish', 'PDF / Печать': 'PDF / Chop etish', 'Поделиться': 'Ulashish', 'Очистить смету': 'Smetani tozalash', 'Очистить смету?': 'Smeta tozalansinmi?',
-    'Удалить': "O'chirish", 'Дата': 'Sana', 'Составлено в приложении «Калькулятор»': "«Kalkulyator» ilovasida tuzilgan", 'Позиций': 'Pozitsiyalar', 'сум': "so'm",
-    'Для PDF выберите «Сохранить как PDF» в окне печати': "PDF uchun chop etish oynasida «PDF sifatida saqlash» ni tanlang", 'Файл Excel сохранён': 'Excel fayli saqlandi', 'PDF клиенту': 'PDF mijozga', 'История документов': 'Hujjatlar tarixi', 'Позиция удалена': "Pozitsiya o'chirildi", 'Отменить': 'Bekor qilish',
-    'за кг': 'kg uchun', 'за тонну': 'tonna uchun', 'Цена за 1 тонну, сум': "1 tonna narxi, so'm", 'Цена не указана': 'Narx kiritilmagan', 'позиций без цены': 'narxsiz pozitsiyalar',
+    'Смета': 'Smeta', 'Всё в смету': 'Hammasini smetaga', 'Масса × цена за кг, итог с НДС, экспорт в Excel и PDF': 'Massa × kg narxi, QQS bilan jami, Excel va PDF eksport', 'Моя смета': 'Mening smetam', 'Смета пуста': "Smeta bõş",
+    'Добавляйте позиции кнопкой «В смету» в калькуляторах металлов и метизов — здесь появится список, цена и итог.': "Metall va mahkamlaş buyumlari kalkulyatorlarida «Smetaga» tugmasi bilan pozitsiyalar qõşing — bu yerda rõyxat, narx va jami kõrinadi.",
+    'Цена за 1 кг, сум': "1 kg narxi, sõm", 'Стоимость': 'Qiymati', 'В смету': 'Smetaga', 'Добавлено в смету': "Smetaga qõşildi", '＋ В смету': '＋ Smetaga',
+    'Открыть смету': 'Smetani oçiş', 'Название / объект': 'Nomi / obyekt', 'Заказчик': 'Buyurtmaçi', 'Например: Ограждение двора': "Masalan: Hovli tõsiği", 'Например: ООО «Строй»': 'Masalan: «Stroy» MÇJ',
+    'Наименование': 'Nomi', 'Кол-во': 'Miqdori', 'Ед.': 'Birl.', 'Цена, сум': "Narxi, sõm", 'Сумма, сум': "Summa, sõm", 'Параметры': 'Parametrlar',
+    'Своя позиция': "Õz pozitsiyam", '＋ Своя позиция': "＋ Õz pozitsiyam", 'Новая позиция': 'Yangi pozitsiya', 'Доставка, работа, прочее': 'Yetkazib beriş, iş, boşqa',
+    'Общая масса': 'Umumiy massa', 'Итого': 'Jami', 'НДС': 'QQS', 'Всего с НДС': 'QQS bilan jami', 'Всего': 'Jami', 'Прибавить НДС 12%': "QQS 12% qõşiş", 'Прописью': "Sõz bilan",
+    'Скачать Excel': 'Excel yuklab oliş', 'PDF / Печать': 'PDF / Çop etiş', 'Поделиться': 'Ulaşiş', 'Очистить смету': 'Smetani tozalaş', 'Очистить смету?': 'Smeta tozalansinmi?',
+    'Удалить': "Õçiriş", 'Дата': 'Sana', 'Составлено в приложении «Калькулятор»': "«Kalkulyator» ilovasida tuzilgan", 'Позиций': 'Pozitsiyalar', 'сум': "sõm",
+    'Для PDF выберите «Сохранить как PDF» в окне печати': "PDF uçun çop etiş oynasida «PDF sifatida saqlaş» ni tanlang", 'Файл Excel сохранён': 'Excel fayli saqlandi', 'PDF клиенту': 'PDF mijozga', 'История документов': 'Hujjatlar tarixi', 'Позиция удалена': "Pozitsiya õçirildi", 'Отменить': 'Bekor qiliş',
+    'за кг': 'kg uçun', 'за тонну': 'tonna uçun', 'Цена за 1 тонну, сум': "1 tonna narxi, sõm", 'Цена не указана': 'Narx kiritilmagan', 'позиций без цены': 'narxsiz pozitsiyalar',
   });
 
   /* ───── хранение ───── */

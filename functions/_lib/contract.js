@@ -157,4 +157,4 @@ export function report(a) {
 export const buttons = (a, site) => a.items.map((i, n) => (i.query ? [{ text: `📌 Строка ${n + 1}: открыть`, url: `${site}/#/task?q=${encodeURIComponent(i.query)}${i.sum ? '&s=' + Math.round(i.sum) : ''}` }] : null)).filter(Boolean).slice(0, 6);
 
 /* похоже ли длинное сообщение на вставленный текст договора */
-export const looksLikeContract = t => t.length >= 200 && /(договор|shartnoma|итого|jami|ндс|qqs|поставщик|спецификац|сумм|summa)/i.test(t) && /\d{3}/.test(t);
+export const looksLikeContract = t => t.length >= 200 && /(договор|shartnoma|şartnoma|итого|jami|ндс|qqs|поставщик|спецификац|сумм|summa)/i.test(t) && /\d{3}/.test(t);

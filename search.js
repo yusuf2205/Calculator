@@ -19,7 +19,8 @@
   const STOP = new Set('как какой сколько для из в во на по и или мне надо нужно нужен нужна хочу можно сделать что это мой моя мои the a to of va uchun qanday qancha kerak qilish menga bilan'.split(' '));
   const PHRASES = [[/вай[\s-]?фай|wi[\s-]fi/g, 'wifi'], [/ку[\s-]?ар/g, 'qr'], [/штрих[\s-]?код/g, 'штрихкод'], [/спид[\s-]?тест/g, 'speedtest']];
 
-  const norm = s => String(s == null ? '' : s).toLowerCase().replace(/ё/g, 'е').replace(/[‘’ʻʼ′`']/g, '');
+  const oldAz = s => s.replace(/[õğşç]/g, c => ({ 'õ': "o'", 'ğ': "g'", 'ş': 'sh', 'ç': 'ch' }[c]));   // новый узбекский алфавит → старый, на котором написаны правила
+  const norm = s => oldAz(String(s == null ? '' : s).toLowerCase()).replace(/ё/g, 'е').replace(/[‘’ʻʼ′`']/g, '');
   const clean = s => PHRASES.reduce((t, [re, to]) => t.replace(re, to), norm(s));
   const words = s => clean(s).match(/[a-zа-яўқғҳ0-9]+|%/g) || [];
   /* грубо отрезаем окончания, чтобы «трубы», «трубу» и «труба» совпадали */

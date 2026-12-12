@@ -367,7 +367,7 @@
 
   /* ───── ИИ: краткое содержание и перевод ───── */
   const base64 = b => { let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
-  const LANGS = [['ru', 'Русский', 'Russian'], ['uz', 'O‘zbekcha (lotin)', 'Uzbek in Latin script'], ['uzc', 'Ўзбекча (кирилл)', 'Uzbek in Cyrillic script'], ['en', 'English', 'English'], ['tr', 'Türkçe', 'Turkish'], ['kk', 'Қазақша', 'Kazakh'], ['tg', 'Тоҷикӣ', 'Tajik'], ['zh', '中文', 'Chinese (Simplified)'], ['de', 'Deutsch', 'German']];
+  const LANGS = [['ru', 'Русский', 'Russian'], ['uz', 'Õzbekça (lotin)', 'Uzbek in Latin script'], ['uzc', 'Ўзбекча (кирилл)', 'Uzbek in Cyrillic script'], ['en', 'English', 'English'], ['tr', 'Türkçe', 'Turkish'], ['kk', 'Қазақша', 'Kazakh'], ['tg', 'Тоҷикӣ', 'Tajik'], ['zh', '中文', 'Chinese (Simplified)'], ['de', 'Deutsch', 'German']];
   const langName = id => (LANGS.find(l => l[0] === id) || LANGS[0])[2];
   async function summarize(bytes, name, o, on, signal) {
     if (bytes.length > 20e6) throw fail('Файл слишком большой для ИИ: до 20 МБ. Сначала сожмите или разделите его');

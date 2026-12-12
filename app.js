@@ -14,7 +14,7 @@
   if (LANGS.includes(QL) && store.get('lang') !== QL) store.set('lang', QL);
   const EN_TOK = [[' кг/м', ' kg/m'], [' кг', ' kg'], [' мм', ' mm'], ['(легкая)', '(light)'], ['(обыкновенная)', '(regular)'], ['(усиленная)', '(reinforced)'], ['ГОСТ', 'GOST'], ['Ду ', 'DN '], ['Ру ', 'PN '], ['МПа', 'MPa'], ['(не рекомендуется)', '(not recommended)'], ['с соединительным выступом', 'with raised face'], ['(отверстие ', '(bore '], ['dв', 'd_b'], ['Курс 1 ', 'Rate of 1 '], [' г. ', ' y '], [' мес. ', ' mo '], [' дн.', ' d'], [' нед. ', ' wk '], [' ч ', ' h '], [' мин', ' min'], [' МПа', ' MPa']];
   // динамические подписи (типоразмеры): переводим только единицы и классы труб
-  const UZ_TOK = [[' кг/м', ' kg/m'], [' кг', ' kg'], [' мм', ' mm'], ['(легкая)', '(yengil)'], ['(обыкновенная)', '(oddiy)'], ['(усиленная)', '(kuchaytirilgan)'], ['№ ', '№ '], [' г. ', ' yosh '], [' мес. ', ' oy '], [' дн.', ' kun'], [' нед. ', ' hafta '], [' ч ', ' soat '], [' мин', ' daq']];
+  const UZ_TOK = [[' кг/м', ' kg/m'], [' кг', ' kg'], [' мм', ' mm'], ['(легкая)', '(yengil)'], ['(обыкновенная)', '(oddiy)'], ['(усиленная)', '(kuçaytirilgan)'], ['№ ', '№ '], [' г. ', ' yoş '], [' мес. ', ' oy '], [' дн.', ' kun'], [' нед. ', ' hafta '], [' ч ', ' soat '], [' мин', ' daq']];
   const tr = s => {
     if (lang === 'en') {
       if (window.EN && window.EN[s]) return window.EN[s];
@@ -23,12 +23,12 @@
     }
     if (lang !== 'uz') return s;
     if (window.UZ[s]) return window.UZ[s];
-    const dm = /^Делим на (\d+)$/.exec(String(s)); if (dm) return dm[1] + " ga bo'lamiz";
+    const dm = /^Делим на (\d+)$/.exec(String(s)); if (dm) return dm[1] + " ga bõlamiz";
     return /кг|мм|\(| мес\.| дн\.| нед\.| ч /.test(String(s)) ? UZ_TOK.reduce((a, [r, u]) => a.split(r).join(u), String(s)) : s;
   };
   /* английский словарь большой: подгружается только тем, кто его выбрал */
   const loadEN = () => new Promise(ok => { const s = document.createElement('script'); s.src = 'i18n-en.js'; s.onload = s.onerror = () => { window.EN = window.EN || {}; ok(); }; document.head.append(s); });
-  const NEXT = { ru: 'uz', uz: 'en', en: 'ru' }, LANG_NAME = { ru: 'Русский', uz: 'O‘zbekcha', en: 'English' };
+  const NEXT = { ru: 'uz', uz: 'en', en: 'ru' }, LANG_NAME = { ru: 'Русский', uz: 'Õzbekça', en: 'English' };
   const setLang = l => { if (l === 'en' && !window.EN) { loadEN().then(() => setLang(l)); return; } lang = l; store.set('lang', l); document.documentElement.lang = l; $('#lang').textContent = NEXT[l].toUpperCase(); $('#lang').title = LANG_NAME[NEXT[l]]; $('#logo').textContent = '🧮 ' + tr('Калькулятор'); $('#foot').textContent = tr('Работает без интернета · Расчёты метизов и металлов приблизительные (по номинальным размерам)'); setNet(); if ($('#install')) $('#install').textContent = tr('Установить'); if (window.Estimate) window.Estimate.badge(); document.querySelectorAll('[data-tr]').forEach(a => { a.textContent = tr(a.dataset.tr); }); route(); };
 
   const fmt = (x, d = 6) => {

@@ -15,8 +15,9 @@
     nol: 0, bir: 1, ikki: 2, uch: 3, "to'rt": 4, besh: 5, olti: 6, yetti: 7, sakkiz: 8, "to'qqiz": 9, "o'n": 10, yigirma: 20, "o'ttiz": 30, qirq: 40, ellik: 50, oltmish: 60, yetmish: 70, sakson: 80, "to'qson": 90, yuz: 100 };
   const W_MULT = { тысяча: 1e3, тысячи: 1e3, тысяч: 1e3, миллион: 1e6, миллиона: 1e6, миллионов: 1e6, миллиард: 1e9, миллиарда: 1e9, миллиардов: 1e9, ming: 1e3, million: 1e6, milliard: 1e9 };
   const W_FRAC = { десятых: 10, десятая: 10, сотых: 100, сотая: 100, тысячных: 1000 };
+  const oldAz = s => s.replace(/[õğşç]/g, c => ({ 'õ': "o'", 'ğ': "g'", 'ş': 'sh', 'ç': 'ch' }[c]));   // новый узбекский алфавит → старый, на котором написаны правила
   function wordsToDigits(text) {
-    const tok = String(text).match(/[a-zа-яё'ʻ’`]+|\s+|[^a-zа-яё'ʻ’`\s]+/gi) || [];
+    const tok = String(text).replace(/[õğşçÕĞŞÇ]/g, c => oldAz(c.toLowerCase())).match(/[a-zа-яё'ʻ’`]+|\s+|[^a-zа-яё'ʻ’`\s]+/gi) || [];
     const nw = w => w.toLowerCase().replace(/ё/g, 'е').replace(/[ʻ’`]/g, "'");
     const ws = s => s != null && /^\s+$/.test(s);
     const isNum = i => i < tok.length && /^[a-zа-яё'ʻ’`]+$/i.test(tok[i]) && (nw(tok[i]) in W_UNITS || nw(tok[i]) in W_MULT);
@@ -67,7 +68,7 @@
 
   /* нормализация: «1 млн», «57х3,5», «1 000 000» → числа и разделители */
   function prep(text) {
-    let t = String(text).toLowerCase().replace(/ё/g, 'е').replace(/[  ]/g, ' ');
+    let t = oldAz(String(text).toLowerCase()).replace(/ё/g, 'е').replace(/[  ]/g, ' ');
     t = normalizeNumbers(wordsToDigits(t));
     t = t.replace(/(?<![a-zа-я\d.\-])(\d{1,3})\s(?=\d{3}(?!\d))/g, '$1').replace(/(?<![a-zа-я\d.\-])(\d{1,3})\s(?=\d{3}(?!\d))/g, '$1');
     t = t.replace(/(\d),(\d)/g, '$1.$2');

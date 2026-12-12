@@ -6,18 +6,18 @@
   const VAT = 0.12;
 
   const WORDS = {
-    'Ваша задача': 'Sizning masalangiz', 'Считаем…': 'Hisoblanmoqda…', 'Пересчитать': 'Qayta hisoblash',
-    'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.': 'Server bilan aloqa yo‘q. Internetni tekshirib, qayta urinib ko‘ring.',
-    'Не понял запрос. Пример: труба 57х3,5 12 м': 'So‘rov tushunarsiz. Masalan: quvur 57x3,5 12 m',
-    'Проверка договора': 'Shartnomani tekshirish', 'Цена за 1 тонну, сум': '1 tonna narxi, so‘m', 'Сумма по договору, сум': 'Shartnomadagi summa, so‘m',
+    'Ваша задача': 'Sizning masalangiz', 'Считаем…': 'Hisoblanmoqda…', 'Пересчитать': 'Qayta hisoblaş',
+    'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.': 'Server bilan aloqa yõq. Internetni tekşirib, qayta urinib kõring.',
+    'Не понял запрос. Пример: труба 57х3,5 12 м': 'Sõrov tuşunarsiz. Masalan: quvur 57x3,5 12 m',
+    'Проверка договора': 'Şartnomani tekşiriş', 'Цена за 1 тонну, сум': '1 tonna narxi, sõm', 'Сумма по договору, сум': 'Şartnomadagi summa, sõm',
     'Масса по расчёту': 'Hisoblangan massa', 'Сумма без НДС': 'QQSsiz summa', 'НДС 12%': 'QQS 12%', 'Сумма с НДС 12%': 'QQS 12% bilan summa',
-    'Введите сумму из договора — покажу, сходится ли она с ценой.': 'Shartnomadagi summani kiriting — narxga mos kelishini ko‘rsataman.',
-    'Сходится: в договоре цена с НДС 12%.': 'Mos keladi: shartnomada narx QQS 12% bilan.', 'Сходится: в договоре цена без НДС.': 'Mos keladi: shartnomada narx QQSsiz.',
-    'Не сходится': 'Mos kelmaydi', 'В договоре больше, чем по расчёту': 'Shartnomada hisobdagidan ko‘p', 'В договоре меньше, чем по расчёту': 'Shartnomada hisobdagidan kam',
-    'с НДС': 'QQS bilan', 'без НДС': 'QQSsiz', 'Получается за тонну по договору': 'Shartnoma bo‘yicha 1 tonna narxi', 'сум': 'so‘m',
-    'Уточните у поставщика толщину стенки и размер, расчётный это вес или по весам, и что ещё входит в сумму (доставка, резка).': 'Yetkazib beruvchidan devor qalinligi va o‘lchamni, og‘irlik hisobiymi yoki tarozidami va summaga yana nima kirishini (yetkazish, kesish) aniqlang.',
-    'Масса посчитана по номинальным размерам; фактический вес может немного отличаться.': 'Massa nominal o‘lchamlar bo‘yicha hisoblangan; haqiqiy og‘irlik biroz farq qilishi mumkin.',
-    'Открыть полный калькулятор с этими размерами': 'Shu o‘lchamlar bilan to‘liq kalkulyatorni ochish', 'Открыть калькулятор': 'Kalkulyatorni ochish', 'Все расчёты': 'Barcha hisoblar',
+    'Введите сумму из договора — покажу, сходится ли она с ценой.': 'Şartnomadagi summani kiriting — narxga mos kelişini kõrsataman.',
+    'Сходится: в договоре цена с НДС 12%.': 'Mos keladi: şartnomada narx QQS 12% bilan.', 'Сходится: в договоре цена без НДС.': 'Mos keladi: şartnomada narx QQSsiz.',
+    'Не сходится': 'Mos kelmaydi', 'В договоре больше, чем по расчёту': 'Şartnomada hisobdagidan kõp', 'В договоре меньше, чем по расчёту': 'Şartnomada hisobdagidan kam',
+    'с НДС': 'QQS bilan', 'без НДС': 'QQSsiz', 'Получается за тонну по договору': 'Şartnoma bõyiça 1 tonna narxi', 'сум': 'sõm',
+    'Уточните у поставщика толщину стенки и размер, расчётный это вес или по весам, и что ещё входит в сумму (доставка, резка).': 'Yetkazib beruvçidan devor qalinligi va õlçamni, oğirlik hisobiymi yoki tarozidami va summaga yana nima kirişini (yetkaziş, kesiş) aniqlang.',
+    'Масса посчитана по номинальным размерам; фактический вес может немного отличаться.': 'Massa nominal õlçamlar bõyiça hisoblangan; haqiqiy oğirlik biroz farq qilişi mumkin.',
+    'Открыть полный калькулятор с этими размерами': 'Şu õlçamlar bilan tõliq kalkulyatorni oçiş', 'Открыть калькулятор': 'Kalkulyatorni oçiş', 'Все расчёты': 'Barça hisoblar',
   };
   /* уже существующие переводы не переписываем */
   const U = window.UZ || (window.UZ = {});

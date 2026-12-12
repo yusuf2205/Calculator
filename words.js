@@ -52,6 +52,10 @@
     return out.join(' ');
   }
 
+  /* новый узбекский алфавит (закон 2026 года): o‘ → õ, g‘ → ğ, sh → ş, ch → ç. Только для слов, которые пишем мы сами. */
+  const NEW_AZ = { "o'": 'õ', "g'": 'ğ', sh: 'ş', ch: 'ç' };
+  const uzNew = s => s.replace(/o'|g'|sh|ch/gi, m => { const n = NEW_AZ[m.toLowerCase()]; return m[0] === m[0].toLowerCase() ? n : n.toUpperCase(); });
+
   /* ── английский ── */
   const E = {
     o: ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'],
@@ -108,7 +112,8 @@
     return {
       ruNom: cap(`${dayNom} ${RU_MON[mo - 1]} ${yearGen} года`),
       ruGen: `${dayGen} ${RU_MON[mo - 1]} ${yearGen} года`,
-      uz: cap(`${uzOrd(uzInt(BigInt(y)))} yil ${uzOrd(uzInt(BigInt(d)))} ${UZ_MON[mo - 1]}`),
+      uz: uzNew(cap(`${uzOrd(uzInt(BigInt(y)))} yil ${uzOrd(uzInt(BigInt(d)))} ${UZ_MON[mo - 1]}`)),
+      uzOld: cap(`${uzOrd(uzInt(BigInt(y)))} yil ${uzOrd(uzInt(BigInt(d)))} ${UZ_MON[mo - 1]}`),
       digits: `${dd}.${mm}.${y}`,
       digitsUz: `${y}-yil ${d}-${UZ_MON[mo - 1]}`,
     };
@@ -141,7 +146,7 @@
       uz = wu + (minor ? ` butun yuzdan ${uzInt(BigInt(minor))}` : '');
       en = we + (minor ? ` point ${mm.split('').map(d => d === '0' ? 'zero' : E.o[+d]).join(' ')}` : '');
     }
-    return { ru: cap(mn[0] + ru), uz: cap(mn[1] + uz), en: cap(mn[2] + en), digits: (neg ? '−' : '') + digits };
+    return { ru: cap(mn[0] + ru), uz: uzNew(cap(mn[1] + uz)), uzOld: cap(mn[1] + uz), en: cap(mn[2] + en), digits: (neg ? '−' : '') + digits };
   };
 
   /* ── курсы валют ЦБ Узбекистана (кэш для офлайна) ── */

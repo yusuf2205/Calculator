@@ -147,20 +147,20 @@
   }, CAT);
 
   words({
-    'Помодоро': 'Pomodoro', 'Работа по 25 минут и перерывы: короткие и длинный после четырёх подходов': '25 daqiqalik ish va tanaffuslar: qisqa va to‘rt yondashuvdan keyin uzun',
-    'Работа, мин': 'Ish, daq', 'Перерыв, мин': 'Tanaffus, daq', 'Длинный перерыв, мин': 'Uzun tanaffus, daq', '🍅 Работаем': '🍅 Ishlayapmiz', '☕ Короткий перерыв': '☕ Qisqa tanaffus', '🌴 Длинный перерыв': '🌴 Uzun tanaffus',
-    '⏭ Дальше': '⏭ Keyingisi', '↺ Сначала': '↺ Boshidan', 'Помидоров готово': 'Tayyor pomidorlar', 'Звук прозвучит в конце каждого этапа, следующий начнётся сам. Держите вкладку открытой.': 'Har bosqich oxirida ovoz chiqadi, keyingisi o‘zi boshlanadi. Varaqni ochiq qoldiring.',
-    "Часовые пояса": "Vaqt mintaqalari", "Сколько времени в другом городе: перевод времени между Ташкентом, Москвой, Дубаем и другими": "Boshqa shaharda soat nechada: Toshkent, Moskva, Dubay va boshqalar o‘rtasida vaqtni o‘tkazish", "Город, где указано время": "Vaqt ko‘rsatilgan shahar", "Дата и время": "Sana va vaqt", "🕒 Сейчас": "🕒 Hozir", "дн.": "kun", "Учитывается переход на летнее время. Данные берутся из часов вашего устройства.": "Yozgi vaqtga o‘tish hisobga olinadi. Ma’lumot qurilmangiz soatidan olinadi.", "Ташкент": "Toshkent", "Москва": "Moskva", "Алма-Ата": "Almati", "Бишкек": "Bishkek", "Душанбе": "Dushanbe", "Ашхабад": "Ashgabat", "Баку": "Boku", "Киев": "Kiyev", "Минск": "Minsk", "Стамбул": "Istanbul", "Дубай": "Dubay", "Эр-Рияд": "Ar-Riyod", "Дели": "Dehli", "Пекин": "Pekin", "Сеул": "Seul", "Токио": "Tokio", "Лондон": "London", "Берлин": "Berlin", "Париж": "Parij", "Нью-Йорк": "Nyu-York", "Чикаго": "Chikago", "Лос-Анджелес": "Los-Anjeles", "Сидней": "Sidney",
-    'Секундомер': 'Sekundomer', 'С кругами: время каждого круга, лучший и худший': 'Doiralar bilan: har bir doira vaqti, eng yaxshi va eng yomon',
-    'Таймер': 'Taymer', 'Обратный отсчёт со звуком: чай, яйца, тренировка, помодоро': 'Ovozli teskari sanash: choy, tuxum, mashq, pomodoro',
+    'Помодоро': 'Pomodoro', 'Работа по 25 минут и перерывы: короткие и длинный после четырёх подходов': '25 daqiqalik iş va tanaffuslar: qisqa va tõrt yondaşuvdan keyin uzun',
+    'Работа, мин': 'Iş, daq', 'Перерыв, мин': 'Tanaffus, daq', 'Длинный перерыв, мин': 'Uzun tanaffus, daq', '🍅 Работаем': '🍅 Işlayapmiz', '☕ Короткий перерыв': '☕ Qisqa tanaffus', '🌴 Длинный перерыв': '🌴 Uzun tanaffus',
+    '⏭ Дальше': '⏭ Keyingisi', '↺ Сначала': '↺ Boşidan', 'Помидоров готово': 'Tayyor pomidorlar', 'Звук прозвучит в конце каждого этапа, следующий начнётся сам. Держите вкладку открытой.': 'Har bosqiç oxirida ovoz çiqadi, keyingisi õzi boşlanadi. Varaqni oçiq qoldiring.',
+    "Часовые пояса": "Vaqt mintaqalari", "Сколько времени в другом городе: перевод времени между Ташкентом, Москвой, Дубаем и другими": "Boşqa şaharda soat neçada: Toşkent, Moskva, Dubay va boşqalar õrtasida vaqtni õtkaziş", "Город, где указано время": "Vaqt kõrsatilgan şahar", "Дата и время": "Sana va vaqt", "🕒 Сейчас": "🕒 Hozir", "дн.": "kun", "Учитывается переход на летнее время. Данные берутся из часов вашего устройства.": "Yozgi vaqtga õtiş hisobga olinadi. Ma’lumot qurilmangiz soatidan olinadi.", "Ташкент": "Toşkent", "Москва": "Moskva", "Алма-Ата": "Almati", "Бишкек": "Bişkek", "Душанбе": "Duşanbe", "Ашхабад": "Aşgabat", "Баку": "Boku", "Киев": "Kiyev", "Минск": "Minsk", "Стамбул": "Istanbul", "Дубай": "Dubay", "Эр-Рияд": "Ar-Riyod", "Дели": "Dehli", "Пекин": "Pekin", "Сеул": "Seul", "Токио": "Tokio", "Лондон": "London", "Берлин": "Berlin", "Париж": "Parij", "Нью-Йорк": "Nyu-York", "Чикаго": "Çikago", "Лос-Анджелес": "Los-Anjeles", "Сидней": "Sidney",
+    'Секундомер': 'Sekundomer', 'С кругами: время каждого круга, лучший и худший': 'Doiralar bilan: har bir doira vaqti, eng yaxşi va eng yomon',
+    'Таймер': 'Taymer', 'Обратный отсчёт со звуком: чай, яйца, тренировка, помодоро': 'Ovozli teskari sanaş: çoy, tuxum, maşq, pomodoro',
     '⏸ Пауза': '⏸ Pauza', '▶ Дальше': '▶ Davom', '⚑ Круг': '⚑ Doira', '↺ Сброс': '↺ Qayta',
     '1 мин': '1 daq', '3 мин': '3 daq', '5 мин': '5 daq', '10 мин': '10 daq', '15 мин': '15 daq', '25 мин (помодоро)': '25 daq (pomodoro)', '1 час': '1 soat',
     'Время': 'Vaqt', 'ММ:СС': 'DD:SS', 'Время: 5, 1:30 или 1:02:03': 'Vaqt: 5, 1:30 yoki 1:02:03', 'Время вышло!': 'Vaqt tugadi!',
-    'Вводите так: 5, 1:30 или 1:02:03. Звук прозвучит, когда время выйдет. Держите вкладку открытой.': 'Bunday kiriting: 5, 1:30 yoki 1:02:03. Vaqt tugaganda ovoz chiqadi. Varaqni ochiq qoldiring.',
-    'Конвертер изображений': 'Rasm konvertori', 'HEIC, WebP, PNG, JPG: перевести фото из одного формата в другой': 'HEIC, WebP, PNG, JPG: rasmni bir formatdan boshqasiga o‘tkazish',
-    'Перевести в': 'Qaysi formatga', 'Высокое': 'Yuqori', 'Среднее': 'O‘rtacha', 'Лёгкий файл': 'Yengil fayl', 'Длинная сторона': 'Uzun tomon', 'Как есть': 'O‘zgarishsiz',
-    'Не удалось открыть HEIC. Нужен интернет для загрузки библиотеки.': 'HEIC ochilmadi. Kutubxonani yuklash uchun internet kerak.',
-    'Не удалось открыть фото. Подойдут JPG, PNG, WebP и HEIC.': 'Rasm ochilmadi. JPG, PNG, WebP va HEIC mos.',
-    'Фото с iPhone (HEIC) открываются на любом устройстве. Файлы никуда не отправляются.': 'iPhone rasmlari (HEIC) istalgan qurilmada ochiladi. Fayllar hech qayoqqa yuborilmaydi.',
+    'Вводите так: 5, 1:30 или 1:02:03. Звук прозвучит, когда время выйдет. Держите вкладку открытой.': 'Bunday kiriting: 5, 1:30 yoki 1:02:03. Vaqt tugaganda ovoz çiqadi. Varaqni oçiq qoldiring.',
+    'Конвертер изображений': 'Rasm konvertori', 'HEIC, WebP, PNG, JPG: перевести фото из одного формата в другой': 'HEIC, WebP, PNG, JPG: rasmni bir formatdan boşqasiga õtkaziş',
+    'Перевести в': 'Qaysi formatga', 'Высокое': 'Yuqori', 'Среднее': 'Õrtaça', 'Лёгкий файл': 'Yengil fayl', 'Длинная сторона': 'Uzun tomon', 'Как есть': 'Õzgarişsiz',
+    'Не удалось открыть HEIC. Нужен интернет для загрузки библиотеки.': 'HEIC oçilmadi. Kutubxonani yuklaş uçun internet kerak.',
+    'Не удалось открыть фото. Подойдут JPG, PNG, WebP и HEIC.': 'Rasm oçilmadi. JPG, PNG, WebP va HEIC mos.',
+    'Фото с iPhone (HEIC) открываются на любом устройстве. Файлы никуда не отправляются.': 'iPhone rasmlari (HEIC) istalgan qurilmada oçiladi. Fayllar heç qayoqqa yuborilmaydi.',
   });
 })();

@@ -10,12 +10,12 @@
   const writeSeller = d => { try { localStorage.setItem(SKEY, JSON.stringify(Object.assign(readSeller(), d))); return true; } catch { return false; } };
 
   Object.assign(window.UZ || (window.UZ = {}), {
-    'Рассрочка': 'Bo‘lib to‘lash', 'Первый взнос, %': 'Boshlang‘ich to‘lov, %', 'Срок, месяцев': 'Muddat, oy', 'Наценка за весь срок, %': 'Butun muddat uchun ustama, %',
-    'Первый взнос': 'Boshlang‘ich to‘lov', 'Платёж в месяц': 'Oylik to‘lov', 'Всего в рассрочку': 'Bo‘lib to‘lashda jami', 'мес.': 'oy',
+    'Рассрочка': 'Bõlib tõlaş', 'Первый взнос, %': 'Boşlanğiç tõlov, %', 'Срок, месяцев': 'Muddat, oy', 'Наценка за весь срок, %': 'Butun muddat uçun ustama, %',
+    'Первый взнос': 'Boşlanğiç tõlov', 'Платёж в месяц': 'Oylik tõlov', 'Всего в рассрочку': 'Bõlib tõlaşda jami', 'мес.': 'oy',
     'Коммерческое предложение': 'Tijorat taklifi', 'Ваша компания или имя': 'Kompaniyangiz yoki ismingiz', 'Телефон или @telegram': 'Telefon yoki @telegram', 'Адрес': 'Manzil',
-    'Логотип (необязательно)': 'Logotip (ixtiyoriy)', 'Убрать логотип': 'Logotipni olib tashlash', 'Заказчик': 'Buyurtmachi', 'Цены действуют, дней': 'Narxlar amal qiladi, kun', 'Гарантия': 'Kafolat', 'Например: 12 месяцев': 'Masalan: 12 oy', 'Примечание': 'Izoh', 'Например: доставка и сборка бесплатно': 'Masalan: yetkazib berish va yig‘ish bepul',
-    'Создать PDF': 'PDF yaratish', 'Сохранить': 'Saqlash', 'Срок действия и гарантия попадут и на страницу по ссылке «Поделиться».': 'Amal qilish muddati va kafolat «Ulashish» havolasidagi sahifaga ham tushadi.',
-    'Не удалось прочитать картинку': 'Rasmni o‘qib bo‘lmadi', 'Цены действительны до': 'Narxlar amal qilish muddati', 'Подпись': 'Imzo', 'М.П.': 'M.O‘.', 'Предложение №': 'Taklif №', 'Фото товаров в предложении': 'Taklifdagi mahsulot rasmlari',
+    'Логотип (необязательно)': 'Logotip (ixtiyoriy)', 'Убрать логотип': 'Logotipni olib taşlaş', 'Заказчик': 'Buyurtmaçi', 'Цены действуют, дней': 'Narxlar amal qiladi, kun', 'Гарантия': 'Kafolat', 'Например: 12 месяцев': 'Masalan: 12 oy', 'Примечание': 'Izoh', 'Например: доставка и сборка бесплатно': 'Masalan: yetkazib beriş va yiğiş bepul',
+    'Создать PDF': 'PDF yaratiş', 'Сохранить': 'Saqlaş', 'Срок действия и гарантия попадут и на страницу по ссылке «Поделиться».': 'Amal qiliş muddati va kafolat «Ulaşiş» havolasidagi sahifaga ham tuşadi.',
+    'Не удалось прочитать картинку': 'Rasmni õqib bõlmadi', 'Цены действительны до': 'Narxlar amal qiliş muddati', 'Подпись': 'Imzo', 'М.П.': 'M.Õ.', 'Предложение №': 'Taklif №', 'Фото товаров в предложении': 'Taklifdagi mahsulot rasmlari',
   });
 
   /* расчёт рассрочки: наценка начисляется на остаток после первого взноса, один раз за весь срок */

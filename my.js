@@ -7,11 +7,11 @@
   const money = (v, cur) => `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(v || 0)} ${cur || ''}`;
 
   Object.assign(window.UZ || (window.UZ = {}), {
-    'Мои ссылки и заявки': 'Havolalarim va arizalar', 'Кто открыл ваши ссылки и кто оставил заявку': 'Havolalaringizni kim ochdi va kim ariza qoldirdi', 'Войдите через Telegram, чтобы видеть свои ссылки и заявки.': 'Havola va arizalaringizni ko‘rish uchun Telegram orqali kiring.', 'Войти': 'Kirish',
-    'Заявки': 'Arizalar', 'Ссылки': 'Havolalar', 'Заявок пока нет': 'Hozircha ariza yo‘q', 'Ссылок пока нет. Они появятся после «Поделиться» в конфигураторе или смете, пока вы вошли в аккаунт.': 'Hozircha havola yo‘q. Akkauntga kirgan holda konfigurator yoki smetada «Ulashish» dan keyin paydo bo‘ladi.',
-    'новая': 'yangi', 'Обработана': 'Bajarildi', 'Вернуть': 'Qaytarish', 'Удалить': 'O‘chirish', 'Удалить заявку?': 'Ariza o‘chirilsinmi?', 'Удалить ссылку? Страница перестанет открываться.': 'Havola o‘chirilsinmi? Sahifa ochilmay qoladi.',
-    'Просмотров': 'Ko‘rishlar', 'ещё не открывали': 'hali ochilmagan', 'последний': 'oxirgisi', 'Копировать': 'Nusxalash', 'Скопировано': 'Nusxalandi', 'Смета': 'Smeta', 'Сборка ПК': 'PK yig‘ma', 'ссылка удалена': 'havola o‘chirilgan', 'Нет связи с сервером': 'Server bilan aloqa yo‘q', 'Обновить': 'Yangilash',
-    'Клиент согласен': 'Mijoz rozi', 'Клиент задал вопрос': 'Mijoz savol berdi', 'Клиенту не подходит': 'Mijozga to‘g‘ri kelmadi', 'ответа пока нет': 'hozircha javob yo‘q',
+    'Мои ссылки и заявки': 'Havolalarim va arizalar', 'Кто открыл ваши ссылки и кто оставил заявку': 'Havolalaringizni kim oçdi va kim ariza qoldirdi', 'Войдите через Telegram, чтобы видеть свои ссылки и заявки.': 'Havola va arizalaringizni kõriş uçun Telegram orqali kiring.', 'Войти': 'Kiriş',
+    'Заявки': 'Arizalar', 'Ссылки': 'Havolalar', 'Заявок пока нет': 'Hozirça ariza yõq', 'Ссылок пока нет. Они появятся после «Поделиться» в конфигураторе или смете, пока вы вошли в аккаунт.': 'Hozirça havola yõq. Akkauntga kirgan holda konfigurator yoki smetada «Ulaşiş» dan keyin paydo bõladi.',
+    'новая': 'yangi', 'Обработана': 'Bajarildi', 'Вернуть': 'Qaytariş', 'Удалить': 'Õçiriş', 'Удалить заявку?': 'Ariza õçirilsinmi?', 'Удалить ссылку? Страница перестанет открываться.': 'Havola õçirilsinmi? Sahifa oçilmay qoladi.',
+    'Просмотров': 'Kõrişlar', 'ещё не открывали': 'hali oçilmagan', 'последний': 'oxirgisi', 'Копировать': 'Nusxalaş', 'Скопировано': 'Nusxalandi', 'Смета': 'Smeta', 'Сборка ПК': 'PK yiğma', 'ссылка удалена': 'havola õçirilgan', 'Нет связи с сервером': 'Server bilan aloqa yõq', 'Обновить': 'Yangilaş',
+    'Клиент согласен': 'Mijoz rozi', 'Клиент задал вопрос': 'Mijoz savol berdi', 'Клиенту не подходит': 'Mijozga tõğri kelmadi', 'ответа пока нет': 'hozirça javob yõq',
   });
 
   async function api(body) {

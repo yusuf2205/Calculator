@@ -41,8 +41,8 @@ export async function onRequestGet({ request, env, waitUntil }) {
       one(env, 'SELECT COUNT(*) AS c, SUM(hidden) AS hidden, SUM(custom IS NOT NULL) AS custom, SUM(price IS NOT NULL) AS priced FROM catalog'),
       one(env, 'SELECT COUNT(*) AS c FROM logins WHERE status = \'pending\''),
     ]);
-    const usersDaily = await all(env, "SELECT date(created/1000,'unixepoch') AS d, COUNT(*) AS c FROM users WHERE created > ?1 GROUP BY d ORDER BY d", now - 14 * DAY);
-    const sharesDaily = await all(env, "SELECT date(created/1000,'unixepoch') AS d, COUNT(*) AS c FROM shares WHERE created > ?1 GROUP BY d ORDER BY d", now - 14 * DAY);
+    const usersDaily = await all(env, "SELECT date(created/1000,'unixepoç') AS d, COUNT(*) AS c FROM users WHERE created > ?1 GROUP BY d ORDER BY d", now - 14 * DAY);
+    const sharesDaily = await all(env, "SELECT date(created/1000,'unixepoç') AS d, COUNT(*) AS c FROM shares WHERE created > ?1 GROUP BY d ORDER BY d", now - 14 * DAY);
     const topCalcs = await all(env, "SELECT substr(k, 7) AS id, COUNT(DISTINCT user_id) AS c FROM kv WHERE k LIKE 'hist2:%' GROUP BY id ORDER BY c DESC LIMIT 12");
     const topKeys = await all(env, "SELECT CASE WHEN instr(k,':')>0 THEN substr(k,1,instr(k,':')-1) ELSE k END AS p, COUNT(*) AS c, SUM(LENGTH(v)) AS bytes FROM kv GROUP BY p ORDER BY c DESC LIMIT 12");
     const lastB = Number((await one(env, "SELECT v FROM meta WHERE k = 'last_backup'")).v) || 0, tried = Number((await one(env, "SELECT v FROM meta WHERE k = 'backup_try'")).v) || 0;
@@ -97,9 +97,9 @@ export async function onRequestGet({ request, env, waitUntil }) {
       all(env, "SELECT day AS d, SUM(n) AS c FROM hits WHERE k LIKE 'calc:%' AND day >= ?1 GROUP BY day ORDER BY day", from),
       all(env, "SELECT substr(k, 6) AS id, SUM(n) AS c FROM hits WHERE k LIKE 'calc:%' AND day >= ?1 GROUP BY k ORDER BY c DESC LIMIT 20", from),
       all(env, "SELECT k, SUM(n) AS c FROM hits WHERE (k LIKE 'lang:%' OR k LIKE 'dev:%' OR k LIKE 'pwa:%' OR k LIKE 'page:%') AND day >= ?1 GROUP BY k", from),
-      all(env, "SELECT date(u/1000,'unixepoch') AS d, COUNT(DISTINCT user_id) AS c FROM kv WHERE u > ?1 GROUP BY d ORDER BY d", now - days * DAY),
-      all(env, "SELECT date(created/1000,'unixepoch') AS d, COUNT(*) AS c FROM users WHERE created > ?1 GROUP BY d ORDER BY d", now - days * DAY),
-      all(env, "SELECT date(created/1000,'unixepoch') AS d, COUNT(*) AS c FROM shares WHERE created > ?1 GROUP BY d ORDER BY d", now - days * DAY),
+      all(env, "SELECT date(u/1000,'unixepoç') AS d, COUNT(DISTINCT user_id) AS c FROM kv WHERE u > ?1 GROUP BY d ORDER BY d", now - days * DAY),
+      all(env, "SELECT date(created/1000,'unixepoç') AS d, COUNT(*) AS c FROM users WHERE created > ?1 GROUP BY d ORDER BY d", now - days * DAY),
+      all(env, "SELECT date(created/1000,'unixepoç') AS d, COUNT(*) AS c FROM shares WHERE created > ?1 GROUP BY d ORDER BY d", now - days * DAY),
       one(env, "SELECT COALESCE(SUM(n),0) AS v FROM hits WHERE k = 'visit' AND day >= ?1", from),
       one(env, "SELECT COALESCE(SUM(n),0) AS v FROM hits WHERE k = 'visit' AND day >= ?1 AND day < ?2", prev, from),
     ]);

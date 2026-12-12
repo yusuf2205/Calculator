@@ -6,7 +6,7 @@ import { reply, needsRates, fetchRates, HELP, HELP_UZ } from '../../_lib/botcalc
 
 const SITE = 'https://toppro.uz';
 // ссылка ведёт на страницу «Ваша задача»: там только этот расчёт
-const openButton = (q, uz) => ({ inline_keyboard: [[{ text: uz ? '📌 Masalamni ochish' : '📌 Открыть мою задачу', url: `${SITE}/#/task?q=${encodeURIComponent(q.slice(0, 200))}` }]] });
+const openButton = (q, uz) => ({ inline_keyboard: [[{ text: uz ? '📌 Masalamni oçiş' : '📌 Открыть мою задачу', url: `${SITE}/#/task?q=${encodeURIComponent(q.slice(0, 200))}` }]] });
 
 const TOKEN_RE = /^[0-9a-f]{32}$/;
 const esc = s => String(s || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -41,7 +41,7 @@ async function chat(env, msg) {
   const q = text.replace(/^\/calc(@\w+)?\s+/, '');
   const r = reply(q, needsRates(q) ? await fetchRates() : null, lang);
   await bump(env, [r ? 'bot:' + r.kind : 'bot:miss']);
-  return r ? say(r.text, openButton(q, lang === 'uz')) : say((lang === 'uz' ? 'So‘rov tushunarsiz.\n\n' : 'Не понял запрос.\n\n') + help);
+  return r ? say(r.text, openButton(q, lang === 'uz')) : say((lang === 'uz' ? 'Sõrov tuşunarsiz.\n\n' : 'Не понял запрос.\n\n') + help);
 }
 
 /* ───── договор: PDF, фото, Word или вставленный текст ───── */

@@ -30,7 +30,7 @@ test('проценты и НДС', () => {
 test('числа прописью', () => {
   const w = window.numToWords('1250000', 'uzs');
   assert.equal(w.ru, 'Один миллион двести пятьдесят тысяч сумов 00 тийинов');
-  assert.equal(w.uz, "Bir million ikki yuz ellik ming so'm 00 tiyin");
+  assert.equal(w.uz, 'Bir million ikki yuz ellik ming sõm 00 tiyin');
 });
 
 test('компьютерные калькуляторы', () => {
@@ -55,7 +55,7 @@ test('строительные калькуляторы', () => {
 
 test('узбекский: латиница и кириллица', () => {
   const T = window.TextTools;
-  assert.equal(T.toLatin('Ўзбекистон Республикаси, Шаҳар ва ШАҲАР'), 'O‘zbekiston Respublikasi, Shahar va SHAHAR');
+  assert.equal(T.toLatin('Ўзбекистон Республикаси, Шаҳар ва ШАҲАР'), 'Õzbekiston Respublikasi, Şahar va ŞAHAR');
   assert.equal(T.toLatin('ер, етти, объект, маъно, компьютер, лицей, цирк, бульон'), 'yer, yetti, obyekt, ma’no, kompyuter, litsey, sirk, bulyon');
   assert.equal(T.toCyrillic("O'zbekiston, g‘alaba, yo‘l, yil, Yevropa, eshik, ketsa, litsey, ma'no, Is'hoq, SHAHAR"), 'Ўзбекистон, ғалаба, йўл, йил, Европа, эшик, кетса, лицей, маъно, Исҳоқ, ШАҲАР');
 });
@@ -78,7 +78,7 @@ test('расписка и доверенность', () => {
   const m = T.formModel('receipt', { who: 'Алиев А.', from: 'Валиев В.', sum: '1500000', cur: 'uzs' }, 'ru');
   assert.equal(m.title, 'РАСПИСКА');
   assert.ok(m.body.some(p => /1\s500\s000 сум \(Один миллион пятьсот тысяч/.test(p.t)));
-  assert.equal(T.formModel('proxy', {}, 'uz').title, 'ISHONCHNOMA');
+  assert.equal(T.formModel('proxy', {}, 'uz').title, 'IŞONÇNOMA');
   assert.ok(window.DocFile.html(m).includes('class="dbody'));
 });
 
@@ -774,7 +774,7 @@ test('дата прописью (русский и узбекский)', () => {
   const r = window.dateToWords('2026-12-12');
   assert.equal(r.ruNom, 'Двенадцатое декабря две тысячи двадцать шестого года');
   assert.equal(r.ruGen, 'двенадцатого декабря две тысячи двадцать шестого года');
-  assert.equal(r.uz, "Ikki ming yigirma oltinchi yil o'n ikkinchi dekabr");
+  assert.equal(r.uz, 'Ikki ming yigirma oltinçi yil õn ikkinçi dekabr');
   assert.equal(r.digits, '12.12.2026');
   assert.equal(window.dateToWords('2000-01-01').ruGen, 'первого января двухтысячного года');
   assert.equal(window.dateToWords('2025-03-23').ruGen, 'двадцать третьего марта две тысячи двадцать пятого года');
@@ -957,4 +957,22 @@ test('рабочие дни: выходные, праздники по ТК, п�
   const a = run('workdays', { mode: 'add', d1: '2026-02-27', n: 5, week: '5', xoff: '', xwork: '' }).res; assert.equal(a[0].v, '06.03.2026');
   assert.equal(run('workdays', { mode: 'add', d1: '2026-03-06', n: 1, week: '5', xoff: '', xwork: '' }).res[0].v, '10.03.2026'); // 8 марта — воскресенье → 9 марта выходной
   assert.ok(run('workdays', { mode: 'between', d1: '2026-02-01', d2: '2026-01-01', week: '5' }).res.error);
+});
+
+test('сумма прописью на новом узбекском алфавите, старый вариант рядом', () => {
+  const w = window.numToWords('1321532', 'uzs');
+  assert.equal(w.uz, 'Bir million uç yuz yigirma bir ming beş yuz õttiz ikki sõm 00 tiyin');
+  assert.equal(w.uzOld, "Bir million uch yuz yigirma bir ming besh yuz o'ttiz ikki so'm 00 tiyin");
+  assert.equal(window.numToWords('9', 'usd').uz, 'Tõqqiz AQŞ dollari 00 sent');
+});
+
+test('новый узбекский алфавит: бот, поиск и переписывание понимают и новое, и старое написание', async () => {
+  const B = await mod('functions/_lib/botcalc.js');
+  for (const [a, b] of [['shveller 12 6 m', 'şveller 12 6 m'], ["qo'shtavr 20 6 m", 'qõştavr 20 6 m'], ["1250000 so'm", '1250000 sõm']]) {
+    const x = B.reply(a, null, 'uz'), y = B.reply(b, null, 'uz');
+    assert.ok(x, a); assert.equal(y && y.text, x.text, b);
+  }
+  const T = window.TextTools;
+  assert.equal(T.toCyrillic('Õzbekiston, şahar, çoy, toğ'), T.toCyrillic("O'zbekiston, shahar, choy, tog'"));
+  assert.equal(T.toLatin('Чой, шаҳар, тоғ'), 'Çoy, şahar, toğ');
 });

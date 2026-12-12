@@ -10,12 +10,12 @@
   const TERMS = 'Гарантия действует при предъявлении этого талона. Она не распространяется на механические повреждения, попадание жидкости, следы вскрытия и ремонта вне сервиса продавца, повреждения от скачков напряжения.';
 
   Object.assign(window.UZ || (window.UZ = {}), {
-    'Документы': 'Hujjatlar', 'Счёт, накладная, гарантия': 'Hisob-faktura, yuk xati, kafolat', 'Вид документа': 'Hujjat turi', 'Счёт на оплату': 'To‘lov uchun hisob', 'Накладная': 'Yuk xati', 'Гарантийный талон': 'Kafolat taloni',
-    'Номер документа': 'Hujjat raqami', 'Покупатель': 'Xaridor', 'ИНН покупателя': 'Xaridor STIR', 'Продавец': 'Sotuvchi', 'ИНН': 'STIR', 'Расчётный счёт': 'Hisob raqami', 'Банк': 'Bank', 'МФО': 'MFO',
-    'Выставить в сумах по курсу': 'Kurs bo‘yicha so‘mda yozish', 'Гарантия, месяцев': 'Kafolat, oy', 'Серийные номера (необязательно)': 'Seriya raqamlari (ixtiyoriy)', 'Серийный номер': 'Seriya raqami', 'Условия гарантии': 'Kafolat shartlari',
-    [TERMS]: 'Kafolat ushbu talon ko‘rsatilganda amal qiladi. Mexanik shikast, suyuqlik tushishi, sotuvchi servisidan tashqarida ochish va ta’mirlash izlari, kuchlanish sakrashidan shikastlanishga tatbiq etilmaydi.',
-    'Напечатать / PDF': 'Chop etish / PDF', 'от': 'dan', 'Наименование': 'Nomi', 'Ед.': 'Birlik', 'шт': 'dona', 'В том числе НДС 12%': 'Shu jumladan QQS 12%', 'НДС 12%': 'QQS 12%', 'Без НДС': 'QQSsiz', 'Всего к оплате': 'To‘lash uchun jami', 'Прописью': 'So‘z bilan',
-    'Всего наименований': 'Jami nomlar', 'Руководитель': 'Rahbar', 'Бухгалтер': 'Buxgalter', 'Отпустил': 'Berdi', 'Получил': 'Oldi', 'Дата продажи': 'Sotilgan sana', 'Поставить печать и подпись': 'Muhr va imzo qo‘yilsin', 'Добавить печать и подпись в профиле': 'Profilda muhr va imzo qo‘shish', 'Отправить клиенту': 'Mijozga yuborish', 'Продавец (подпись)': 'Sotuvchi (imzo)', 'С условиями ознакомлен (покупатель)': 'Shartlar bilan tanishdim (xaridor)', 'Гарантия': 'Kafolat', 'мес.': 'oy',
+    'Документы': 'Hujjatlar', 'Счёт, накладная, гарантия': 'Hisob-faktura, yuk xati, kafolat', 'Вид документа': 'Hujjat turi', 'Счёт на оплату': 'Tõlov uçun hisob', 'Накладная': 'Yuk xati', 'Гарантийный талон': 'Kafolat taloni',
+    'Номер документа': 'Hujjat raqami', 'Покупатель': 'Xaridor', 'ИНН покупателя': 'Xaridor STIR', 'Продавец': 'Sotuvçi', 'ИНН': 'STIR', 'Расчётный счёт': 'Hisob raqami', 'Банк': 'Bank', 'МФО': 'MFO',
+    'Выставить в сумах по курсу': 'Kurs bõyiça sõmda yoziş', 'Гарантия, месяцев': 'Kafolat, oy', 'Серийные номера (необязательно)': 'Seriya raqamlari (ixtiyoriy)', 'Серийный номер': 'Seriya raqami', 'Условия гарантии': 'Kafolat şartlari',
+    [TERMS]: 'Kafolat uşbu talon kõrsatilganda amal qiladi. Mexanik şikast, suyuqlik tuşişi, sotuvçi servisidan taşqarida oçiş va ta’mirlaş izlari, kuçlaniş sakraşidan şikastlanişga tatbiq etilmaydi.',
+    'Напечатать / PDF': 'Çop etiş / PDF', 'от': 'dan', 'Наименование': 'Nomi', 'Ед.': 'Birlik', 'шт': 'dona', 'В том числе НДС 12%': 'Şu jumladan QQS 12%', 'НДС 12%': 'QQS 12%', 'Без НДС': 'QQSsiz', 'Всего к оплате': 'Tõlaş uçun jami', 'Прописью': 'Sõz bilan',
+    'Всего наименований': 'Jami nomlar', 'Руководитель': 'Rahbar', 'Бухгалтер': 'Buxgalter', 'Отпустил': 'Berdi', 'Получил': 'Oldi', 'Дата продажи': 'Sotilgan sana', 'Поставить печать и подпись': 'Muhr va imzo qõyilsin', 'Добавить печать и подпись в профиле': 'Profilda muhr va imzo qõşiş', 'Отправить клиенту': 'Mijozga yuboriş', 'Продавец (подпись)': 'Sotuvçi (imzo)', 'С условиями ознакомлен (покупатель)': 'Şartlar bilan tanişdim (xaridor)', 'Гарантия': 'Kafolat', 'мес.': 'oy',
   });
 
   /* суммы для документа: при необходимости переводим доллары в сумы построчно, чтобы строки сходились с итогом */

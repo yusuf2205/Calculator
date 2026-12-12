@@ -277,8 +277,8 @@
   window.DocFile = { print, pdf, pdfBytes, send, sendBlob, html, footerHtml, qrTargets, tgName, images, saveImage };
 
   Object.assign(window.UZ || (window.UZ = {}), {
-    'Отправить PDF клиенту': 'PDF ni mijozga yuborish', 'Готовим PDF…': 'PDF tayyorlanmoqda…', 'Отправить файл (Telegram и другие)': 'Faylni yuborish (Telegram va boshqalar)', 'Прислать мне в Telegram': 'Menga Telegramga yuborish', 'Отправляем…': 'Yuborilmoqda…',
-    'Файл пришёл вам от бота. Перешлите его клиенту.': 'Fayl botdan sizga keldi. Uni mijozga uzating.', 'Слишком много отправок за час. Попробуйте позже.': 'Bir soatda juda ko‘p yuborish. Keyinroq urinib ko‘ring.', 'Не удалось отправить. Скачайте PDF и отправьте вручную.': 'Yuborib bo‘lmadi. PDF ni yuklab olib, qo‘lda yuboring.',
-    'Скачать PDF': 'PDF yuklab olish', 'Открыть чат клиента': 'Mijoz chatini ochish', 'Если войти через Telegram, бот сможет присылать PDF вам в чат — останется переслать клиенту.': 'Telegram orqali kirsangiz, bot PDF ni chatingizga yuboradi — mijozga uzatish qoladi.', 'Не удалось создать PDF.': 'PDF yaratib bo‘lmadi.',
+    'Отправить PDF клиенту': 'PDF ni mijozga yuboriş', 'Готовим PDF…': 'PDF tayyorlanmoqda…', 'Отправить файл (Telegram и другие)': 'Faylni yuboriş (Telegram va boşqalar)', 'Прислать мне в Telegram': 'Menga Telegramga yuboriş', 'Отправляем…': 'Yuborilmoqda…',
+    'Файл пришёл вам от бота. Перешлите его клиенту.': 'Fayl botdan sizga keldi. Uni mijozga uzating.', 'Слишком много отправок за час. Попробуйте позже.': 'Bir soatda juda kõp yuboriş. Keyinroq urinib kõring.', 'Не удалось отправить. Скачайте PDF и отправьте вручную.': 'Yuborib bõlmadi. PDF ni yuklab olib, qõlda yuboring.',
+    'Скачать PDF': 'PDF yuklab oliş', 'Открыть чат клиента': 'Mijoz çatini oçiş', 'Если войти через Telegram, бот сможет присылать PDF вам в чат — останется переслать клиенту.': 'Telegram orqali kirsangiz, bot PDF ni çatingizga yuboradi — mijozga uzatiş qoladi.', 'Не удалось создать PDF.': 'PDF yaratib bõlmadi.',
   });
 })();

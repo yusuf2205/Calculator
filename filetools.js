@@ -92,15 +92,15 @@
   });
 
   words({
-    'OGG в MP3': 'OGG → MP3', 'Голосовые из Telegram и WhatsApp (OGG, Opus) в MP3 для любого плеера': 'Telegram va WhatsApp ovozli xabarlari (OGG, Opus) istalgan pleyer uchun MP3 ga',
-    'Выбрать файл OGG': 'OGG fayl tanlash', 'Нажмите или перетащите сюда': 'Bosing yoki shu yerga tashlang', 'Качество MP3': 'MP3 sifati', '128 кбит/с': '128 kbit/s', '192 кбит/с': '192 kbit/s', '256 кбит/с': '256 kbit/s', '320 кбит/с': '320 kbit/s',
-    'Читаю файл…': 'Faylni o‘qiyapman…', 'Кодирую в MP3…': 'MP3 ga kodlayapman…', 'с': 's',
-    'Браузер не смог прочитать этот звук. Подойдут OGG, Opus, WAV, M4A.': 'Brauzer bu tovushni o‘qiy olmadi. OGG, Opus, WAV, M4A mos.', 'Не удалось обработать файл.': 'Faylni qayta ishlab bo‘lmadi.',
-    'Не удалось загрузить библиотеку (нужен интернет)': 'Kutubxonani yuklab bo‘lmadi (internet kerak)',
-    'Файл остаётся на вашем устройстве. Для первого запуска нужен интернет: скачивается кодировщик MP3.': 'Fayl qurilmangizda qoladi. Birinchi ishga tushirish uchun internet kerak: MP3 kodlovchi yuklanadi.',
-    'Excel в CSV': 'Excel → CSV', 'Лист из .xlsx или .xls в CSV: любой разделитель, кириллица без кракозябр': 'Excel varag‘i .xlsx yoki .xls dan CSV ga: istalgan ajratuvchi, kirill harflari buzilmaydi',
-    'Выбрать файл Excel': 'Excel fayl tanlash', 'Лист': 'Varaq', 'Для Excel (добавить BOM, кириллица откроется правильно)': 'Excel uchun (BOM qo‘shish, kirill to‘g‘ri ochiladi)',
-    'Не удалось прочитать файл. Подойдут .xlsx, .xls и .ods.': 'Faylni o‘qib bo‘lmadi. .xlsx, .xls va .ods mos.',
-    'Файл остаётся на вашем устройстве. Для первого запуска нужен интернет: скачивается библиотека для чтения Excel.': 'Fayl qurilmangizda qoladi. Birinchi ishga tushirish uchun internet kerak: Excel o‘qish kutubxonasi yuklanadi.',
+    'OGG в MP3': 'OGG → MP3', 'Голосовые из Telegram и WhatsApp (OGG, Opus) в MP3 для любого плеера': 'Telegram va WhatsApp ovozli xabarlari (OGG, Opus) istalgan pleyer uçun MP3 ga',
+    'Выбрать файл OGG': 'OGG fayl tanlaş', 'Нажмите или перетащите сюда': 'Bosing yoki şu yerga taşlang', 'Качество MP3': 'MP3 sifati', '128 кбит/с': '128 kbit/s', '192 кбит/с': '192 kbit/s', '256 кбит/с': '256 kbit/s', '320 кбит/с': '320 kbit/s',
+    'Читаю файл…': 'Faylni õqiyapman…', 'Кодирую в MP3…': 'MP3 ga kodlayapman…', 'с': 's',
+    'Браузер не смог прочитать этот звук. Подойдут OGG, Opus, WAV, M4A.': 'Brauzer bu tovuşni õqiy olmadi. OGG, Opus, WAV, M4A mos.', 'Не удалось обработать файл.': 'Faylni qayta işlab bõlmadi.',
+    'Не удалось загрузить библиотеку (нужен интернет)': 'Kutubxonani yuklab bõlmadi (internet kerak)',
+    'Файл остаётся на вашем устройстве. Для первого запуска нужен интернет: скачивается кодировщик MP3.': 'Fayl qurilmangizda qoladi. Birinçi işga tuşiriş uçun internet kerak: MP3 kodlovçi yuklanadi.',
+    'Excel в CSV': 'Excel → CSV', 'Лист из .xlsx или .xls в CSV: любой разделитель, кириллица без кракозябр': 'Excel varaği .xlsx yoki .xls dan CSV ga: istalgan ajratuvçi, kirill harflari buzilmaydi',
+    'Выбрать файл Excel': 'Excel fayl tanlaş', 'Лист': 'Varaq', 'Для Excel (добавить BOM, кириллица откроется правильно)': 'Excel uçun (BOM qõşiş, kirill tõğri oçiladi)',
+    'Не удалось прочитать файл. Подойдут .xlsx, .xls и .ods.': 'Faylni õqib bõlmadi. .xlsx, .xls va .ods mos.',
+    'Файл остаётся на вашем устройстве. Для первого запуска нужен интернет: скачивается библиотека для чтения Excel.': 'Fayl qurilmangizda qoladi. Birinçi işga tuşiriş uçun internet kerak: Excel õqiş kutubxonasi yuklanadi.',
   });
 })();

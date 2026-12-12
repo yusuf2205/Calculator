@@ -7,14 +7,14 @@
   const SKEY = 'seller:v1';
 
   Object.assign(window.UZ || (window.UZ = {}), {
-    'Поделиться сборкой': 'Yig‘mani ulashish', 'Поделиться сметой': 'Smetani ulashish', 'Создаём ссылку…': 'Havola yaratilmoqda…', 'Наведите камеру телефона на QR-код': 'Telefon kamerasini QR-kodga qarating',
-    'или отправьте ссылку': 'yoki havolani yuboring', 'Копировать': 'Nusxalash', 'Скопировано': 'Nusxalandi', 'Открыть страницу': 'Sahifani ochish', 'Отправить…': 'Yuborish…',
-    'Ссылку увидит каждый, у кого она есть. Не указывайте личные данные.': 'Havolani u bor har kim ko‘ra oladi. Shaxsiy ma’lumot kiritmang.',
-    'Нет интернета: ссылку создать нельзя. Скачайте Excel или PDF — они работают офлайн.': 'Internet yo‘q: havola yaratib bo‘lmaydi. Excel yoki PDF yuklab oling — ular oflayn ishlaydi.',
-    'Не удалось создать ссылку. Попробуйте позже.': 'Havola yaratib bo‘lmadi. Keyinroq urinib ko‘ring.', 'Слишком много ссылок за час. Попробуйте позже.': 'Bir soatda juda ko‘p havola. Keyinroq urinib ko‘ring.',
-    'Закрыть': 'Yopish', 'Подпись на странице (необязательно)': 'Sahifadagi imzo (ixtiyoriy)', 'Ваше имя или компания': 'Ismingiz yoki kompaniyangiz', 'Телефон или @telegram': 'Telefon yoki @telegram',
-    'Они покажутся внизу страницы как «Подготовил(а)». Страница всегда подписана приложением «Калькулятор».': 'Ular sahifa pastida «Tayyorladi» sifatida ko‘rinadi. Sahifa har doim «Kalkulyator» ilovasi bilan imzolanadi.',
-    'Создать ссылку и QR-код': 'Havola va QR-kod yaratish',
+    'Поделиться сборкой': 'Yiğmani ulaşiş', 'Поделиться сметой': 'Smetani ulaşiş', 'Создаём ссылку…': 'Havola yaratilmoqda…', 'Наведите камеру телефона на QR-код': 'Telefon kamerasini QR-kodga qarating',
+    'или отправьте ссылку': 'yoki havolani yuboring', 'Копировать': 'Nusxalaş', 'Скопировано': 'Nusxalandi', 'Открыть страницу': 'Sahifani oçiş', 'Отправить…': 'Yuboriş…',
+    'Ссылку увидит каждый, у кого она есть. Не указывайте личные данные.': 'Havolani u bor har kim kõra oladi. Şaxsiy ma’lumot kiritmang.',
+    'Нет интернета: ссылку создать нельзя. Скачайте Excel или PDF — они работают офлайн.': 'Internet yõq: havola yaratib bõlmaydi. Excel yoki PDF yuklab oling — ular oflayn işlaydi.',
+    'Не удалось создать ссылку. Попробуйте позже.': 'Havola yaratib bõlmadi. Keyinroq urinib kõring.', 'Слишком много ссылок за час. Попробуйте позже.': 'Bir soatda juda kõp havola. Keyinroq urinib kõring.',
+    'Закрыть': 'Yopiş', 'Подпись на странице (необязательно)': 'Sahifadagi imzo (ixtiyoriy)', 'Ваше имя или компания': 'Ismingiz yoki kompaniyangiz', 'Телефон или @telegram': 'Telefon yoki @telegram',
+    'Они покажутся внизу страницы как «Подготовил(а)». Страница всегда подписана приложением «Калькулятор».': 'Ular sahifa pastida «Tayyorladi» sifatida kõrinadi. Sahifa har doim «Kalkulyator» ilovasi bilan imzolanadi.',
+    'Создать ссылку и QR-код': 'Havola va QR-kod yaratiş',
   });
 
   const readSeller = () => { try { const d = JSON.parse(localStorage.getItem(SKEY)); return d && typeof d === 'object' ? d : {}; } catch { return {}; } };

@@ -12,15 +12,15 @@
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
   Object.assign(window.UZ || (window.UZ = {}), {
-    'Аккаунт': 'Akkaunt', 'Вход и синхронизация': 'Kirish va sinxronlash', 'Данные на всех устройствах': 'Barcha qurilmalarda ma’lumotlar',
-    'Без входа всё работает: данные хранятся только на этом устройстве. Войдите, чтобы настройки, сметы, сборки ПК, история и порядок блоков были и на телефоне, и на компьютере.': 'Kirmasdan ham hammasi ishlaydi: ma’lumotlar faqat shu qurilmada saqlanadi. Sozlamalar, smetalar, PK yig‘malari, tarix va bloklar tartibi telefon va kompyuterda ham bo‘lishi uchun kiring.',
-    'Войти через Telegram': 'Telegram orqali kirish', 'Вход пока не настроен': 'Kirish hali sozlanmagan', 'Для входа нужен интернет': 'Kirish uchun internet kerak',
-    'Вы вошли': 'Siz kirdingiz', 'Синхронизация включена': 'Sinxronlash yoqilgan', 'Последняя синхронизация': 'Oxirgi sinxronlash', 'Синхронизировать сейчас': 'Hozir sinxronlash', 'Выйти': 'Chiqish',
-    'Удалить мои данные из облака': 'Ma’lumotlarimni bulutdan o‘chirish', 'Удалить данные из облака и аккаунт? На устройствах данные останутся.': 'Bulutdagi ma’lumotlar va akkaunt o‘chirilsinmi? Qurilmalarda ma’lumotlar qoladi.',
+    'Аккаунт': 'Akkaunt', 'Вход и синхронизация': 'Kiriş va sinxronlaş', 'Данные на всех устройствах': 'Barça qurilmalarda ma’lumotlar',
+    'Без входа всё работает: данные хранятся только на этом устройстве. Войдите, чтобы настройки, сметы, сборки ПК, история и порядок блоков были и на телефоне, и на компьютере.': 'Kirmasdan ham hammasi işlaydi: ma’lumotlar faqat şu qurilmada saqlanadi. Sozlamalar, smetalar, PK yiğmalari, tarix va bloklar tartibi telefon va kompyuterda ham bõlişi uçun kiring.',
+    'Войти через Telegram': 'Telegram orqali kiriş', 'Вход пока не настроен': 'Kiriş hali sozlanmagan', 'Для входа нужен интернет': 'Kiriş uçun internet kerak',
+    'Вы вошли': 'Siz kirdingiz', 'Синхронизация включена': 'Sinxronlaş yoqilgan', 'Последняя синхронизация': 'Oxirgi sinxronlaş', 'Синхронизировать сейчас': 'Hozir sinxronlaş', 'Выйти': 'Çiqiş',
+    'Удалить мои данные из облака': 'Ma’lumotlarimni bulutdan õçiriş', 'Удалить данные из облака и аккаунт? На устройствах данные останутся.': 'Bulutdagi ma’lumotlar va akkaunt õçirilsinmi? Qurilmalarda ma’lumotlar qoladi.',
     'Курсы валют не синхронизируются: они остаются только на устройстве.': 'Valyuta kurslari sinxronlanmaydi: ular faqat qurilmada qoladi.',
-    'Ошибка входа. Попробуйте ещё раз.': 'Kirishda xatolik. Qayta urinib ko‘ring.', 'Нет связи с сервером': 'Server bilan aloqa yo‘q', 'Резервные копии': 'Zaxira nusxalar',
-    'Ждём подтверждения в Telegram…': 'Telegramda tasdiqlash kutilmoqda…', 'Откройте Telegram, нажмите «Старт» и «Да, это я». Потом вернитесь сюда.': 'Telegramni oching, «Start» va «Ha, bu men» tugmasini bosing. So‘ng bu yerga qayting.', 'Открыть Telegram': 'Telegramni ochish', 'Отмена': 'Bekor qilish', 'Другой способ: по номеру телефона': 'Boshqa usul: telefon raqami bo‘yicha',
-    'Вернуть': 'Qaytarish', 'Перед синхронизацией на этом устройстве были другие данные. Их копии сохранены.': 'Sinxronlashdan oldin bu qurilmada boshqa ma’lumotlar bor edi. Ularning nusxalari saqlangan.', 'никогда': 'hech qachon', 'Версия с другого устройства заменила эту — копия сохранена': 'Boshqa qurilmadagi versiya buni almashtirdi — nusxa saqlandi',
+    'Ошибка входа. Попробуйте ещё раз.': 'Kirişda xatolik. Qayta urinib kõring.', 'Нет связи с сервером': 'Server bilan aloqa yõq', 'Резервные копии': 'Zaxira nusxalar',
+    'Ждём подтверждения в Telegram…': 'Telegramda tasdiqlaş kutilmoqda…', 'Откройте Telegram, нажмите «Старт» и «Да, это я». Потом вернитесь сюда.': 'Telegramni oçing, «Start» va «Ha, bu men» tugmasini bosing. Sõng bu yerga qayting.', 'Открыть Telegram': 'Telegramni oçiş', 'Отмена': 'Bekor qiliş', 'Другой способ: по номеру телефона': 'Boşqa usul: telefon raqami bõyiça',
+    'Вернуть': 'Qaytariş', 'Перед синхронизацией на этом устройстве были другие данные. Их копии сохранены.': 'Sinxronlaşdan oldin bu qurilmada boşqa ma’lumotlar bor edi. Ularning nusxalari saqlangan.', 'никогда': 'heç qaçon', 'Версия с другого устройства заменила эту — копия сохранена': 'Boşqa qurilmadagi versiya buni almaştirdi — nusxa saqlandi',
   });
 
   /* ───── метаданные: когда ключ менялся последний раз ───── */

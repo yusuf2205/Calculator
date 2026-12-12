@@ -51,7 +51,7 @@
   const APO = "'`’‘ʻʼ′";
   const isApo = c => !!c && APO.includes(c);
   const CV = 'аеёиоуўэюяы';
-  const C2L = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ч: 'ch', ш: 'sh', щ: 'shch', ы: 'i', э: 'e', ю: 'yu', я: 'ya', ё: 'yo', ў: 'o‘', қ: 'q', ғ: 'g‘', ҳ: 'h' };
+  const C2L = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ч: 'ç', ш: 'ş', щ: 'şç', ы: 'i', э: 'e', ю: 'yu', я: 'ya', ё: 'yo', ў: 'õ', қ: 'q', ғ: 'ğ', ҳ: 'h' };
   const isLetter = c => !!c && /\p{L}/u.test(c);
   const isUpper = c => !!c && c !== c.toLowerCase();
   /* регистр: «Ш» → «Sh», а внутри слова из заглавных → «SH» */
@@ -75,7 +75,7 @@
     }
     return out;
   }
-  const L2C = { a: 'а', b: 'б', d: 'д', f: 'ф', g: 'г', h: 'ҳ', i: 'и', j: 'ж', k: 'к', l: 'л', m: 'м', n: 'н', o: 'о', p: 'п', q: 'қ', r: 'р', s: 'с', t: 'т', u: 'у', v: 'в', x: 'х', y: 'й', z: 'з', c: 'с', w: 'в' };
+  const L2C = { a: 'а', b: 'б', d: 'д', f: 'ф', g: 'г', h: 'ҳ', i: 'и', j: 'ж', k: 'к', l: 'л', m: 'м', n: 'н', o: 'о', p: 'п', q: 'қ', r: 'р', s: 'с', t: 'т', u: 'у', v: 'в', x: 'х', y: 'й', z: 'з', c: 'с', w: 'в', õ: 'ў', ğ: 'ғ', ş: 'ш', ç: 'ч' };
   function toCyrillic(src) {
     const s = String(src), low = s.toLowerCase(); let out = '';
     for (let i = 0; i < s.length; i++) {
@@ -88,7 +88,7 @@
       else if (c === 'y' && n === 'o' && !isApo(low[i + 2])) { r = 'ё'; len = 2; }
       else if (c === 'y' && (n === 'u' || n === 'a' || n === 'e')) { r = { u: 'ю', a: 'я', e: 'е' }[n]; len = 2; }
       else if (c === 't' && n === 's' && /^ts(iya|ey)/.test(low.slice(i, i + 5))) { r = 'ц'; len = 2; }
-      else if (c === 'e') r = !isLetter(prev) && !isApo(prev) || 'aeiou'.includes(prev) && prev ? 'э' : 'е';
+      else if (c === 'e') r = !isLetter(prev) && !isApo(prev) || 'aeiouõ'.includes(prev) && prev ? 'э' : 'е';
       else if (isApo(c)) r = isLetter(prev) && isLetter(n) ? 'ъ' : null;
       else if (c in L2C) r = L2C[c];
       if (r === null) { out += s[i]; continue; }
@@ -97,7 +97,7 @@
     return out;
   }
   const count = (s, re) => (String(s).match(re) || []).length;
-  const mostlyCyrillic = s => count(s, /[а-яёўқғҳ]/gi) > count(s, /[a-z]/gi);
+  const mostlyCyrillic = s => count(s, /[а-яёўқғҳ]/gi) > count(s, /[a-zõğşç]/gi);
 
   /* ───────────── неправильная раскладка клавиатуры ───────────── */
   const EN = "qwertyuiop[]asdfghjkl;'zxcvbnm,./`QWERTYUIOP{}ASDFGHJKL:\"ZXCVBNM<>?~@#$^&";
@@ -141,11 +141,11 @@
   /* ───────────── шаблоны сообщений ───────────── */
   const MKEY = 'msg:v1';
   const TEMPLATES = [
-    ['pay', 'Напомнить об оплате', 'Здравствуйте, {имя}! Напоминаем об оплате {сумма} сум до {дата}. Спасибо!', 'Assalomu alaykum, {имя}! {дата} gacha {сумма} so‘m to‘lov qilishni eslatib o‘tamiz. Rahmat!'],
-    ['ready', 'Заказ готов', 'Здравствуйте, {имя}! Ваш заказ «{товар}» готов. К оплате {сумма} сум. Можно забирать.', 'Assalomu alaykum, {имя}! «{товар}» buyurtmangiz tayyor. To‘lov: {сумма} so‘m. Olib ketishingiz mumkin.'],
-    ['offer', 'Предложить цену', 'Здравствуйте, {имя}! {товар} — {сумма} сум. Цена действует до {дата}. Оформить заказ?', 'Assalomu alaykum, {имя}! {товар} — {сумма} so‘m. Narx {дата} gacha amal qiladi. Buyurtma beramizmi?'],
+    ['pay', 'Напомнить об оплате', 'Здравствуйте, {имя}! Напоминаем об оплате {сумма} сум до {дата}. Спасибо!', 'Assalomu alaykum, {имя}! {дата} gaça {сумма} sõm tõlov qilişni eslatib õtamiz. Rahmat!'],
+    ['ready', 'Заказ готов', 'Здравствуйте, {имя}! Ваш заказ «{товар}» готов. К оплате {сумма} сум. Можно забирать.', 'Assalomu alaykum, {имя}! «{товар}» buyurtmangiz tayyor. Tõlov: {сумма} sõm. Olib ketişingiz mumkin.'],
+    ['offer', 'Предложить цену', 'Здравствуйте, {имя}! {товар} — {сумма} сум. Цена действует до {дата}. Оформить заказ?', 'Assalomu alaykum, {имя}! {товар} — {сумма} sõm. Narx {дата} gaça amal qiladi. Buyurtma beramizmi?'],
     ['delivery', 'Доставка', 'Здравствуйте, {имя}! {дата} привезём «{товар}». Адрес и время подтвердите, пожалуйста.', 'Assalomu alaykum, {имя}! {дата} kuni «{товар}» ni yetkazib beramiz. Iltimos, manzil va vaqtni tasdiqlang.'],
-    ['thanks', 'Спасибо за покупку', 'Здравствуйте, {имя}! Спасибо за покупку. Если появятся вопросы по «{товар}», пишите.', 'Assalomu alaykum, {имя}! Xaridingiz uchun rahmat. «{товар}» bo‘yicha savol bo‘lsa, yozing.'],
+    ['thanks', 'Спасибо за покупку', 'Здравствуйте, {имя}! Спасибо за покупку. Если появятся вопросы по «{товар}», пишите.', 'Assalomu alaykum, {имя}! Xaridingiz uçun rahmat. «{товар}» bõyiça savol bõlsa, yozing.'],
   ];
   const marks = text => [...new Set((String(text).match(/\{[^{}\n]{1,20}\}/g) || []).map(m => m.slice(1, -1)))];
   const fill = (text, vals) => String(text).replace(/\{([^{}\n]{1,20})\}/g, (m, k) => (vals[k] ? vals[k] : m));
@@ -168,9 +168,9 @@
   function formModel(type, v, lng) {
     const uz = lng === 'uz', g = k => String(v[k] || '').trim() || '________________';
     const o = k => String(v[k] || '').trim();
-    const sum = () => { const n = Number(String(v.sum || '').replace(/\s/g, '').replace(',', '.')); if (!(n > 0)) return '________________'; const cur = v.cur === 'usd' ? (uz ? 'AQSH dollari' : 'долларов США') : (uz ? 'so‘m' : 'сум'), w = amountWords(v.sum, v.cur || 'uzs', lng); return `${new Intl.NumberFormat('ru-RU').format(n)} ${cur}${w ? ` (${w})` : ''}`; };
+    const sum = () => { const n = Number(String(v.sum || '').replace(/\s/g, '').replace(',', '.')); if (!(n > 0)) return '________________'; const cur = v.cur === 'usd' ? (uz ? 'AQŞ dollari' : 'долларов США') : (uz ? 'sõm' : 'сум'), w = amountWords(v.sum, v.cur || 'uzs', lng); return `${new Intl.NumberFormat('ru-RU').format(n)} ${cur}${w ? ` (${w})` : ''}`; };
     const date = g('date'), body = []; let title, signs;
-    const place = () => body.push({ t: `${uz ? '' : 'г. '}${g('city')}${uz ? ' sh.' : ''}, ${date}`, align: 'right' });
+    const place = () => body.push({ t: `${uz ? '' : 'г. '}${g('city')}${uz ? ' ş.' : ''}, ${date}`, align: 'right' });
     if (type === 'statement') {
       title = uz ? 'ARIZA' : 'ЗАЯВЛЕНИЕ';
       body.push({ t: (uz ? 'Kimga: ' : 'Кому: ') + g('to'), align: 'right' }, { t: (uz ? 'Kimdan: ' : 'От: ') + g('from') + (o('contact') ? '\n' + o('contact') : ''), align: 'right' }, { t: title, align: 'center', b: 1, big: 1 });
@@ -182,16 +182,16 @@
       title = uz ? 'TILXAT' : 'РАСПИСКА';
       body.push({ t: title, align: 'center', b: 1, big: 1 }); place();
       body.push({ indent: 1, t: uz ? `Men, ${g('who')} (pasport: ${g('doc')}), ${g('from')}dan ${sum()} miqdoridagi pulni oldim.` : `Я, ${g('who')} (паспорт: ${g('doc')}), получил(а) от ${g('from')} денежные средства в размере ${sum()}.` });
-      if (o('purpose')) body.push({ indent: 1, t: (uz ? 'Pul olish sababi: ' : 'Основание получения: ') + o('purpose') + '.' });
-      if (o('back')) body.push({ indent: 1, t: uz ? `Olingan pulni ${o('back')} gacha to‘liq qaytarish majburiyatini olaman.` : `Обязуюсь вернуть полученную сумму полностью в срок до ${o('back')}.` });
+      if (o('purpose')) body.push({ indent: 1, t: (uz ? 'Pul oliş sababi: ' : 'Основание получения: ') + o('purpose') + '.' });
+      if (o('back')) body.push({ indent: 1, t: uz ? `Olingan pulni ${o('back')} gaça tõliq qaytariş majburiyatini olaman.` : `Обязуюсь вернуть полученную сумму полностью в срок до ${o('back')}.` });
       signs = [[{ l: uz ? 'Pulni oldim' : 'Деньги получил(а)', name: o('who') }], [{ l: uz ? 'Pulni berdim' : 'Деньги передал(а)', name: o('from') }]];
     } else {
-      title = uz ? 'ISHONCHNOMA' : 'ДОВЕРЕННОСТЬ';
+      title = uz ? 'IŞONÇNOMA' : 'ДОВЕРЕННОСТЬ';
       body.push({ t: title, align: 'center', b: 1, big: 1 }); place();
-      body.push({ indent: 1, t: uz ? `Men, ${g('who')} (pasport: ${g('doc')}), ${g('to')}ga (pasport: ${g('tdoc')}) nomimdan quyidagilarni bajarishga ishonch bildiraman:` : `Я, ${g('who')} (паспорт: ${g('doc')}), доверяю ${g('to')} (паспорт: ${g('tdoc')}) от моего имени:` });
+      body.push({ indent: 1, t: uz ? `Men, ${g('who')} (pasport: ${g('doc')}), ${g('to')}ga (pasport: ${g('tdoc')}) nomimdan quyidagilarni bajarişga işonç bildiraman:` : `Я, ${g('who')} (паспорт: ${g('doc')}), доверяю ${g('to')} (паспорт: ${g('tdoc')}) от моего имени:` });
       String(o('powers') || '________________').split('\n').filter(x => x.trim()).forEach(p => body.push({ t: p.trim(), indent: 1 }));
-      body.push({ indent: 1, t: uz ? `Ishonchnoma ${g('until')} gacha amal qiladi.` : `Доверенность действительна до ${g('until')}.` });
-      signs = [[{ l: uz ? 'Ishonch bildiruvchi imzosi' : 'Подпись доверителя', name: o('who') }], [{ l: uz ? 'Vakil imzosi' : 'Подпись доверенного лица', name: o('to') }]];
+      body.push({ indent: 1, t: uz ? `Işonçnoma ${g('until')} gaça amal qiladi.` : `Доверенность действительна до ${g('until')}.` });
+      signs = [[{ l: uz ? 'Işonç bildiruvçi imzosi' : 'Подпись доверителя', name: o('who') }], [{ l: uz ? 'Vakil imzosi' : 'Подпись доверенного лица', name: o('to') }]];
     }
     return { kind: 'form', file: { statement: 'zayavlenie', receipt: 'raspiska', proxy: 'doverennost' }[type], title, head: 'none', noqr: true, stamp: false, body, signs };
   }
@@ -257,7 +257,7 @@
 
   register('tx-messages', 'Шаблоны сообщений клиентам', 'Готовые ответы на русском и узбекском: подставьте имя и сумму', 'шаблон сообщение клиенту напоминание об оплате заказ готов xabar', box => {
     let lng = lang();
-    const lsel = select([['ru', 'Русский'], ['uz', 'O‘zbekcha']], lng), pick = el('select'), body = area(5), vars = el('div', 'pfgrid'), out = area(5); out.readOnly = true;
+    const lsel = select([['ru', 'Русский'], ['uz', 'Õzbekça']], lng), pick = el('select'), body = area(5), vars = el('div', 'pfgrid'), out = area(5); out.readOnly = true;
     const vals = {};
     const all = () => [...TEMPLATES.map(t => ({ id: t[0], name: tr(t[1]), text: t[lng === 'uz' ? 3 : 2] })), ...own().map(t => ({ id: t.id, name: '★ ' + t.name, text: t.text, mine: true }))];
     const run = () => { out.value = fill(body.value, vals); };
@@ -279,7 +279,7 @@
   });
 
   register('tx-forms', 'Заявление, расписка, доверенность', 'Заполните поля и получите готовый PDF', 'расписка доверенность заявление образец документ ariza tilxat ishonchnoma', box => {
-    const type = select(Object.keys(FORMS).map(k => [k, FORMS[k].name]), 'statement'), lsel = select([['ru', 'Русский'], ['uz', 'O‘zbekcha']], lang()), form = el('div', 'tlform'), vals = {};
+    const type = select(Object.keys(FORMS).map(k => [k, FORMS[k].name]), 'statement'), lsel = select([['ru', 'Русский'], ['uz', 'Õzbekça']], lang()), form = el('div', 'tlform'), vals = {};
     const draw = () => {
       form.innerHTML = '';
       FORMS[type.value].fields.forEach(([k, label, kind]) => {
@@ -331,26 +331,26 @@
 
   words({
     'Текст и фото': 'Matn va rasm', 'Text Assistant, чат с ИИ, документы, фото и сканер': 'Text Assistant, AI suhbat, hujjatlar, rasm va skaner',
-    'Нажмите или перетащите сюда': 'Bosing yoki shu yerga tashlang', 'Копировать': 'Nusxalash', '📋 Копировать': '📋 Nusxalash', 'Скопировано': 'Nusxalandi', '↗ Поделиться': '↗ Ulashish',
-    'Латиница ↔ кириллица (узбекский)': 'Lotin ↔ kirill (o‘zbekcha)', 'Переводит узбекский текст с учётом o‘, g‘, sh и ch': 'O‘zbekcha matnni o‘, g‘, sh, ch bilan o‘giradi',
-    'Вставьте текст': 'Matnni qo‘ying', 'Направление': 'Yo‘nalish', 'Определить самому': 'O‘zi aniqlasin', 'В латиницу': 'Lotinga', 'В кириллицу': 'Kirillga', 'Текст': 'Matn', 'Результат': 'Natija',
-    '🧹 Очистить текст': '🧹 Matnni tozalash', '🔤 Латиница ↔ кириллица': '🔤 Lotin ↔ kirill', 'Имена и заимствованные слова (ц, ь) проверяйте глазами: из латиницы они восстанавливаются не всегда.': 'Ismlar va o‘zlashma so‘zlarni (ц, ь) tekshiring: lotindan har doim ham tiklanmaydi.',
-    'Исправить раскладку': 'Klaviatura tilini tuzatish', '«ghbdtn» → «привет», если забыли переключить клавиатуру': 'Til almashtirilmay yozilgan matn: «ghbdtn» → «привет»', 'Английская → русская': 'Inglizcha → ruscha', 'Русская → английская': 'Ruscha → inglizcha',
-    'Очистить текст': 'Matnni tozalash', 'Лишние пробелы и переносы, регистр букв, повторяющиеся строки': 'Ortiqcha bo‘shliq va qatorlar, harf registri, takroriy qatorlar',
-    'Убрать лишние пробелы': 'Ortiqcha bo‘shliqlarni olib tashlash', 'Склеить разорванные строки (после PDF)': 'Uzilgan qatorlarni ulash (PDF dan keyin)', 'Убрать пустые строки': 'Bo‘sh qatorlarni olib tashlash', 'Убрать повторяющиеся строки': 'Takroriy qatorlarni olib tashlash', 'Отсортировать строки': 'Qatorlarni saralash',
-    '↶ Вернуть как было': '↶ Avvalgi holat', '🧹 Очистить': '🧹 Tozalash', 'АБВ': 'ABC', 'абв': 'abc', 'Как в предложении': 'Gapdagidek', 'Каждое Слово': 'Har Bir So‘z', '🔢 Посчитать': '🔢 Sanash',
-    'Счётчик текста и SMS': 'Matn va SMS hisoblagich', 'Слова, знаки, строки и сколько получится SMS': 'So‘z, belgi, qator va SMS soni', 'Знаков с пробелами': 'Belgilar (bo‘shliq bilan)', 'Знаков без пробелов': 'Belgilar (bo‘shliqsiz)', 'Слов': 'So‘zlar', 'Предложений': 'Gaplar', 'Строк': 'Qatorlar',
+    'Нажмите или перетащите сюда': 'Bosing yoki şu yerga taşlang', 'Копировать': 'Nusxalaş', '📋 Копировать': '📋 Nusxalaş', 'Скопировано': 'Nusxalandi', '↗ Поделиться': '↗ Ulaşiş',
+    'Латиница ↔ кириллица (узбекский)': 'Lotin ↔ kirill (õzbekça)', 'Переводит узбекский текст с учётом o‘, g‘, sh и ch': 'Õzbekça matnni õ, ğ, sh, ch bilan õgiradi',
+    'Вставьте текст': 'Matnni qõying', 'Направление': 'Yõnaliş', 'Определить самому': 'Õzi aniqlasin', 'В латиницу': 'Lotinga', 'В кириллицу': 'Kirillga', 'Текст': 'Matn', 'Результат': 'Natija',
+    '🧹 Очистить текст': '🧹 Matnni tozalaş', '🔤 Латиница ↔ кириллица': '🔤 Lotin ↔ kirill', 'Имена и заимствованные слова (ц, ь) проверяйте глазами: из латиницы они восстанавливаются не всегда.': 'Ismlar va õzlaşma sõzlarni (ц, ь) tekşiring: lotindan har doim ham tiklanmaydi.',
+    'Исправить раскладку': 'Klaviatura tilini tuzatiş', '«ghbdtn» → «привет», если забыли переключить клавиатуру': 'Til almaştirilmay yozilgan matn: «ghbdtn» → «привет»', 'Английская → русская': 'Inglizça → rusça', 'Русская → английская': 'Rusça → inglizça',
+    'Очистить текст': 'Matnni tozalaş', 'Лишние пробелы и переносы, регистр букв, повторяющиеся строки': 'Ortiqça bõşliq va qatorlar, harf registri, takroriy qatorlar',
+    'Убрать лишние пробелы': 'Ortiqça bõşliqlarni olib taşlaş', 'Склеить разорванные строки (после PDF)': 'Uzilgan qatorlarni ulaş (PDF dan keyin)', 'Убрать пустые строки': 'Bõş qatorlarni olib taşlaş', 'Убрать повторяющиеся строки': 'Takroriy qatorlarni olib taşlaş', 'Отсортировать строки': 'Qatorlarni saralaş',
+    '↶ Вернуть как было': '↶ Avvalgi holat', '🧹 Очистить': '🧹 Tozalaş', 'АБВ': 'ABC', 'абв': 'abc', 'Как в предложении': 'Gapdagidek', 'Каждое Слово': 'Har Bir Sõz', '🔢 Посчитать': '🔢 Sanaş',
+    'Счётчик текста и SMS': 'Matn va SMS hisoblagiç', 'Слова, знаки, строки и сколько получится SMS': 'Sõz, belgi, qator va SMS soni', 'Знаков с пробелами': 'Belgilar (bõşliq bilan)', 'Знаков без пробелов': 'Belgilar (bõşliqsiz)', 'Слов': 'Sõzlar', 'Предложений': 'Gaplar', 'Строк': 'Qatorlar',
     'Только латиница: в одной SMS 160 знаков.': 'Faqat lotin: bitta SMS da 160 belgi.', 'Есть кириллица или особые знаки (например ‘): в одной SMS 70 знаков.': 'Kirill yoki maxsus belgilar bor (masalan ‘): bitta SMS da 70 belgi.',
-    'Шаблоны сообщений клиентам': 'Mijozlarga xabar shablonlari', 'Готовые ответы на русском и узбекском: подставьте имя и сумму': 'Ruscha va o‘zbekcha tayyor javoblar: ism va summani qo‘ying',
-    'Напомнить об оплате': 'To‘lovni eslatish', 'Заказ готов': 'Buyurtma tayyor', 'Предложить цену': 'Narx taklif qilish', 'Доставка': 'Yetkazib berish', 'Спасибо за покупку': 'Xarid uchun rahmat',
-    'Шаблон': 'Shablon', 'Язык сообщения': 'Xabar tili', 'Текст шаблона (в фигурных скобках — поля)': 'Shablon matni (figurali qavsda — maydonlar)', 'Готовое сообщение': 'Tayyor xabar', '💾 Сохранить как свой': '💾 O‘zimnikidek saqlash', '🗑 Удалить шаблон': '🗑 Shablonni o‘chirish', 'Название шаблона': 'Shablon nomi',
-    'Заявление, расписка, доверенность': 'Ariza, tilxat, ishonchnoma', 'Заполните поля и получите готовый PDF': 'Maydonlarni to‘ldiring va tayyor PDF oling', 'Заявление': 'Ariza', 'Расписка о получении денег': 'Pul olinganligi haqida tilxat', 'Доверенность': 'Ishonchnoma',
-    'Документ': 'Hujjat', 'Язык документа': 'Hujjat tili', 'Кому (должность, организация, Ф.И.О.)': 'Kimga (lavozim, tashkilot, F.I.Sh.)', 'От кого (Ф.И.О.)': 'Kimdan (F.I.Sh.)', 'Адрес и телефон': 'Manzil va telefon', 'Текст заявления': 'Ariza matni', 'Приложения (если есть)': 'Ilovalar (bo‘lsa)', 'Дата': 'Sana',
-    'Город': 'Shahar', 'Кто получил (Ф.И.О.)': 'Kim oldi (F.I.Sh.)', 'Паспорт получателя (серия, номер, кем и когда выдан)': 'Oluvchi pasporti (seriya, raqam, kim va qachon bergan)', 'От кого получены (Ф.И.О.)': 'Kimdan olindi (F.I.Sh.)', 'Сумма': 'Summa', 'Валюта': 'Valyuta', 'доллары США': 'AQSH dollari', 'За что получены деньги': 'Pul nima uchun olindi', 'Вернуть до (если это долг)': 'Qaytarish muddati (qarz bo‘lsa)',
-    'Доверитель (Ф.И.О.)': 'Ishonch bildiruvchi (F.I.Sh.)', 'Паспорт доверителя': 'Ishonch bildiruvchi pasporti', 'Кому доверяю (Ф.И.О.)': 'Kimga ishonaman (F.I.Sh.)', 'Паспорт доверенного лица': 'Vakil pasporti', 'Что поручается': 'Nima topshiriladi', 'Действует до': 'Amal qilish muddati',
-    '🖨 Печать / PDF': '🖨 Chop etish / PDF', '✈️ Отправить PDF': '✈️ PDF yuborish', 'Это простые образцы. Для доверенности на сделки, имущество, автомобиль и деньги в банке обычно нужен нотариус. Перед подписанием проверьте текст.': 'Bu oddiy namunalar. Bitim, mulk, avtomobil va bankdagi pul uchun ishonchnomaga odatda notarius kerak. Imzolashdan oldin matnni tekshiring.',
-    'Текст с фото': 'Rasmdan matn', 'Снимите документ и скопируйте текст': 'Hujjatni suratga oling va matnni nusxalang', 'Русский и английский': 'Ruscha va inglizcha', 'Узбекский (латиница)': 'O‘zbekcha (lotin)', 'Узбекский (кириллица)': 'O‘zbekcha (kirill)', 'Английский': 'Inglizcha',
-    'Загружаю распознавание… (первый раз нужен интернет)': 'Aniqlash yuklanmoqda… (birinchi marta internet kerak)', 'Распознаю': 'Aniqlanmoqda', 'Готово. Проверьте цифры и фамилии.': 'Tayyor. Raqam va familiyalarni tekshiring.', 'Текст не найден. Снимите ровнее и при хорошем свете.': 'Matn topilmadi. Tekisroq va yorug‘da suratga oling.', 'Не удалось распознать. Проверьте интернет и попробуйте другое фото.': 'Aniqlab bo‘lmadi. Internetni tekshirib, boshqa rasm bilan urinib ko‘ring.',
-    'Язык на фото': 'Rasmdagi til', 'Выбрать фото': 'Rasm tanlash', 'Распознанный текст': 'Aniqlangan matn', 'Фото никуда не отправляется: текст распознаётся на вашем устройстве.': 'Rasm hech qayerga yuborilmaydi: matn qurilmangizda aniqlanadi.',
+    'Шаблоны сообщений клиентам': 'Mijozlarga xabar şablonlari', 'Готовые ответы на русском и узбекском: подставьте имя и сумму': 'Rusça va õzbekça tayyor javoblar: ism va summani qõying',
+    'Напомнить об оплате': 'Tõlovni eslatiş', 'Заказ готов': 'Buyurtma tayyor', 'Предложить цену': 'Narx taklif qiliş', 'Доставка': 'Yetkazib beriş', 'Спасибо за покупку': 'Xarid uçun rahmat',
+    'Шаблон': 'Şablon', 'Язык сообщения': 'Xabar tili', 'Текст шаблона (в фигурных скобках — поля)': 'Şablon matni (figurali qavsda — maydonlar)', 'Готовое сообщение': 'Tayyor xabar', '💾 Сохранить как свой': '💾 Õzimnikidek saqlaş', '🗑 Удалить шаблон': '🗑 Şablonni õçiriş', 'Название шаблона': 'Şablon nomi',
+    'Заявление, расписка, доверенность': 'Ariza, tilxat, işonçnoma', 'Заполните поля и получите готовый PDF': 'Maydonlarni tõldiring va tayyor PDF oling', 'Заявление': 'Ariza', 'Расписка о получении денег': 'Pul olinganligi haqida tilxat', 'Доверенность': 'Işonçnoma',
+    'Документ': 'Hujjat', 'Язык документа': 'Hujjat tili', 'Кому (должность, организация, Ф.И.О.)': 'Kimga (lavozim, taşkilot, F.I.Sh.)', 'От кого (Ф.И.О.)': 'Kimdan (F.I.Sh.)', 'Адрес и телефон': 'Manzil va telefon', 'Текст заявления': 'Ariza matni', 'Приложения (если есть)': 'Ilovalar (bõlsa)', 'Дата': 'Sana',
+    'Город': 'Şahar', 'Кто получил (Ф.И.О.)': 'Kim oldi (F.I.Sh.)', 'Паспорт получателя (серия, номер, кем и когда выдан)': 'Oluvçi pasporti (seriya, raqam, kim va qaçon bergan)', 'От кого получены (Ф.И.О.)': 'Kimdan olindi (F.I.Sh.)', 'Сумма': 'Summa', 'Валюта': 'Valyuta', 'доллары США': 'AQŞ dollari', 'За что получены деньги': 'Pul nima uçun olindi', 'Вернуть до (если это долг)': 'Qaytariş muddati (qarz bõlsa)',
+    'Доверитель (Ф.И.О.)': 'Işonç bildiruvçi (F.I.Sh.)', 'Паспорт доверителя': 'Işonç bildiruvçi pasporti', 'Кому доверяю (Ф.И.О.)': 'Kimga işonaman (F.I.Sh.)', 'Паспорт доверенного лица': 'Vakil pasporti', 'Что поручается': 'Nima topşiriladi', 'Действует до': 'Amal qiliş muddati',
+    '🖨 Печать / PDF': '🖨 Çop etiş / PDF', '✈️ Отправить PDF': '✈️ PDF yuboriş', 'Это простые образцы. Для доверенности на сделки, имущество, автомобиль и деньги в банке обычно нужен нотариус. Перед подписанием проверьте текст.': 'Bu oddiy namunalar. Bitim, mulk, avtomobil va bankdagi pul uçun işonçnomaga odatda notarius kerak. Imzolaşdan oldin matnni tekşiring.',
+    'Текст с фото': 'Rasmdan matn', 'Снимите документ и скопируйте текст': 'Hujjatni suratga oling va matnni nusxalang', 'Русский и английский': 'Rusça va inglizça', 'Узбекский (латиница)': 'Õzbekça (lotin)', 'Узбекский (кириллица)': 'Õzbekça (kirill)', 'Английский': 'Inglizça',
+    'Загружаю распознавание… (первый раз нужен интернет)': 'Aniqlaş yuklanmoqda… (birinçi marta internet kerak)', 'Распознаю': 'Aniqlanmoqda', 'Готово. Проверьте цифры и фамилии.': 'Tayyor. Raqam va familiyalarni tekşiring.', 'Текст не найден. Снимите ровнее и при хорошем свете.': 'Matn topilmadi. Tekisroq va yoruğda suratga oling.', 'Не удалось распознать. Проверьте интернет и попробуйте другое фото.': 'Aniqlab bõlmadi. Internetni tekşirib, boşqa rasm bilan urinib kõring.',
+    'Язык на фото': 'Rasmdagi til', 'Выбрать фото': 'Rasm tanlaş', 'Распознанный текст': 'Aniqlangan matn', 'Фото никуда не отправляется: текст распознаётся на вашем устройстве.': 'Rasm heç qayerga yuborilmaydi: matn qurilmangizda aniqlanadi.',
   });
 })();

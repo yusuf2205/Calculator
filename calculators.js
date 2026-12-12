@@ -1040,7 +1040,7 @@
     const r = window.numToWords(v.n, v.cur);
     if (r.error) return { error: r.error };
     return [
-      { l: 'Русский', v: r.ru, main: 1 }, { l: "O'zbekcha", v: r.uz, main: 1 }, { l: 'English', v: r.en },
+      { l: 'Русский', v: r.ru, main: 1 }, { l: "Õzbekça", v: r.uz, main: 1 }, { l: "Õzbekça (eski alifbo)", v: r.uzOld }, { l: 'English', v: r.en },
       { l: 'Цифрами', v: r.digits },
     ];
   }, "сумма прописью цифры в слова raqamlarni so'z bilan number to words");
@@ -1051,8 +1051,8 @@
     const r = window.dateToWords(v.d);
     if (r.error) return { error: r.error };
     return [
-      { l: 'Русский (именительный)', v: r.ruNom, main: 1 }, { l: 'Русский (родительный: «от …»)', v: r.ruGen }, { l: "O'zbekcha", v: r.uz, main: 1 },
-      { l: 'Цифрами', v: r.digits }, { l: "Raqamlarda (o'zbekcha)", v: r.digitsUz },
+      { l: 'Русский (именительный)', v: r.ruNom, main: 1 }, { l: 'Русский (родительный: «от …»)', v: r.ruGen }, { l: "Õzbekça", v: r.uz, main: 1 }, { l: "Õzbekça (eski alifbo)", v: r.uzOld },
+      { l: 'Цифрами', v: r.digits }, { l: "Raqamlarda (õzbekça)", v: r.digitsUz },
     ];
   }, "дата прописью словами договор акт доверенность sana so'z bilan date in words");
 

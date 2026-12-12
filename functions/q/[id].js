@@ -2,7 +2,7 @@
 import { isBot } from '../_lib/views.js';
 import { day } from '../api/qr.js';
 
-const gone = () => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QR</title><body style="font:18px system-ui;padding:40px 16px;text-align:center"><p>Эта ссылка не найдена или выключена владельцем.<br>Havola topilmadi yoki egasi tomonidan o‘chirilgan.</p><p><a href="/">toppro.uz</a></p>', { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+const gone = () => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QR</title><body style="font:18px system-ui;padding:40px 16px;text-align:center"><p>Эта ссылка не найдена или выключена владельцем.<br>Havola topilmadi yoki egasi tomonidan õçirilgan.</p><p><a href="/">toppro.uz</a></p>', { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 
 export async function onRequestGet({ request, env, params, waitUntil }) {
   const id = String(params.id || '');
