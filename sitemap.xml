@@ -64,6 +64,7 @@
   <url><loc>https://toppro.uz/k/simple-interest</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/savings</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/roman</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/workdays</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/bmi</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/bmr</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/calories</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -247,6 +248,7 @@
   <url><loc>https://toppro.uz/uz/k/simple-interest</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/savings</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/roman</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/workdays</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/bmi</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/bmr</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/calories</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -430,6 +432,7 @@
   <url><loc>https://toppro.uz/en/k/simple-interest</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/en/k/savings</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/en/k/roman</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/en/k/workdays</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/en/k/bmi</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/en/k/bmr</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/en/k/calories</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>

@@ -944,3 +944,17 @@ test('основной обмен и помодоро', () => {
   const cfg = { work: 25, short: 5, long: 15, every: 4 }, P = i => plain(window.TimeKit.pomoPhase(i, cfg));
   assert.deepEqual(P(0), { kind: 'work', n: 1, min: 25 }); assert.deepEqual(P(1), { kind: 'short', n: 1, min: 5 }); assert.equal(P(6).kind, 'work'); assert.deepEqual(P(7), { kind: 'long', n: 4, min: 15 }); assert.equal(P(9).kind, 'short');
 });
+
+test('рабочие дни: выходные, праздники по ТК, переносы и ручные даты', () => {
+  const w = (input, l) => run('workdays', { mode: 'between', week: '5', xoff: '', xwork: '', ...input }).res.find(x => x.l === l).v;
+  // январь 2026: 1 января (чт) — праздник; рабочих 21 (31 день − 9 выходных − 1 праздник)
+  assert.equal(w({ d1: '2026-01-01', d2: '2026-01-31' }, 'Рабочих дней'), 21); assert.equal(w({ d1: '2026-01-01', d2: '2026-01-31' }, 'Праздничных'), 1);
+  // 21 марта 2026 — суббота: выходной переносится на понедельник 23 марта
+  assert.equal(w({ d1: '2026-03-20', d2: '2026-03-24' }, 'Рабочих дней'), 2); assert.equal(w({ d1: '2026-03-20', d2: '2026-03-24' }, 'Праздничных'), 1);
+  // доп. выходной и рабочая суббота
+  assert.equal(w({ d1: '2026-03-20', d2: '2026-03-24', xoff: '24.03.2026' }, 'Рабочих дней'), 1); assert.equal(w({ d1: '2026-03-20', d2: '2026-03-24', xwork: '21.03.2026' }, 'Рабочих дней'), 3);
+  assert.equal(w({ d1: '2026-03-02', d2: '2026-03-08', week: '6' }, 'Рабочих дней'), 6);
+  const a = run('workdays', { mode: 'add', d1: '2026-02-27', n: 5, week: '5', xoff: '', xwork: '' }).res; assert.equal(a[0].v, '06.03.2026');
+  assert.equal(run('workdays', { mode: 'add', d1: '2026-03-06', n: 1, week: '5', xoff: '', xwork: '' }).res[0].v, '10.03.2026'); // 8 марта — воскресенье → 9 марта выходной
+  assert.ok(run('workdays', { mode: 'between', d1: '2026-02-01', d2: '2026-01-01', week: '5' }).res.error);
+});

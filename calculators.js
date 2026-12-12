@@ -951,6 +951,51 @@
   }, 'римские цифры числа roman numerals rim raqamlari');
   window.CalcExtra = { toRoman, fromRoman, pFrac };
 
+  /* ───── рабочие дни: выходные + праздники по ТК (ст. 208); хайиты и переносы по указу вводятся вручную ───── */
+  const HOLI = [[1, 1], [3, 8], [3, 21], [5, 9], [9, 1], [10, 1], [12, 8]];
+  const dKey = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  const parseDates = (text, y0, y1) => {
+    const out = new Set(); String(text || '').split(/[\s,;]+/).filter(Boolean).forEach(t => {
+      let m;
+      if ((m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(t))) out.add(+m[3] * 10000 + +m[2] * 100 + +m[1]);
+      else if ((m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t))) out.add(+m[1] * 10000 + +m[2] * 100 + +m[3]);
+      else if ((m = /^(\d{1,2})\.(\d{1,2})$/.exec(t))) for (let y = y0; y <= y1; y++) out.add(y * 10000 + +m[2] * 100 + +m[1]);
+    }); return out;
+  };
+  /* нерабочие праздничные дни года: если праздник выпал на выходной, отдыхаем в следующий рабочий день */
+  function holidaysOf(year, week6) {
+    const off = d => d.getDay() === 0 || (!week6 && d.getDay() === 6), set = new Set(), moved = [];
+    HOLI.forEach(([m, d]) => { const x = new Date(year, m - 1, d); set.add(dKey(x)); });
+    HOLI.forEach(([m, d]) => { const x = new Date(year, m - 1, d); if (off(x)) { do x.setDate(x.getDate() + 1); while (off(x) || set.has(dKey(x))); set.add(dKey(x)); moved.push(dKey(x)); } });
+    return set;
+  }
+  function workCalendar(y0, y1, week6, extraOff, extraWork) {
+    const hol = new Set(); for (let y = y0 - 1; y <= y1 + 1; y++) holidaysOf(y, week6).forEach(k => hol.add(k)); extraOff.forEach(k => hol.add(k));
+    return d => { const k = dKey(d); if (extraWork.has(k)) return 'work'; if (d.getDay() === 0 || (!week6 && d.getDay() === 6)) return 'weekend'; return hol.has(k) ? 'holiday' : 'work'; };
+  }
+  add('life', 'workdays', 'Рабочие дни между датами', 'Сколько рабочих дней в периоде или какая дата через N рабочих дней, с учётом праздников Узбекистана', [
+    S('mode', 'Что найти', [['between', 'Рабочие дни между датами'], ['add', 'Дата через N рабочих дней']], 'between'), D('d1', 'Начало', today()), D('d2', 'Конец (для первого режима)', plusDays(30)), N('n', 'Рабочих дней (для второго режима)', 10),
+    S('week', 'Рабочая неделя', [['5', '5 дней (пн–пт)'], ['6', '6 дней (пн–сб)']], '5'),
+    T('xoff', 'Дополнительные выходные (хайит и др.), ДД.ММ.ГГГГ через пробел', '', { opt: 1 }), T('xwork', 'Рабочие выходные (перенос), ДД.ММ.ГГГГ через пробел', '', { opt: 1 }),
+  ], v => {
+    if (!v.d1) return { error: 'Укажите дату начала' };
+    const a = pDate(v.d1), b = pDate(v.d2 || v.d1), week6 = v.week === '6';
+    if (v.mode === 'add' && !(v.n >= 0 && v.n <= 5000)) return { error: 'Введите число рабочих дней' };
+    const y0 = a.getFullYear(), y1 = v.mode === 'add' ? y0 + 30 : Math.max(b.getFullYear(), y0), cal = workCalendar(y0, y1, week6, parseDates(v.xoff, y0 - 1, y1 + 1), parseDates(v.xwork, y0 - 1, y1 + 1));
+    if (v.mode === 'add') {
+      const d = new Date(a); let left = Math.floor(v.n); while (left > 0) { d.setDate(d.getDate() + 1); if (cal(d) === 'work') left--; }
+      return [{ l: 'Дата', v: fDate(d), main: 1 }, { l: 'День недели', v: WEEKDAY[d.getDay()] }, { l: 'Календарных дней', v: Math.round((d - a) / 864e5), d: 0 }];
+    }
+    if (a > b) return { error: 'Начало позже конца' };
+    const c = { work: 0, weekend: 0, holiday: 0 }, list = [], d = new Date(a);
+    for (; d <= b; d.setDate(d.getDate() + 1)) { const t = cal(d); c[t]++; if (t === 'holiday') list.push(fDate(d)); }
+    const total = c.work + c.weekend + c.holiday, out = [{ l: 'Рабочих дней', v: c.work, d: 0, main: 1 }, { l: 'Календарных дней', v: total, d: 0 }, { l: 'Выходных', v: c.weekend, d: 0 }, { l: 'Праздничных', v: c.holiday, d: 0 }, { l: 'Рабочих часов (8 ч в день)', v: c.work * 8, d: 0 }];
+    if (list.length) out.push({ l: 'Праздничные дни в периоде', v: list.join(', ') }); out.push({ l: 'Важно', v: 'Хайиты и переносы выходных устанавливаются указом: добавьте их в поля выше' });
+    return out;
+  }, 'рабочие дни производственный календарь праздники выходные узбекистан рабочие часы ish kunlari bayram');
+  window.CalcExtra.workCalendar = workCalendar; window.CalcExtra.holidaysOf = holidaysOf; window.CalcExtra.parseDates = parseDates;
+
+
   add('life', 'bmi', 'Индекс массы тела', 'ИМТ по росту и весу', [N('w', 'Вес, кг', 70), N('h', 'Рост, см', 175)], v => {
     const b = v.w / (v.h / 100) ** 2;
     const c = b < 16 ? 'Выраженный дефицит' : b < 18.5 ? 'Недостаток массы' : b < 25 ? 'Норма' : b < 30 ? 'Избыточная масса' : 'Ожирение';
