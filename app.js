@@ -131,7 +131,19 @@
     grid.addEventListener('click', e => { if (Date.now() < suppressUntil) { e.preventDefault(); e.stopPropagation(); } }, true);
     return bar;
   }
-  let homeState = { q: '' };
+  let homeState = { q: '', cat: '' };
+  /* «Популярное» на главной: берутся только существующие инструменты */
+  const TRENDING = ['percent-of', 'vat', 'num2words', 'loan', 'metal-weight', 'bmi', 'pdf-merge', 'qr-create'];
+  /* Ctrl/⌘+K и «/» — к поиску из любого места (кроме полей ввода для «/») */
+  const focusSearch = () => { const i = document.querySelector('.hero .search input'); if (!i) return false; i.focus(); i.select(); return true; };
+  document.addEventListener('keydown', e => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || '')) || e.target.isContentEditable;
+    const k = (e.key || '').toLowerCase();
+    if (((e.ctrlKey || e.metaKey) && k === 'k') || (k === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+      e.preventDefault();
+      if (!focusSearch()) { location.hash = '#/'; setTimeout(focusSearch, 80); }
+    }
+  });
   const CAT_DESC = {
     pct: 'Процент от числа, НДС, скидка, наценка', text: 'Суммы и числа словами на трёх языках', fin: 'Кредит, вклад, зарплата, курсы валют',
     metal: 'Вес металлопроката по ГОСТ, трубы, листы', fast: 'Болты, гайки, шайбы, заклёпки, штифты', build: 'Бетон, кирпич, плитка, краска, обои, кровля',
@@ -189,9 +201,23 @@
     document.title = tr(cur ? cur.name : 'Калькулятор — все расчёты') + (cur ? ' — ' + tr('Калькулятор') : '');
     view.innerHTML = '';
     const hero = el('section', 'hero');
-    hero.innerHTML = `<h1>${tr('Все расчёты в одном приложении')}</h1><p>${tr('Проценты, суммы прописью, налоги, кредиты, металлы и метизы — в сумах')}</p>`;
+    hero.innerHTML = cur
+      ? `<h1>${tr('Все расчёты в одном приложении')}</h1><p>${tr('Проценты, суммы прописью, налоги, кредиты, металлы и метизы — в сумах')}</p>`
+      : `<h1>${tr('Быстрые онлайн-инструменты и расчёты')}</h1><p>${tr('Калькуляторы, PDF, QR, конвертеры и утилиты — прямо на вашем устройстве, без регистрации')}</p>`;
     const input = el('input'); input.type = 'search'; input.placeholder = tr('Поиск: проценты, вес трубы, болт…'); input.value = homeState.q;
-    const sb = el('div', 'search'); sb.append(el('span', 'mag', '⌕'), input); hero.append(sb);
+    const sb = el('div', 'search'); sb.append(el('span', 'mag', '⌕'), input);
+    if (!cur) sb.append(el('kbd', 'kbdhint', /Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘K' : 'Ctrl K'));
+    hero.append(sb);
+    if (!cur) {
+      /* популярное: показываем только то, что есть в каталоге */
+      const hot = byId(TRENDING);
+      if (hot.length) {
+        const row = el('div', 'trend', `<span>${esc(tr('Популярное'))}</span>`);
+        hot.forEach(x => { const a = el('a', '', esc(tr(x.title))); a.href = '#/' + x.id; row.append(a); });
+        hero.append(row);
+      }
+      hero.append(el('p', 'herostat', `<b>${CALCS.length}</b> ${esc(tr('инструментов'))} · <b>${CATS.length}</b> ${esc(tr('разделов'))} · ${esc(tr('на устройстве'))} · ${esc(tr('без регистрации'))}`));
+    }
     const acts = el('div', 'heroacts'), agent = el('a', 'askbtn', '🤖 ' + esc(tr('ИИ-агент'))), ask = el('button', 'askbtn', '✨ ' + esc(tr('Описать задачу или вставить скриншот')));
     agent.href = '#/ai-agent'; ask.type = 'button'; ask.onclick = () => window.openAgent && window.openAgent();
     if (window.AIAgent) acts.append(agent); acts.append(ask); hero.append(acts);
@@ -219,6 +245,22 @@
           area.append(el('h2', 'cat plain', esc(tr(name))), g, orderTools(g, key, '.tile', draw, true));
         });
         area.append(el('p', 'orderhint homehint', esc(tr('Блоки можно переставлять: потяните плитку (на телефоне — зажмите и потяните)'))));
+        /* все инструменты одним списком с фильтром по разделу */
+        const catsWith = CATS.filter(c => CALCS.some(x => x.cat === c.id));
+        if (homeState.cat && !catsWith.some(c => c.id === homeState.cat)) homeState.cat = '';
+        const all = el('section', 'allsec'), bar = el('div', 'chips allbar'), grid = el('div', 'grid');
+        const paint = () => {
+          grid.innerHTML = '';
+          CALCS.filter(x => !homeState.cat || x.cat === homeState.cat).forEach(x => grid.append(card(x)));
+          bar.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', (b.dataset.cat || '') === (homeState.cat || '')));
+        };
+        const chip = (id, label) => { const b = el('button', 'chip', esc(label)); b.type = 'button'; b.dataset.cat = id; b.onclick = () => { homeState.cat = id; paint(); }; bar.append(b); };
+        chip('', tr('Все'));
+        catsWith.forEach(c => chip(c.id, tr(c.name)));
+        all.append(el('h2', 'cat plain', `${esc(tr('Все инструменты'))}<em>${CALCS.length}</em>`), bar, grid);
+        area.append(all); paint();
+        /* приватность: только то, что действительно так работает */
+        area.append(el('section', 'privband', `<h2>${esc(tr('Работает на вашем устройстве'))}</h2><p>${esc(tr('Расчёты, PDF, QR-коды и обработка фото выполняются в браузере: файлы и данные не отправляются на сервер. Инструменты с ИИ — отдельные: им нужна передача текста, об этом сказано на их страницах.'))}</p><ul><li><b>${CALCS.length}</b><span>${esc(tr('инструментов'))}</span></li><li><b>0</b><span>${esc(tr('файлов загружается на сервер при работе с PDF и фото'))}</span></li><li><b>0</b><span>${esc(tr('регистраций для расчётов'))}</span></li><li><b>0 ${esc(tr('сум'))}</b><span>${esc(tr('стоимость использования'))}</span></li></ul><p class="privlinks"><a href="/privacy">${esc(tr('Конфиденциальность'))}</a> · <a href="/about">${esc(tr('О проекте'))}</a> · <a href="/terms">${esc(tr('Условия'))}</a> · <a href="/data-deletion">${esc(tr('Удаление данных'))}</a> · <a href="/contact">${esc(tr('Контакты'))}</a></p>`));
         return;
       }
       if (!ql && cur) {

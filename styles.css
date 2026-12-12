@@ -741,3 +741,25 @@ body.taskmode #fab,body.taskmode .morelinks,body.taskmode #foot{display:none}
 .taskrow{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid rgba(128,128,128,.22)}.taskrow b{text-align:right;white-space:nowrap}
 .taskverdict{border-radius:12px;padding:12px;margin:10px 0 0}.taskverdict p{margin:6px 0 0}.taskverdict.ok{background:rgba(5,150,105,.16)}.taskverdict.bad{background:rgba(220,38,38,.14)}
 .taskall{text-align:center;padding:8px}
+
+/* главная в стиле каталога инструментов */
+.search .kbdhint{position:absolute;right:12px;top:50%;transform:translateY(-50%);font:600 12px/1 ui-monospace,Consolas,monospace;color:var(--mut);background:var(--key);border:1px solid var(--bd);border-radius:7px;padding:5px 8px;pointer-events:none}
+.search input:focus ~ .kbdhint{opacity:0}
+@media(max-width:640px){.search .kbdhint{display:none}}
+.trend{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.trend span{font-size:13px;opacity:.85;margin-right:2px}
+.trend a{color:#fff;text-decoration:none;font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28)}
+.trend a:hover{background:rgba(255,255,255,.28)}
+.hero p.herostat{margin:14px 0 0;font-size:13px;opacity:.9}
+.hero p.herostat b{font-size:15px}
+.allsec .allbar{flex-wrap:wrap;overflow:visible;padding-top:2px;margin-bottom:12px}
+.allsec .chip{font-size:14px;padding:6px 13px}
+.privband{margin:34px 0 8px;padding:24px 22px;border-radius:24px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh)}
+.privband h2{margin:0 0 8px;font-size:21px;letter-spacing:-.02em}
+.privband>p{margin:0 0 16px;color:var(--mut);max-width:62ch}
+.privband ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.privband li{background:var(--key);border-radius:16px;padding:14px 16px}
+.privband li b{display:block;font-size:24px;letter-spacing:-.02em;color:var(--pr)}
+.privband li span{font-size:13px;color:var(--mut);line-height:1.35;display:block}
+.privband .privlinks{margin:16px 0 0;font-size:14px}
+.privband .privlinks a{color:var(--pr)}

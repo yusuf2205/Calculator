@@ -66,7 +66,7 @@ function build() {
     out.set(dir + 'index.html', shell(lang, '', `${T.allTitle} | ${T.app}`, T.allDesc, `<h1>${esc(T.allTitle)}</h1><p>${esc(T.allDesc)}</p>${list}`));
   }
   out.set('k/page.css', CSS + '\n');
-  const urls = ['/', ...['ru', 'uz'].flatMap(l => [urlOf(l), ...calcs.map(c => urlOf(l, c.id))])];
+  const urls = ['/', '/privacy', '/about', '/contact', '/terms', '/data-deletion', ...['ru', 'uz'].flatMap(l => [urlOf(l), ...calcs.map(c => urlOf(l, c.id))])];
   out.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${SITE}${u}</loc><changefreq>monthly</changefreq><priority>${u === '/' ? '1.0' : '0.7'}</priority></url>`).join('\n')}\n</urlset>\n`);
   return out;
 }

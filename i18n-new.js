@@ -74,3 +74,17 @@ Object.assign(window.UZ, {
   "Цена указана за": "Narx qaysi birlik uchun", "1 кг": "1 kg", "1 тонну": "1 tonna", "Цена за 1 кг, сум": "1 kg narxi, so'm", "Цена за 1 тонну, сум": "1 tonna narxi, so'm",
   "Масса одной штуки или метра, кг (необязательно)": "Bir dona yoki metr massasi, kg (ixtiyoriy)", "Масса, т": "Massa, t", "Количество штук или метров": "Dona yoki metr soni", "Целых штук или метров": "Butun dona yoki metr",
 });
+
+/* главная: каталог в стиле «набора инструментов» */
+Object.assign(window.UZ, {
+  "Быстрые онлайн-инструменты и расчёты": "Tezkor onlayn vositalar va hisob-kitoblar",
+  "Калькуляторы, PDF, QR, конвертеры и утилиты — прямо на вашем устройстве, без регистрации": "Kalkulyatorlar, PDF, QR, konvertorlar va yordamchi vositalar — to'g'ridan-to'g'ri qurilmangizda, ro'yxatdan o'tmasdan",
+  "Популярное": "Mashhur", "инструментов": "vosita", "разделов": "bo'lim", "на устройстве": "qurilmada", "без регистрации": "ro'yxatdan o'tmasdan",
+  "Все": "Hammasi", "Все инструменты": "Barcha vositalar",
+  "Работает на вашем устройстве": "Qurilmangizda ishlaydi",
+  "Расчёты, PDF, QR-коды и обработка фото выполняются в браузере: файлы и данные не отправляются на сервер. Инструменты с ИИ — отдельные: им нужна передача текста, об этом сказано на их страницах.": "Hisob-kitoblar, PDF, QR-kodlar va rasmlarni qayta ishlash brauzerda bajariladi: fayllar va ma'lumotlar serverga yuborilmaydi. SI vositalari alohida: ularga matnni uzatish kerak, bu ularning sahifalarida aytilgan.",
+  "файлов загружается на сервер при работе с PDF и фото": "PDF va rasmlar bilan ishlaganda serverga yuklanadigan fayllar",
+  "регистраций для расчётов": "hisob-kitoblar uchun ro'yxatdan o'tish",
+  "сум": "so'm", "стоимость использования": "foydalanish narxi",
+  "О проекте": "Loyiha haqida", "Условия": "Shartlar", "Удаление данных": "Ma'lumotlarni o'chirish", "Контакты": "Aloqa"
+});
