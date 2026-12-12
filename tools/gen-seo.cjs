@@ -41,7 +41,7 @@ ${body}
 
 function build() {
   const app = load(), { window, tr, fmt } = app, out = new Map();
-  const cats = window.CATS, calcs = window.CALCS;
+  const cats = window.CATS, calcs = window.CALCS, listed = calcs.filter(c => !window.DUPS[c.id]);   // повторы не попадают в списки, но их страницы остаются
   const ic = icon => `<span class="i" aria-hidden="true">${icon || ''}</span>`;
   for (const lang of LANGS) {
     app.setLang(lang);
@@ -61,18 +61,18 @@ function build() {
       }
       const ex = window.EXPLAIN && window.EXPLAIN[key];
       if (ex && ex.sections) how = `<div class="card"><h2>${esc(T.how)}</h2>${ex.sections.map(s => `<h3>${esc(tr(s.h))}</h3>${s.p ? `<p>${esc(tr(s.p))}</p>` : ''}${s.f ? `<div class="fx">${esc(tr(s.f))}</div>` : ''}`).join('')}${(ex.notes || []).map(n => `<p class="mut">${esc(tr(n))}</p>`).join('')}</div>`;
-      const also = calcs.filter(x => x.cat === c.cat && x.id !== c.id).slice(0, 12).map(x => `<li>${ic(window.CALC_ICONS[x.id])}<a href="${urlOf(lang, x.id)}">${esc(tr(x.title))}</a></li>`).join('');
+      const also = listed.filter(x => x.cat === c.cat && x.id !== c.id).slice(0, 12).map(x => `<li>${ic(window.CALC_ICONS[x.id])}<a href="${urlOf(lang, x.id)}">${esc(tr(x.title))}</a></li>`).join('');
       const body = `<p class="mut">${esc(cat ? tr(cat.name) : '')}</p><h1>${ic(window.CALC_ICONS[c.id])}${esc(title)}</h1><p>${esc(desc)}</p><p><a class="go" href="${appOf(lang, c.id)}">${esc(T.open)} →</a></p><p class="mut">${esc(T.free)}</p>${fields}${example}${how}${also ? `<div class="card"><h2>${esc(T.also)}</h2><ul class="il">${also}</ul></div>` : ''}`;
       out.set(dir + c.id + '.html', shell(lang, c.id, `${title} — ${T.suffix} | ${T.app}`, `${desc}. ${T.free}`.slice(0, 300), body));
     }
-    const list = cats.map(cat => { const items = calcs.filter(c => c.cat === cat.id); return items.length ? `<div class="card"><h2>${ic(cat.icon)}${esc(tr(cat.name))}</h2><ul class="il">${items.map(c => `<li>${ic(window.CALC_ICONS[c.id])}<a href="${urlOf(lang, c.id)}">${esc(tr(c.title))}</a></li>`).join('')}</ul></div>` : ''; }).join('');
+    const list = cats.map(cat => { const items = listed.filter(c => c.cat === cat.id); return items.length ? `<div class="card"><h2>${ic(cat.icon)}${esc(tr(cat.name))}</h2><ul class="il">${items.map(c => `<li>${ic(window.CALC_ICONS[c.id])}<a href="${urlOf(lang, c.id)}">${esc(tr(c.title))}</a></li>`).join('')}</ul></div>` : ''; }).join('');
     out.set(dir + 'index.html', shell(lang, '', `${T.allTitle} | ${T.app}`, T.allDesc, `<h1>${esc(T.allTitle)}</h1><p>${esc(T.allDesc)}</p>${list}`));
   }
   /* главная: каталог ссылок прямо в HTML (приложение заменяет его при запуске), чтобы поисковики видели все инструменты без JavaScript */
   {
     app.setLang('ru');
-    const sections = cats.map(cat => { const items = calcs.filter(c => c.cat === cat.id); return items.length ? `<section><h3>${esc(tr(cat.name))}</h3><ul>${items.map(c => `<li><a href="${urlOf('ru', c.id)}">${esc(tr(c.title))}</a> — ${esc(tr(c.desc))}</li>`).join('')}</ul></section>` : ''; }).join('');
-    const block = `<!--catalog:start--><div class="sc"><h1>Быстрые онлайн-инструменты и расчёты</h1><p>${esc(L.ru.allDesc)} Главная страница — каталог из ${calcs.length} инструментов; на других языках: <a href="${urlOf('uz')}" hreflang="uz">Õzbekça</a> · <a href="${urlOf('en')}" hreflang="en">English</a>.</p><noscript><p>Для работы приложения нужен JavaScript, но страницы инструментов ниже открываются и без него.</p></noscript>${sections}<p><a href="/about">О проекте</a> · <a href="/contact">Контакты</a> · <a href="/terms">Условия</a> · <a href="/privacy">Конфиденциальность</a> · <a href="/data-deletion">Удаление данных</a></p></div><!--catalog:end-->`;
+    const sections = cats.map(cat => { const items = listed.filter(c => c.cat === cat.id); return items.length ? `<section><h3>${esc(tr(cat.name))}</h3><ul>${items.map(c => `<li><a href="${urlOf('ru', c.id)}">${esc(tr(c.title))}</a> — ${esc(tr(c.desc))}</li>`).join('')}</ul></section>` : ''; }).join('');
+    const block = `<!--catalog:start--><div class="sc"><h1>Быстрые онлайн-инструменты и расчёты</h1><p>${esc(L.ru.allDesc)} Главная страница — каталог из ${listed.length} инструментов; на других языках: <a href="${urlOf('uz')}" hreflang="uz">Õzbekça</a> · <a href="${urlOf('en')}" hreflang="en">English</a>.</p><noscript><p>Для работы приложения нужен JavaScript, но страницы инструментов ниже открываются и без него.</p></noscript>${sections}<p><a href="/about">О проекте</a> · <a href="/contact">Контакты</a> · <a href="/terms">Условия</a> · <a href="/privacy">Конфиденциальность</a> · <a href="/data-deletion">Удаление данных</a></p></div><!--catalog:end-->`;
     const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Калькулятор', url: SITE + '/', inLanguage: ['ru', 'uz', 'en'], description: L.ru.allDesc });
     let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const crlf = html.includes('\r\n'); html = html.replace(/\r\n/g, '\n');

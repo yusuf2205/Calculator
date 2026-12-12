@@ -511,7 +511,7 @@ test('QR: все версии, содержимое и разбор', () => {
   assert.ok(!d.svg.includes('<script') && !d.svg.includes('red"') && !d.svg.includes('<image'));
   assert.deepEqual(plain(T.rows('A | https://a.uz\nB\tтекст\n\nпросто')), [{ label: 'A', text: 'https://a.uz' }, { label: 'B', text: 'текст' }, { label: '', text: 'просто' }]);
   const tools = window.CALCS.filter(c => c.cat === 'qr');
-  assert.equal(tools.length, 7); assert.ok(tools.every(c => window.UZ[c.title] && window.UZ[c.desc]));
+  assert.equal(tools.length, 8); assert.ok(tools.every(c => window.UZ[c.title] && window.UZ[c.desc]));
 });
 
 test('динамические QR: только свои ссылки, только веб-адреса, счётчик', async () => {
@@ -975,4 +975,14 @@ test('новый узбекский алфавит: бот, поиск и пер
   const T = window.TextTools;
   assert.equal(T.toCyrillic('Õzbekiston, şahar, çoy, toğ'), T.toCyrillic("O'zbekiston, shahar, choy, tog'"));
   assert.equal(T.toLatin('Чой, шаҳар, тоғ'), 'Çoy, şahar, toğ');
+});
+
+test('повторы скрыты из списков, их замена есть и умеет то же', () => {
+  for (const [id, by] of Object.entries(window.DUPS)) {
+    assert.ok(window.CALCS.some(c => c.id === id), id);
+    assert.ok(window.CALCS.some(c => c.id === by) && !window.DUPS[by], by);
+  }
+  near(run('calories', { sex: 'm', age: 30, w: 70, h: 175 }).res[2].v, 88.362 + 13.397 * 70 + 4.799 * 175 - 5.677 * 30, .01);
+  const home = require('fs').readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(!home.includes('/k/sheet-hot"') && home.includes('/k/metal-weight"'));
 });

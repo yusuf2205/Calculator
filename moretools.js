@@ -134,7 +134,7 @@
     kind.onchange = () => { text.value = kind.value === 'ean13' ? '460123456789' : 'ABC-12345'; run(); }; text.oninput = size.onchange = run;
     bar.append(btn('⬇ Скачать PNG', () => cv && saveCanvas(cv, 'barcode.png'), 'pr'));
     box.append(grid(field('Тип', kind), field('Данные', text), field('Размер', size)), msg, out, bar, note('Для EAN-13 хватит 12 цифр, последнюю (контрольную) мы допишем сами.')); run();
-  });
+  }, 'qr');
 
   register('tx-diff', 'Сравнение текстов', 'Покажет, что добавлено и что убрано между двумя версиями текста', 'сравнить текст разница различия diff версии сравнение документов matn solishtirish', box => {
     const a = area(8, 'Было'), b = area(8, 'Стало'), out = el('div', 'tldiff'), st = el('p', 'hint');
@@ -144,7 +144,7 @@
       st.textContent = `${tr('Добавлено слов')}: ${r.added} · ${tr('Убрано слов')}: ${r.removed}`;
     };
     a.oninput = b.oninput = run; box.append(grid(field('Было', a), field('Стало', b)), st, out);
-  });
+  }, 'text');
 
   register('dev-markdown', 'Markdown в HTML', 'Пишете Markdown — справа готовый HTML и предпросмотр', 'markdown md html разметка предпросмотр редактор viewer', box => {
     const src = area(12, '# Заголовок\n\nТекст с **жирным** и [ссылкой](https://example.com).\n\n- пункт\n- ещё пункт'), view = el('div', 'mdview'), code = area(8); code.readOnly = true;

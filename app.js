@@ -1,6 +1,7 @@
 (function () {
   const $ = s => document.querySelector(s);
   const CALCS = window.CALCS, CATS = window.CATS;
+  const shown = () => CALCS.filter(x => !(window.DUPS || {})[x.id]);   // список без повторов
   const view = $('#view');
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
@@ -157,9 +158,9 @@
     }
   });
   const CAT_DESC = {
-    pct: 'Процент от числа, НДС, скидка, наценка', text: 'Суммы и числа словами на трёх языках', fin: 'Кредит, вклад, зарплата, курсы валют',
+    pct: 'Процент от числа, НДС, скидка, наценка', text: 'Прописью, латиница и кириллица, шаблоны, документы', fin: 'Кредит, вклад, зарплата, курсы валют',
     metal: 'Вес металлопроката по ГОСТ, трубы, листы', fast: 'Болты, гайки, шайбы, заклёпки, штифты', build: 'Бетон, кирпич, плитка, краска, обои, кровля',
-    dev: 'JSON, Base64, UUID, хэши, пароли, регулярные выражения', ai: 'Агент, чат, Text Assistant, автоматизации', work: 'Задачи, деньги, файлы, таблицы, рисунки, связь', pdf: 'Объединить, сжать, конвертировать, подписать, защитить', qr: 'Создать, отсканировать, напечатать, считать переходы', media: 'Транслит, шаблоны, документы, фото и сканер', math: 'Дроби, уравнения, корни, системы счисления', geo: 'Площадь, объём, теорема Пифагора', unit: 'Длина, масса, температура, площадь', life: 'Даты, ИМТ и другие расчёты', it: 'Конфигуратор ПК, ИБП, сеть, диски', test: 'Тесты для ноутбука, компьютера и телефона',
+    dev: 'JSON, Base64, UUID, хэши, пароли, регулярные выражения', ai: 'Агент, чат, Text Assistant, автоматизации', work: 'Задачи, деньги, файлы, таблицы, рисунки, связь', pdf: 'Объединить, сжать, конвертировать, подписать, защитить', qr: 'QR: создать и отсканировать. Штрихкоды для товаров', media: 'Фото, сканер, конвертеры файлов', math: 'Дроби, уравнения, корни, системы счисления', geo: 'Площадь, объём, теорема Пифагора', unit: 'Длина, масса, температура, площадь', life: 'Даты, ИМТ и другие расчёты', it: 'Конфигуратор ПК, ИБП, сеть, диски', test: 'Тесты для ноутбука, компьютера и телефона',
   };
   /* разделы на главной, собранные по смыслу */
   const GROUPS = [['docs', 'Документы и ИИ', ['pdf', 'qr', 'ai', 'media', 'work']], ['calc', 'Расчёты', ['pct', 'text', 'fin', 'math', 'geo', 'unit', 'life']], ['build', 'Стройка и металл', ['build', 'metal', 'fast']], ['tech', 'Техника', ['it', 'dev', 'test']]];
@@ -228,7 +229,7 @@
         hot.forEach(x => { const a = el('a', '', esc(tr(x.title))); a.href = '#/' + x.id; row.append(a); });
         hero.append(row);
       }
-      hero.append(el('p', 'herostat', `<b>${CALCS.length}</b> ${esc(tr('инструментов'))} · <b>${CATS.length}</b> ${esc(tr('разделов'))} · ${esc(tr('на устройстве'))} · ${esc(tr('без регистрации'))}`));
+      hero.append(el('p', 'herostat', `<b>${shown().length}</b> ${esc(tr('инструментов'))} · <b>${CATS.length}</b> ${esc(tr('разделов'))} · ${esc(tr('на устройстве'))} · ${esc(tr('без регистрации'))}`));
     }
     const acts = el('div', 'heroacts'), agent = el('a', 'askbtn', '🤖 ' + esc(tr('ИИ-агент'))), ask = el('button', 'askbtn', '✨ ' + esc(tr('Описать задачу или вставить скриншот')));
     agent.href = '#/ai-agent'; ask.type = 'button'; ask.onclick = () => window.openAgent && window.openAgent();
@@ -246,11 +247,11 @@
         // категории по группам
         const known = GROUPS.flatMap(g => g[2]), groups = [...GROUPS, ['other', 'Другое', CATS.map(c => c.id).filter(id => !known.includes(id))]];
         groups.forEach(([gid, name, ids]) => {
-          const list = ids.map(id => CATS.find(c => c.id === id)).filter(c => c && CALCS.some(x => x.cat === c.id));
+          const list = ids.map(id => CATS.find(c => c.id === id)).filter(c => c && shown().some(x => x.cat === c.id));
           if (!list.length) return;
           const key = 'order:cats:' + gid, g = el('div', 'tiles slim');
           sortByOrder(list, store.get(key) || store.get('order:cats'), c => c.id).forEach(c => {
-            const n = CALCS.filter(x => x.cat === c.id).length;
+            const n = shown().filter(x => x.cat === c.id).length;
             const a = el('a', 'tile', `<span class="ico" style="--c:${c.color}">${c.icon}</span><span class="tx"><b>${esc(tr(c.name))}</b><small>${esc(tr(CAT_DESC[c.id] || ''))}</small></span><em>${n}</em>`);
             a.href = '#/c/' + c.id; a.dataset.id = c.id; a.style.setProperty('--c', c.color); g.append(a);
           });
@@ -258,37 +259,37 @@
         });
         area.append(el('p', 'orderhint homehint', esc(tr('Блоки можно переставлять: потяните плитку (на телефоне — зажмите и потяните)'))));
         /* все инструменты одним списком с фильтром по разделу */
-        const catsWith = CATS.filter(c => CALCS.some(x => x.cat === c.id));
+        const catsWith = CATS.filter(c => shown().some(x => x.cat === c.id));
         if (homeState.cat && !catsWith.some(c => c.id === homeState.cat)) homeState.cat = '';
         const all = el('section', 'allsec'), bar = el('div', 'chips allbar'), grid = el('div', 'grid');
         const paint = () => {
           grid.innerHTML = '';
-          CALCS.filter(x => !homeState.cat || x.cat === homeState.cat).forEach(x => grid.append(card(x)));
+          shown().filter(x => !homeState.cat || x.cat === homeState.cat).forEach(x => grid.append(card(x)));
           bar.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', (b.dataset.cat || '') === (homeState.cat || '')));
         };
         const chip = (id, label) => { const b = el('button', 'chip', esc(label)); b.type = 'button'; b.dataset.cat = id; b.onclick = () => { homeState.cat = id; paint(); }; bar.append(b); };
         chip('', tr('Все'));
         catsWith.forEach(c => chip(c.id, tr(c.name)));
-        all.append(el('h2', 'cat plain', `${esc(tr('Все инструменты'))}<em>${CALCS.length}</em>`), bar, grid);
+        all.append(el('h2', 'cat plain', `${esc(tr('Все инструменты'))}<em>${shown().length}</em>`), bar, grid);
         area.append(all); paint();
         /* приватность: только то, что действительно так работает */
-        area.append(el('section', 'privband', `<h2>${esc(tr('Работает на вашем устройстве'))}</h2><p>${esc(tr('Расчёты, PDF, QR-коды и обработка фото выполняются в браузере: файлы и данные не отправляются на сервер. Инструменты с ИИ — отдельные: им нужна передача текста, об этом сказано на их страницах.'))}</p><ul><li><b>${CALCS.length}</b><span>${esc(tr('инструментов'))}</span></li><li><b>0</b><span>${esc(tr('файлов загружается на сервер при работе с PDF и фото'))}</span></li><li><b>0</b><span>${esc(tr('регистраций для расчётов'))}</span></li><li><b>0 ${esc(tr('сум'))}</b><span>${esc(tr('стоимость использования'))}</span></li></ul><p class="privlinks"><a href="/privacy">${esc(tr('Конфиденциальность'))}</a> · <a href="/about">${esc(tr('О проекте'))}</a> · <a href="/terms">${esc(tr('Условия'))}</a> · <a href="/data-deletion">${esc(tr('Удаление данных'))}</a> · <a href="/contact">${esc(tr('Контакты'))}</a></p>`));
+        area.append(el('section', 'privband', `<h2>${esc(tr('Работает на вашем устройстве'))}</h2><p>${esc(tr('Расчёты, PDF, QR-коды и обработка фото выполняются в браузере: файлы и данные не отправляются на сервер. Инструменты с ИИ — отдельные: им нужна передача текста, об этом сказано на их страницах.'))}</p><ul><li><b>${shown().length}</b><span>${esc(tr('инструментов'))}</span></li><li><b>0</b><span>${esc(tr('файлов загружается на сервер при работе с PDF и фото'))}</span></li><li><b>0</b><span>${esc(tr('регистраций для расчётов'))}</span></li><li><b>0 ${esc(tr('сум'))}</b><span>${esc(tr('стоимость использования'))}</span></li></ul><p class="privlinks"><a href="/privacy">${esc(tr('Конфиденциальность'))}</a> · <a href="/about">${esc(tr('О проекте'))}</a> · <a href="/terms">${esc(tr('Условия'))}</a> · <a href="/data-deletion">${esc(tr('Удаление данных'))}</a> · <a href="/contact">${esc(tr('Контакты'))}</a></p>`));
         return;
       }
       if (!ql && cur) {
         const back = el('a', 'back', tr('← Все категории')); back.href = '#/';
-        area.append(back, el('h2', 'cat', `<span class="ico" style="--c:${cur.color}">${cur.icon}</span>${esc(tr(cur.name))}<em>${CALCS.filter(x => x.cat === cur.id).length}</em>`));
+        area.append(back, el('h2', 'cat', `<span class="ico" style="--c:${cur.color}">${cur.icon}</span>${esc(tr(cur.name))}<em>${shown().filter(x => x.cat === cur.id).length}</em>`));
       }
       if (ql) {
         // поиск по смыслу: самое подходящее сверху
-        const found = window.Search.find(CALCS, input.value, tr);
+        const found = window.Search.find(shown(), input.value, tr);
         clearTimeout(missTimer); if (!found.length && ql.length > 2) missTimer = setTimeout(() => hit('search_miss'), 1500); // сам запрос не передаётся
         if (!found.length) { const p = el('p', 'empty', esc(tr('Ничего не найдено')) + ' '); const a = el('a', '', esc(tr('Чего не хватает? Напишите нам'))); a.href = '#/feedback'; p.append(el('br'), a); area.append(p); return; }
         const g = el('div', 'grid'); found.forEach(x => g.append(card(x)));
         area.append(el('h2', 'cat plain', esc(tr('Найдено')) + ' · ' + found.length), g);
         return;
       }
-      const items = CALCS.filter(x => x.cat === cur.id), g = el('div', 'grid');
+      const items = shown().filter(x => x.cat === cur.id), g = el('div', 'grid');
       sortByOrder(items, store.get('order:calcs:' + cur.id), x => x.id).forEach(x => g.append(card(x)));
       area.append(orderTools(g, 'order:calcs:' + cur.id, '.card', draw), g);
     };

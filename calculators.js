@@ -10,10 +10,10 @@
   const CATS = [
     { id: 'ai', name: 'ИИ-агент', icon: '🤖', color: '#7c3aed' },
     { id: 'work', name: 'Рабочий стол', icon: '🗂️', color: '#0d9488' },
-    { id: 'pdf', name: 'PDF', icon: '📄', color: '#dc2626' }, { id: 'qr', name: 'QR-коды', icon: '🔳', color: '#0f766e' },
+    { id: 'pdf', name: 'PDF', icon: '📄', color: '#dc2626' }, { id: 'qr', name: 'QR и штрихкоды', icon: '🔳', color: '#0f766e' },
     { id: 'pct', name: 'Проценты', icon: '%', color: '#f59e0b' },
-    { id: 'text', name: 'Числа прописью', icon: '🔤', color: '#ec4899' },
-    { id: 'media', name: 'Текст и фото', icon: '📝', color: '#f43f5e' },
+    { id: 'text', name: 'Текст', icon: '🔤', color: '#ec4899' },
+    { id: 'media', name: 'Фото и файлы', icon: '📝', color: '#f43f5e' },
     { id: 'fin', name: 'Финансы', icon: '💰', color: '#10b981' },
     { id: 'metal', name: 'Металлы', icon: '⚙️', color: '#64748b' },
     { id: 'fast', name: 'Метизы', icon: '🔩', color: '#ef4444' },
@@ -24,8 +24,11 @@
     { id: 'math', name: 'Математика', icon: '🧮', color: '#6366f1' },
     { id: 'geo', name: 'Геометрия', icon: '📐', color: '#14b8a6' },
     { id: 'unit', name: 'Единицы', icon: '🔁', color: '#0ea5e9' },
-    { id: 'life', name: 'Прочее', icon: '⭐', color: '#8b5cf6' },
+    { id: 'life', name: 'Даты, время, здоровье', icon: '⭐', color: '#8b5cf6' },
   ];
+
+  /* повторы: в списке и поиске не показываем, но по прямой ссылке, из бота и из избранного они открываются. Значение — чем заменён. */
+  window.DUPS = { 'sheet-hot': 'metal-weight', 'sheet-cold': 'metal-weight', bolt: 'fastener-gost', nut: 'fastener-gost', washer: 'fastener-gost', bmr: 'calories', 'days-until': 'dates' };
 
   const C = [];
   const add = (cat, id, title, desc, fields, compute, keys = '') => C.push({ id, cat, title, desc, fields, compute, keys });
@@ -110,7 +113,7 @@
     ];
   }, 'торговая наценка рентабельность');
 
-  add('pct', 'compound', 'Сложные проценты', 'Рост капитала с капитализацией', [
+  add('fin', 'compound', 'Сложные проценты', 'Рост капитала с капитализацией', [
     N('p', 'Начальная сумма, сум', 10000000), N('r', 'Годовая ставка, %', 20), N('y', 'Срок, лет', 5),
     S('n', 'Капитализация', [['1', 'Раз в год'], ['2', 'Раз в полугодие'], ['4', 'Раз в квартал'], ['12', 'Ежемесячно'], ['365', 'Ежедневно']], '12'),
   ], v => {
@@ -1018,7 +1021,7 @@
     if (!(v.age > 0 && v.w > 0 && v.h > 0)) return { error: 'Введите возраст, вес и рост' };
     const bmr = 10 * v.w + 6.25 * v.h - 5 * v.age + (v.sex === 'm' ? 5 : -161), tdee = bmr * Number(v.act), goal = tdee * (1 + Number(v.goal));
     const p = 1.6 * v.w, f = goal * .27 / 9, c = Math.max(0, (goal - p * 4 - f * 9) / 4);
-    return [{ l: 'Калорий в день по цели', v: goal, d: 0, main: 1, u: 'ккал' }, { l: 'Основной обмен', v: bmr, d: 0, u: 'ккал' }, { l: 'Суточная норма без цели', v: tdee, d: 0, u: 'ккал' },
+    return [{ l: 'Калорий в день по цели', v: goal, d: 0, main: 1, u: 'ккал' }, { l: 'Основной обмен', v: bmr, d: 0, u: 'ккал' }, { l: 'Харрис — Бенедикт', v: v.sex === 'm' ? 88.362 + 13.397 * v.w + 4.799 * v.h - 5.677 * v.age : 447.593 + 9.247 * v.w + 3.098 * v.h - 4.33 * v.age, d: 0, u: 'ккал' }, { l: 'Суточная норма без цели', v: tdee, d: 0, u: 'ккал' },
       { l: 'Белки', v: p, d: 0, u: 'г' }, { l: 'Жиры', v: f, d: 0, u: 'г' }, { l: 'Углеводы', v: c, d: 0, u: 'г' }];
   }, 'калории ккал суточная норма обмен bmr tdee похудение диета набор массы белки жиры углеводы бжу kaloriya');
 

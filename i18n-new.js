@@ -295,3 +295,5 @@ Object.assign(window.UZ, {
   "Праздничные дни в периоде": "Davrdagi bayram kunlari",
   "Хайиты и переносы выходных устанавливаются указом: добавьте их в поля выше": "Hayit va dam oliş kunlarini kõçiriş farmon bilan belgilanadi: ularni yuqoridagi maydonlarga qõşing",
 });
+
+Object.assign(window.UZ, {"Фото и файлы":"Rasm va fayllar","QR и штрихкоды":"QR va ştrix-kodlar","Даты, время, здоровье":"Sana, vaqt, salomatlik","Прописью, латиница и кириллица, шаблоны, документы":"Summa sõz bilan, lotin va kirill, şablonlar, hujjatlar","QR: создать и отсканировать. Штрихкоды для товаров":"QR: yaratiş va skanerlaş. Tovarlar uçun ştrix-kodlar","Фото, сканер, конвертеры файлов":"Rasm, skaner, fayl konverterlari"});

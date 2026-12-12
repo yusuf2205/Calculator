@@ -205,7 +205,7 @@
     const run = () => { const t = src.value; const to = dir.value === 'auto' ? (mostlyCyrillic(t) ? 'lat' : 'cyr') : dir.value; out.value = to === 'lat' ? toLatin(t) : toCyrillic(t); };
     src.oninput = dir.onchange = run; src.value = take(); run();
     box.append(field('Направление', dir), field('Текст', src), field('Результат', out), outBar(() => out.value, [['🧹 Очистить текст', 'tx-clean']]), note('Имена и заимствованные слова (ц, ь) проверяйте глазами: из латиницы они восстанавливаются не всегда.'));
-  });
+  }, 'text');
 
   register('tx-myip', 'Мой IP-адрес', 'Внешний адрес, страна и провайдер, сведения о браузере', 'мой ip адрес провайдер what is my ip ip manzil', box => {
     const out = el('div', 'ipbox');
@@ -229,7 +229,7 @@
     const run = () => { out.value = src.value ? fixLayout(src.value, dir.value) : ''; };
     src.oninput = dir.onchange = run; src.value = take(); run();
     box.append(field('Направление', dir), field('Текст', src), field('Результат', out), outBar(() => out.value));
-  });
+  }, 'text');
 
   register('tx-clean', 'Очистить текст', 'Лишние пробелы и переносы, регистр букв, повторяющиеся строки', 'пробелы переносы заглавные строчные дубли сортировка регистр', box => {
     const src = area(10, 'Вставьте текст'); src.value = take();
@@ -242,7 +242,7 @@
       row(btn('🧹 Очистить', () => apply(t => clean(t, Object.fromEntries(opts.map(([k, c]) => [k, c.box.checked])))), 'pr'), undo),
       row(btn('АБВ', () => apply(CASES.upper)), btn('абв', () => apply(CASES.lower)), btn('Как в предложении', () => apply(CASES.sentence)), btn('Каждое Слово', () => apply(CASES.title))),
       outBar(() => src.value, [['🔢 Посчитать', 'tx-count']]));
-  });
+  }, 'text');
 
   register('tx-count', 'Счётчик текста и SMS', 'Слова, знаки, строки и сколько получится SMS', 'посчитать символы слова смс длина текста', box => {
     const src = area(9, 'Вставьте текст'); src.value = take();
@@ -253,7 +253,7 @@
       hint.textContent = tr(s.gsm ? 'Только латиница: в одной SMS 160 знаков.' : 'Есть кириллица или особые знаки (например ‘): в одной SMS 70 знаков.');
     };
     src.oninput = run; run(); box.append(field('Текст', src), t, hint);
-  });
+  }, 'text');
 
   register('tx-messages', 'Шаблоны сообщений клиентам', 'Готовые ответы на русском и узбекском: подставьте имя и сумму', 'шаблон сообщение клиенту напоминание об оплате заказ готов xabar', box => {
     let lng = lang();
@@ -276,7 +276,7 @@
     if (clients) box.append(clients);
     box.append(field('Текст шаблона (в фигурных скобках — поля)', body), vars, field('Готовое сообщение', out), outBar(() => out.value), row(save, del));
     drawList();
-  });
+  }, 'text');
 
   register('tx-forms', 'Заявление, расписка, доверенность', 'Заполните поля и получите готовый PDF', 'расписка доверенность заявление образец документ ariza tilxat ishonchnoma', box => {
     const type = select(Object.keys(FORMS).map(k => [k, FORMS[k].name]), 'statement'), lsel = select([['ru', 'Русский'], ['uz', 'Õzbekça']], lang()), form = el('div', 'tlform'), vals = {};
@@ -302,7 +302,7 @@
       row(btn('🖨 Печать / PDF', () => window.DocFile.print(model()), 'pr'), btn('✈️ Отправить PDF', () => window.DocFile.send(model()))),
       note('Это простые образцы. Для доверенности на сделки, имущество, автомобиль и деньги в банке обычно нужен нотариус. Перед подписанием проверьте текст.'));
     draw();
-  });
+  }, 'text');
 
   /* ───── текст с фото ───── */
   const TESSERACT = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
@@ -323,7 +323,7 @@
       busy = false;
     };
     box.append(field('Язык на фото', lsel), filePick('Выбрать фото', true, run), status, field('Распознанный текст', out), outBar(() => out.value, [['🧹 Очистить текст', 'tx-clean'], ['🔤 Латиница ↔ кириллица', 'tx-translit']]), note('Фото никуда не отправляется: текст распознаётся на вашем устройстве.'));
-  });
+  }, 'text');
 
   window.ToolKit = { pass, take, tr, esc, el, btn, row, note, field, input, area, select, check, grid, toast, copy, download, canShareFiles, filePick, register, words };
   window.Tools = { open };
