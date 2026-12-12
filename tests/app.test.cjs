@@ -799,3 +799,48 @@ test('«Мой IP-адрес»: функция возвращает адрес �
   const r6 = await onRequestGet({ request: { headers: new Headers({ 'cf-connecting-ip': '2001:db8::1' }) } });
   assert.equal((await r6.json()).v6, true);
 });
+
+test('инструменты разработчика: JSON, Base64, URL, хэши, UUID, пароли, цвета, время, регулярки', async () => {
+  const D = window.DevKit;
+  assert.equal(D.jsonFormat('{"b":1,"a":[1,2]}', 'min').out, '{"b":1,"a":[1,2]}');
+  assert.equal(D.jsonFormat('{"b":1,"a":2}', 'sort', '2').out, '{\n  "a": 2,\n  "b": 1\n}');
+  assert.ok(D.jsonFormat('{"a":', 'pretty').error);
+  assert.equal(D.b64enc('Привет, мир'), '0J/RgNC40LLQtdGCLCDQvNC40YA=');
+  assert.equal(D.b64dec('0J/RgNC40LLQtdGCLCDQvNC40YA=').out, 'Привет, мир');
+  assert.equal(D.b64enc('???>>>', true), 'Pz8_Pj4-');
+  assert.equal(D.b64dec('Pz8_Pj4-').out, '???>>>');
+  assert.ok(D.b64dec('не base64!').error);
+  assert.equal(D.urlDec('%D0%BF%D1%80%D0%B8%D0%B2%D0%B5%D1%82').out, 'привет');
+  assert.ok(D.urlDec('%E0%A4%A').error);
+  /* известные значения хэшей */
+  assert.equal(D.md5(''), 'd41d8cd98f00b204e9800998ecf8427e');
+  assert.equal(D.md5('abc'), '900150983cd24fb0d6963f7d28e17f72');
+  assert.equal(D.md5('The quick brown fox jumps over the lazy dog'), '9e107d9d372bb6826bd81d3542a419d6');
+  assert.equal(D.md5('a'.repeat(100)), '36a92cc94a9e0fa21f625f8bfb007adf');
+  assert.equal(await D.digest('SHA-256', 'abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  assert.equal(await D.digest('SHA-1', 'abc'), 'a9993e364706816aba3e25717850c26c9cd0d89d');
+  assert.match(D.uuid4(), /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  const u7 = D.uuid7(0x0123456789ab);
+  assert.match(u7, /^01234567-89ab-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  const p = D.genPassword({ length: 20, lower: 1, upper: 1, digits: 1, symbols: 1, noAmbiguous: 1 });
+  assert.equal(p.out.length, 20);
+  assert.ok(/[a-z]/.test(p.out) && /[A-Z]/.test(p.out) && /\d/.test(p.out) && /[!@#$%^&*\-_=+?]/.test(p.out) && !/[0OlI1]/.test(p.out));
+  assert.ok(D.genPassword({ length: 10 }).error);
+  assert.equal(D.genPassword({ length: 1000, digits: 1 }).out.length, 128);
+  assert.deepEqual(plain(D.colorParse('#0ea5e9')), { r: 14, g: 165, b: 233 });
+  assert.deepEqual(plain(D.colorParse('#fff')), { r: 255, g: 255, b: 255 });
+  assert.deepEqual(plain(D.colorParse('rgb(14, 165, 233)')), { r: 14, g: 165, b: 233 });
+  assert.equal(D.colorParse('rgb(300,0,0)'), null);
+  assert.equal(D.colorOut({ r: 255, g: 0, b: 0 }).hsl, 'hsl(0, 100%, 50%)');
+  assert.equal(D.colorOut(D.colorParse('hsl(120, 100%, 25%)')).hex, '#008000');
+  assert.equal(D.tsOut(D.tsFromInput('1700000000')).iso, '2023-11-14T22:13:20.000Z');
+  assert.equal(D.tsOut(D.tsFromInput('1700000000123')).sec, 1700000000);
+  assert.equal(D.tsFromInput('мусор'), null);
+  const r = D.regexRun('(\\d+)-(\\d+)', 'i', 'a 12-34 b 5-6');
+  assert.equal(r.matches.length, 2); assert.deepEqual(plain(r.matches[0].groups), ['12', '34']);
+  assert.ok(D.regexRun('(', '', 'x').error);
+  assert.equal(D.regexRun('x*', '', 'ab').matches.length, 3);
+  assert.equal(D.CASE_FORMS.camel(D.caseWords('user first_name')), 'userFirstName');
+  assert.equal(D.CASE_FORMS.snake(D.caseWords('helloWorldFoo')), 'hello_world_foo');
+  assert.equal(D.CASE_FORMS.constant(D.caseWords('my-var name')), 'MY_VAR_NAME');
+});

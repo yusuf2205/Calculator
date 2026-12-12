@@ -106,6 +106,16 @@
   <url><loc>https://toppro.uz/k/ph-redact</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/ph-mark</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/ph-card</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/dev-json</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/dev-base64</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/dev-url</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/dev-uuid</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/dev-hash</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/dev-password</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/dev-regex</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/dev-color</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/dev-timestamp</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/k/dev-case</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/wk-tasks</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/wk-money</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/k/wk-files</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -253,6 +263,16 @@
   <url><loc>https://toppro.uz/uz/k/ph-redact</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/ph-mark</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/ph-card</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/dev-json</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/dev-base64</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/dev-url</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/dev-uuid</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/dev-hash</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/dev-password</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/dev-regex</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/dev-color</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/dev-timestamp</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://toppro.uz/uz/k/dev-case</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/wk-tasks</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/wk-money</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://toppro.uz/uz/k/wk-files</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>

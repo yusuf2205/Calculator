@@ -769,3 +769,5 @@ body.taskmode #fab,body.taskmode .morelinks,body.taskmode #foot{display:none}
 .ipline{display:flex;gap:12px;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--bd);font-size:15px}
 .ipline span{color:var(--mut);flex:none}
 .ipline b{text-align:right;font-weight:600;word-break:break-word;min-width:0}
+
+.dtrow2{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd)}.dtrow2 code{font:13px ui-monospace,Consolas,monospace;word-break:break-all}.dtrow2 small{grid-column:2/4;color:var(--mt,#64748b)}.dtrow2 .pcbtn{padding:4px 10px}.tlpass{width:100%;font:600 20px ui-monospace,Consolas,monospace;padding:12px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);box-sizing:border-box}.dtsw{width:56px;height:36px;border-radius:8px;border:1px solid var(--bd)}
