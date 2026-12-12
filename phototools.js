@@ -408,8 +408,61 @@
     draw(); return wrap;
   }
 
-  window.ItemPhoto = { add: addPhoto, store, read, gc, button: photoButton };
-  window.PhotoTools = { fitToLimit, homography, project, flatSize, enhance, sheetLayout, setDpi, hash };
+  window.ItemPhoto = { add: addPhoto, store, read, gc, button: photoButton };
+  /* ───────────── конвертер изображений ───────────── */
+  const HEIC_LIB = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+  let heicLoad = null;
+  const isHeic = f => /\.(heic|heif)$/i.test(f.name || '') || /heic|heif/i.test(f.type || '');
+  function heicLib() {
+    if (window.heic2any) return Promise.resolve(window.heic2any);
+    return heicLoad || (heicLoad = new Promise((ok, no) => {
+      const s = document.createElement('script'); s.src = HEIC_LIB; s.onload = () => ok(window.heic2any);
+      s.onerror = () => { s.remove(); heicLoad = null; no(new Error('lib')); }; document.head.append(s);
+    }));
+  }
+  /* HEIC: сначала пробуем средствами браузера (Safari), потом скачиваем небольшую библиотеку */
+  async function openAny(file) {
+    if (!isHeic(file)) return loadPhoto(file);
+    try { return await loadPhoto(file); } catch { /* браузер не умеет HEIC */ }
+    const lib = await heicLib(); let png = await lib({ blob: file, toType: 'image/png' }); if (Array.isArray(png)) png = png[0];
+    return loadPhoto(png);
+  }
+  const CONV = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+  async function convertOne(file, type, q, max) {
+    const src = await openAny(file), k = max ? Math.min(1, max / Math.max(src.width, src.height)) : 1;
+    const w = src.width * k, h = src.height * k; let c;
+    if (type === 'image/jpeg') c = flat(src, w, h); else { c = canvas(w, h); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, c.width, c.height); }
+    const blob = await toBlob(c, type, q);
+    if (blob.type !== type) throw new Error('type');
+    return { blob, w: c.width, h: c.height };
+  }
+  register('ph-convert', 'Конвертер изображений', 'HEIC, WebP, PNG, JPG: перевести фото из одного формата в другой', 'конвертер изображений фото heic webp png jpg jpeg перевести формат айфон rasm konvertor konverter image converter', box => {
+    const to = select([['image/jpeg', 'JPG'], ['image/png', 'PNG'], ['image/webp', 'WebP']], 'image/jpeg');
+    const qual = select([['.95', 'Высокое'], ['.85', 'Среднее'], ['.7', 'Лёгкий файл']], '.9'.replace('.9', '.85'));
+    const side = select([['0', 'Как есть'], ['3000', '3000 px'], ['1920', '1920 px'], ['1280', '1280 px']], '0');
+    const out = el('div', 'tllist'), status = el('p', 'hint'); let files = [], run = 0;
+    const work = async () => {
+      const my = ++run; out.innerHTML = ''; qual.closest('.field') && (qual.closest('.field').hidden = to.value === 'image/png');
+      for (let n = 0; n < files.length; n++) {
+        status.textContent = `${tr('Обрабатываю')} ${n + 1}/${files.length}…`;
+        try {
+          const r = await convertOne(files[n], to.value, Number(qual.value), Number(side.value));
+          if (my !== run) return;
+          const line = fileRow(r.blob, stem(files[n].name) + '.' + CONV[to.value], true);
+          line.querySelector('small').textContent = `${kb(files[n].size)} → ${kb(r.blob.size)} · ${r.w}×${r.h}`; out.append(line);
+        } catch (e) {
+          if (my !== run) return;
+          toast(isHeic(files[n]) ? 'Не удалось открыть HEIC. Нужен интернет для загрузки библиотеки.' : 'Не удалось открыть фото. Подойдут JPG, PNG, WebP и HEIC.');
+        }
+      }
+      if (my === run) status.textContent = '';
+    };
+    to.onchange = qual.onchange = side.onchange = work;
+    box.append(filePick('Выбрать фото', true, f => { files = f; work(); }), grid(field('Перевести в', to), field('Качество', qual), field('Длинная сторона', side)), status, out,
+      el('p', 'hint', esc(tr('Фото с iPhone (HEIC) открываются на любом устройстве. Файлы никуда не отправляются.'))));
+  });
+
+  window.PhotoTools = { convertOne, fitToLimit, homography, project, flatSize, enhance, sheetLayout, setDpi, hash };
 
   words({
     'Фото товара': 'Mahsulot rasmi', '📷 Фото товара': '📷 Mahsulot rasmi', '📷 Заменить фото': '📷 Rasmni almashtirish', '✕ Убрать фото': '✕ Rasmni olib tashlash', 'Не удалось сохранить фото': 'Rasmni saqlab bo‘lmadi',

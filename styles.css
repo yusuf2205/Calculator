@@ -772,3 +772,12 @@ body.taskmode #fab,body.taskmode .morelinks,body.taskmode #foot{display:none}
 
 .sc{max-width:900px;margin:0 auto;padding:16px}.sc h1{font-size:26px;margin:0 0 8px}.sc h3{margin:18px 0 6px}.sc ul{margin:0;padding-left:20px;columns:2;column-gap:28px}.sc li{margin:2px 0;break-inside:avoid}@media(max-width:640px){.sc ul{columns:1}}
 .dtrow2{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd)}.dtrow2 code{font:13px ui-monospace,Consolas,monospace;word-break:break-all}.dtrow2 small{grid-column:2/4;color:var(--mt,#64748b)}.dtrow2 .pcbtn{padding:4px 10px}.tlpass{width:100%;font:600 20px ui-monospace,Consolas,monospace;padding:12px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);box-sizing:border-box}.dtsw{width:56px;height:36px;border-radius:8px;border:1px solid var(--bd)}
+
+/* секундомер и таймер */
+.swdisp { font: 700 clamp(40px, 12vw, 72px)/1.1 ui-monospace, 'SF Mono', Consolas, monospace; text-align: center; padding: 18px 0; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.tmbar { height: 8px; border-radius: 6px; background: var(--bd, #e5e7eb); overflow: hidden; margin: 0 0 14px; }
+.tmbar i { display: block; height: 100%; width: 0; background: var(--pr, #2563eb); transition: width .2s linear; }
+.tmdone .swdisp { color: var(--err, #dc2626); animation: tmblink .8s steps(2) infinite; }
+@keyframes tmblink { 50% { opacity: .35; } }
+.swbest b, .swbest span { color: var(--ok, #16a34a); } .swworst b, .swworst span { color: var(--err, #dc2626); }
+@media (prefers-reduced-motion: reduce) { .tmdone .swdisp { animation: none; } }

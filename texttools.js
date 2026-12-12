@@ -28,7 +28,7 @@
   const canShareFiles = files => { try { return !!(navigator.canShare && navigator.canShare({ files })); } catch { return false; } };
   /* кнопка выбора файлов (и перетаскивание на неё) */
   function filePick(label, multiple, onFiles) {
-    const l = el('label', 'tldrop'), i = el('input'); i.type = 'file'; i.accept = 'image/*'; i.multiple = !!multiple; i.hidden = true;
+    const l = el('label', 'tldrop'), i = el('input'); i.type = 'file'; i.accept = 'image/*,.heic,.heif'; i.multiple = !!multiple; i.hidden = true;
     l.append(el('b', '', '🖼️ ' + esc(tr(label))), el('small', '', esc(tr('Нажмите или перетащите сюда'))), i);
     const take = list => { const f = [...list].filter(x => /^image\//.test(x.type) || /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(x.name)); if (f.length) onFiles(multiple ? f : [f[0]]); };
     i.onchange = () => { take(i.files); i.value = ''; };

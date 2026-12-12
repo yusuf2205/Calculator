@@ -857,3 +857,16 @@ test('английская версия: перевод есть для кажд
   assert.deepEqual(plain(noTitle), []);
   app.setLang('ru');
 });
+
+test('секундомер и таймер: формат времени, разбор ввода, круги', () => {
+  const T = window.TimeKit;
+  assert.equal(T.fmtTime(0), '00:00.00'); assert.equal(T.fmtTime(3723450), '1:02:03.45'); assert.equal(T.fmtTime(125000, false), '02:05');
+  assert.equal(T.fmtTime(-5), '00:00.00');
+  const ms = s => T.parseDuration(s);
+  assert.equal(ms('5'), 300000); assert.equal(ms('1:30'), 90000); assert.equal(ms('1:02:03'), 3723000);
+  assert.equal(ms('90 с'), 90000); assert.equal(ms('2 ч 5 мин'), 7500000); assert.equal(ms('1,5 мин'), 90000); assert.equal(ms(''), 0); assert.equal(ms('abc'), 0);
+  const s = plain(T.lapStats([1000, 3500, 4000]));
+  assert.deepEqual(s.laps.map(l => l.lap), [1000, 2500, 500]); assert.equal(s.best, 2); assert.equal(s.worst, 1);
+  assert.equal(plain(T.lapStats([1000])).best, -1);
+  for (const id of ['time-stopwatch', 'time-timer', 'ph-convert']) assert.ok(window.CALCS.some(c => c.id === id), id);
+});
