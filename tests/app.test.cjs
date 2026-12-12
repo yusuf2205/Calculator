@@ -917,3 +917,15 @@ test('штрихкоды, сравнение текстов, Markdown, CSV и JS
   assert.equal(M.lorem('paragraphs', 3).split('\n\n').length, 3); assert.ok(M.lorem('words', 5).startsWith('Lorem ipsum')); assert.equal(M.lorem('words', 5), M.lorem('words', 5));
   for (const id of ['gen-barcode', 'tx-diff', 'dev-markdown', 'dev-csv-json', 'dev-base64-img', 'ph-svg2png', 'dev-lorem']) assert.ok(window.CALCS.some(c => c.id === id), id);
 });
+
+test('OGG → MP3 и Excel → CSV: кодирование блоками и экранирование CSV', async () => {
+  const F = window.FileKit; assert.deepEqual(plain([...F.toInt16(new Float32Array([0, 1, -1, 2, -2, .5]))]), [0, 32767, -32768, 32767, -32768, 16383]);
+  const calls = []; class Enc { constructor(ch, rate, kbps) { calls.push([ch, rate, kbps]); } encodeBuffer(l, r) { calls.push(['b', l.length, r ? r.length : 0]); return new Int8Array([1, 2]); } flush() { return new Int8Array([9]); } }
+  const L = new Float32Array(1152 * 45 + 5), mp3 = await F.encodeMp3({ Mp3Encoder: Enc }, [L, L, L], 48000, 192);
+  assert.deepEqual(calls[0], [2, 48000, 192]); assert.equal(calls.filter(c => c[0] === 'b').length, 3); assert.equal(calls[1][1], 1152 * 20); assert.equal(calls[1][2], 1152 * 20);
+  assert.deepEqual(plain([...mp3]), [1, 2, 1, 2, 1, 2, 9]);
+  calls.length = 0; await F.encodeMp3({ Mp3Encoder: Enc }, [L], 44100, 128); assert.deepEqual(calls[0], [1, 44100, 128]); assert.equal(calls[1][2], 0);
+  assert.equal(F.rowsToCsv([['Имя', 'Сумма'], ['Болт, М8', 1500], ['Гайка "М8"', null], ['a\nb', '']], ';'), 'Имя;Сумма\r\nБолт, М8;1500\r\n"Гайка ""М8""";\r\n"a\nb";');
+  assert.equal(F.rowsToCsv([['a;b', 'c']], ';'), '"a;b";c');
+  for (const id of ['fl-ogg2mp3', 'fl-xlsx2csv']) assert.ok(window.CALCS.some(c => c.id === id), id);
+});

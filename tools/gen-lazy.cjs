@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path');
 const { load, ROOT } = require('./load.cjs');
 
-const FILES = { core: ['pdfcore.js'], photo: ['phototools.js'], dev: ['devtools.js'], time: ['timetools.js'], more: ['moretools.js'], test: ['dev-tests.js'], qr: ['qrtools.js'], pdf: ['pdfops.js', 'pdfoffice.js', 'pdfui.js', 'pdfi18n.js'] };
+const FILES = { core: ['pdfcore.js'], photo: ['phototools.js'], dev: ['devtools.js'], time: ['timetools.js'], more: ['moretools.js'], file: ['filetools.js'], test: ['dev-tests.js'], qr: ['qrtools.js'], pdf: ['pdfops.js', 'pdfoffice.js', 'pdfui.js', 'pdfi18n.js'] };
 const NEEDS = { qr: ['core'], pdf: ['core'] };
 
 function build() {
