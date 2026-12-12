@@ -1011,3 +1011,8 @@ details.am-card{display:block}details.am-card>*+*{margin-top:10px}
 .tl-out{min-height:80px;font-size:18px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 .tl-out.empty{color:var(--mut)}
 .tl-res .pcbtn:not(.pr){background:var(--card)}
+/* бланк на телефоне: кнопки по две в ряд, главная во всю ширину */
+@media(max-width:520px){.am-sheet .dtrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}.am-sheet .dtrow .pcbtn{width:100%;padding:8px 10px;font-size:13px}.am-sheet .dtrow .pcbtn.pr{grid-column:1/-1}.am-sheet .bi{width:24px;height:24px;margin-left:-2px}}
+/* очень узкие телефоны: шапка помещается целиком */
+@media(max-width:380px){.top{gap:5px;padding-left:10px;padding-right:10px}.iconbtn{width:34px;height:34px}.installbtn{padding:6px 10px;font-size:12px}}
+@media(max-width:350px){.top{gap:3px;padding-left:8px;padding-right:8px}.iconbtn{width:31px;height:32px}.installbtn{padding:5px 7px;font-size:11px}.hi-svg{width:18px;height:18px}}
