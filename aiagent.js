@@ -288,17 +288,36 @@
     }
     function drawOpts() {
       opts.innerHTML = '';
-      const s = cur(), t = s || draft, d = el('details', 'aiset'); d.open = true;
-      const perm = K.select(PERMS, t.perm), model = K.select(AI.models(), AI.pickModel(t.model)), web = K.check('Разрешить поиск в интернете', MODES[mode].web || t.web), data = K.check('Разрешить читать мои задачи, деньги, смету, клиентов', t.data);
-      perm.onchange = () => { t.perm = perm.value; if (s) persist(s); drawOpts(); };
-      model.onchange = () => { draft.model = model.value; };
-      web.box.disabled = !!MODES[mode].web; web.box.onchange = () => { t.web = web.box.checked; if (s) persist(s); };
-      data.box.onchange = () => { t.data = data.box.checked; if (s) persist(s); };
-      if (s) model.disabled = true;
-      d.append(el('summary', '', esc('🔐 ' + tr('Права и настройки') + ' · ' + tr(PERMS.find(p => p[0] === t.perm)[1]))), K.grid(K.field('Что можно менять', perm), K.field('Модель', model)), web, data,
-        K.note('Отправлять сообщения, платить и удалять агент не может ни при каких настройках. Эти права он изменить не может.'));
-      const n = AI.notifyToggle(); if (n) d.append(n);
-      opts.append(d);
+      const s = cur(), t = s || draft, box = el('div', 'aiset agset');
+      const webOn = !!(MODES[mode].web || t.web), label = text => el('p', 'agset-l', esc(tr(text)));
+      const save = () => { if (s) persist(s); };
+      /* наглядно: что агент может при выбранных настройках */
+      const can = el('div', 'agcan');
+      const CAN = { yes: ['✓', 'можно'], ask: ['?', 'спросит'], no: ['✕', 'нельзя'] };
+      [['Считать', 'yes'], ['Читать ваши записи', t.data ? 'yes' : 'no'], ['Искать в интернете', webOn ? 'yes' : 'no'], ['Менять записи', t.perm === 'auto' ? 'yes' : t.perm === 'ask' ? 'ask' : 'no'], ['Отправлять, платить, удалять', 'no']]
+        .forEach(([name, state]) => can.append(el('div', state, `<i aria-hidden="true">${CAN[state][0]}</i><span>${esc(tr(name))}</span><small>${esc(tr(CAN[state][1]))}</small>`)));
+      /* выбор из нескольких вариантов: настоящие переключатели, чтобы работали клавиатура и диктор */
+      const choice = (name, cls, items, value, pick, off) => {
+        const g = el('div', cls); g.setAttribute('role', 'radiogroup');
+        items.forEach(([v, icon, title, about]) => {
+          const l = el('label'), r = el('input'); r.type = 'radio'; r.name = name; r.value = v; r.checked = v === value; r.disabled = !!off; r.onchange = () => pick(v);
+          l.append(r, el('span', '', (icon ? `<i aria-hidden="true">${icon}</i>` : '') + `<b>${esc(title)}</b><small>${esc(about)}</small>`)); g.append(l);
+        });
+        return g;
+      };
+      const ABOUT = { read: ['👁', 'Ничего не записывает'], ask: ['✋', 'Каждое изменение с вашего согласия'], auto: ['⚡', 'Задачи и расходы пишет сам'] };
+      const perms = choice('agperm', 'agcards', PERMS.map(([v, name]) => [v, ABOUT[v][0], tr(name), tr(ABOUT[v][1])]), t.perm, v => { t.perm = v; save(); drawOpts(); const on = opts.querySelector('input[name=agperm]:checked'); if (on) on.focus(); });
+      const models = choice('agmodel', 'agmodels', AI.models().map(([v, name]) => { const [title, ...rest] = tr(name).split(' — '); return [v, '', title, rest.join(' — ')]; }), AI.pickModel(t.model), v => { draft.model = v; }, !!s);
+      const row = (node, icon) => { node.dataset.ico = icon; return node; };
+      const web = K.check('Разрешить поиск в интернете', webOn), data = K.check('Разрешить читать мои задачи, деньги, смету, клиентов', t.data);
+      web.box.disabled = !!MODES[mode].web; web.box.onchange = () => { t.web = web.box.checked; save(); drawOpts(); };
+      data.box.onchange = () => { t.data = data.box.checked; save(); drawOpts(); };
+      const toggles = el('div', 'agrows'), n = AI.notifyToggle();
+      toggles.append(row(web, '🌐'), row(data, '📂')); if (n) toggles.append(row(n, '🔔'));
+      box.append(el('h3', '', esc(tr('Настройки'))), can, label('Что можно менять'), perms, label('Модель'), models);
+      if (s) box.append(K.note('Модель выбирается для новой задачи'));
+      box.append(label('Доступ и уведомления'), toggles, K.note('Отправлять сообщения, платить и удалять агент не может ни при каких настройках. Эти права он изменить не может.'));
+      opts.append(box);
     }
     function drawFeed() {
       const s = cur(), bottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 90;
@@ -445,6 +464,8 @@
   const C = window.CALCS, ids = ['ai-agent', 'ai-chat', 'ai-text', 'ai-auto'], mine = ids.map(id => C.find(c => c.id === id)).filter(Boolean);
   mine.forEach(c => C.splice(C.indexOf(c), 1));
   C.unshift(...mine);
+
+  K.words({"Настройки":"Sozlamalar","Считать":"Hisoblaş","Читать ваши записи":"Yozuvlaringizni õqiş","Искать в интернете":"Internetdan qidiriş","Менять записи":"Yozuvlarni õzgartiriş","Отправлять, платить, удалять":"Yuboriş, tõlaş, õçiriş","можно":"mumkin","спросит":"sõraydi","нельзя":"mumkin emas","Ничего не записывает":"Heç narsa yozmaydi","Каждое изменение с вашего согласия":"Har bir õzgariş sizning roziligingiz bilan","Задачи и расходы пишет сам":"Vazifa va xarajatlarni õzi yozadi","Модель выбирается для новой задачи":"Model yangi vazifa uçun tanlanadi","Доступ и уведомления":"Ruxsat va bildirişnomalar"});
 
   window.AIAgent = { ask, MODES, TOOLS, READONLY, RUN, useTool, addUser, loop, systemFor, addAuto, autos, autoDue, runAuto, csvRows, sheetXml, cleanName, newSession };
 

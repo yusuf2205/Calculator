@@ -93,7 +93,7 @@
     function draw() {
       if (d.isConnected) alive = true; else if (alive) { watchers.delete(draw); return; }
       const next = local() ? 'own' : !shared ? 'none' : shared.admin ? 'admin' : !shared.user ? 'login' : shared.ready ? 'ok' : 'wait';
-      d.hidden = next === 'ok' || next === 'none';
+      d.hidden = next === 'ok' || next === 'none' || (next === 'admin' && !!shared.ready);
       if (next === 'own') sum.textContent = key() ? '✓ ' + tr('ИИ Claude подключён') : '⚙ ' + tr('Подключить ИИ Claude');
       if (next === 'admin') sum.textContent = (shared.ready ? '✓ ' : '⚙ ') + tr('ИИ: общий ключ (только администратор)');
       if (next === 'login') sum.textContent = '👤 ' + tr('Войдите, чтобы пользоваться ИИ');
