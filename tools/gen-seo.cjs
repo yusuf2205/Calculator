@@ -68,6 +68,19 @@ function build() {
     const list = cats.map(cat => { const items = calcs.filter(c => c.cat === cat.id); return items.length ? `<div class="card"><h2>${ic(cat.icon)}${esc(tr(cat.name))}</h2><ul class="il">${items.map(c => `<li>${ic(window.CALC_ICONS[c.id])}<a href="${urlOf(lang, c.id)}">${esc(tr(c.title))}</a></li>`).join('')}</ul></div>` : ''; }).join('');
     out.set(dir + 'index.html', shell(lang, '', `${T.allTitle} | ${T.app}`, T.allDesc, `<h1>${esc(T.allTitle)}</h1><p>${esc(T.allDesc)}</p>${list}`));
   }
+  /* главная: каталог ссылок прямо в HTML (приложение заменяет его при запуске), чтобы поисковики видели все инструменты без JavaScript */
+  {
+    app.setLang('ru');
+    const sections = cats.map(cat => { const items = calcs.filter(c => c.cat === cat.id); return items.length ? `<section><h3>${esc(tr(cat.name))}</h3><ul>${items.map(c => `<li><a href="${urlOf('ru', c.id)}">${esc(tr(c.title))}</a> — ${esc(tr(c.desc))}</li>`).join('')}</ul></section>` : ''; }).join('');
+    const block = `<!--catalog:start--><div class="sc"><h1>Быстрые онлайн-инструменты и расчёты</h1><p>${esc(L.ru.allDesc)} Главная страница — каталог из ${calcs.length} инструментов; на других языках: <a href="${urlOf('uz')}" hreflang="uz">Oʻzbekcha</a> · <a href="${urlOf('en')}" hreflang="en">English</a>.</p><noscript><p>Для работы приложения нужен JavaScript, но страницы инструментов ниже открываются и без него.</p></noscript>${sections}<p><a href="/about">О проекте</a> · <a href="/contact">Контакты</a> · <a href="/terms">Условия</a> · <a href="/privacy">Конфиденциальность</a> · <a href="/data-deletion">Удаление данных</a></p></div><!--catalog:end-->`;
+    const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Калькулятор', url: SITE + '/', inLanguage: ['ru', 'uz', 'en'], description: L.ru.allDesc });
+    let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const crlf = html.includes('\r\n'); html = html.replace(/\r\n/g, '\n');
+    html = html.replace(/<!--catalog:start-->[\s\S]*?<!--catalog:end-->/, () => block);
+    html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\n?/, '');
+    html = html.replace('</head>', () => '<script type="application/ld+json">' + ld + '</script>\n</head>');
+    out.set('index.html', html);
+  }
   out.set('k/page.css', CSS + '\n');
   const urls = ['/', '/privacy', '/about', '/contact', '/terms', '/data-deletion', ...LANGS.flatMap(l => [urlOf(l), ...calcs.map(c => urlOf(l, c.id))])];
   out.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${SITE}${u}</loc><changefreq>monthly</changefreq><priority>${u === '/' ? '1.0' : '0.7'}</priority></url>`).join('\n')}\n</urlset>\n`);
@@ -78,6 +91,6 @@ if (require.main === module) {
   const out = build();
   ['k', 'uz/k', 'en/k'].forEach(d => fs.rmSync(path.join(ROOT, d), { recursive: true, force: true }));
   for (const [f, text] of out) { const p = path.join(ROOT, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, text); }
-  console.log('Страниц создано: ' + (out.size - 2));
+  console.log('Страниц создано: ' + (out.size - 3));
 }
 module.exports = { build };

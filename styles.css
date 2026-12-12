@@ -770,4 +770,5 @@ body.taskmode #fab,body.taskmode .morelinks,body.taskmode #foot{display:none}
 .ipline span{color:var(--mut);flex:none}
 .ipline b{text-align:right;font-weight:600;word-break:break-word;min-width:0}
 
+.sc{max-width:900px;margin:0 auto;padding:16px}.sc h1{font-size:26px;margin:0 0 8px}.sc h3{margin:18px 0 6px}.sc ul{margin:0;padding-left:20px;columns:2;column-gap:28px}.sc li{margin:2px 0;break-inside:avoid}@media(max-width:640px){.sc ul{columns:1}}
 .dtrow2{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd)}.dtrow2 code{font:13px ui-monospace,Consolas,monospace;word-break:break-all}.dtrow2 small{grid-column:2/4;color:var(--mt,#64748b)}.dtrow2 .pcbtn{padding:4px 10px}.tlpass{width:100%;font:600 20px ui-monospace,Consolas,monospace;padding:12px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);box-sizing:border-box}.dtsw{width:56px;height:36px;border-radius:8px;border:1px solid var(--bd)}
