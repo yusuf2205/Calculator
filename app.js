@@ -12,9 +12,9 @@
   const LANGS = ['ru', 'uz', 'en'], NL = (navigator.language || '').toLowerCase(), QL = new URLSearchParams(location.search).get('lang');
   let lang = LANGS.includes(QL) ? QL : store.get('lang') || (NL.startsWith('uz') ? 'uz' : NL.startsWith('en') ? 'en' : 'ru');
   if (LANGS.includes(QL) && store.get('lang') !== QL) store.set('lang', QL);
-  const EN_TOK = [[' кг/м', ' kg/m'], [' кг', ' kg'], [' мм', ' mm'], ['(легкая)', '(light)'], ['(обыкновенная)', '(regular)'], ['(усиленная)', '(reinforced)'], ['ГОСТ', 'GOST'], ['Ду ', 'DN '], ['Ру ', 'PN '], ['МПа', 'MPa'], ['(не рекомендуется)', '(not recommended)'], ['с соединительным выступом', 'with raised face'], ['(отверстие ', '(bore '], ['dв', 'd_b'], ['Курс 1 ', 'Rate of 1 '], [' г. ', ' y '], [' мес. ', ' mo '], [' дн.', ' d'], [' МПа', ' MPa']];
+  const EN_TOK = [[' кг/м', ' kg/m'], [' кг', ' kg'], [' мм', ' mm'], ['(легкая)', '(light)'], ['(обыкновенная)', '(regular)'], ['(усиленная)', '(reinforced)'], ['ГОСТ', 'GOST'], ['Ду ', 'DN '], ['Ру ', 'PN '], ['МПа', 'MPa'], ['(не рекомендуется)', '(not recommended)'], ['с соединительным выступом', 'with raised face'], ['(отверстие ', '(bore '], ['dв', 'd_b'], ['Курс 1 ', 'Rate of 1 '], [' г. ', ' y '], [' мес. ', ' mo '], [' дн.', ' d'], [' нед. ', ' wk '], [' ч ', ' h '], [' мин', ' min'], [' МПа', ' MPa']];
   // динамические подписи (типоразмеры): переводим только единицы и классы труб
-  const UZ_TOK = [[' кг/м', ' kg/m'], [' кг', ' kg'], [' мм', ' mm'], ['(легкая)', '(yengil)'], ['(обыкновенная)', '(oddiy)'], ['(усиленная)', '(kuchaytirilgan)'], ['№ ', '№ ']];
+  const UZ_TOK = [[' кг/м', ' kg/m'], [' кг', ' kg'], [' мм', ' mm'], ['(легкая)', '(yengil)'], ['(обыкновенная)', '(oddiy)'], ['(усиленная)', '(kuchaytirilgan)'], ['№ ', '№ '], [' г. ', ' yosh '], [' мес. ', ' oy '], [' дн.', ' kun'], [' нед. ', ' hafta '], [' ч ', ' soat '], [' мин', ' daq']];
   const tr = s => {
     if (lang === 'en') {
       if (window.EN && window.EN[s]) return window.EN[s];
@@ -24,7 +24,7 @@
     if (lang !== 'uz') return s;
     if (window.UZ[s]) return window.UZ[s];
     const dm = /^Делим на (\d+)$/.exec(String(s)); if (dm) return dm[1] + " ga bo'lamiz";
-    return /кг|мм|\(/.test(String(s)) ? UZ_TOK.reduce((a, [r, u]) => a.split(r).join(u), String(s)) : s;
+    return /кг|мм|\(| мес\.| дн\.| нед\.| ч /.test(String(s)) ? UZ_TOK.reduce((a, [r, u]) => a.split(r).join(u), String(s)) : s;
   };
   /* английский словарь большой: подгружается только тем, кто его выбрал */
   const loadEN = () => new Promise(ok => { const s = document.createElement('script'); s.src = 'i18n-en.js'; s.onload = s.onerror = () => { window.EN = window.EN || {}; ok(); }; document.head.append(s); });

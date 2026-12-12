@@ -837,6 +837,12 @@
     time: ['Время', { s: ['Секунда', 1], min: ['Минута', 60], h: ['Час', 3600], d: ['Сутки', 86400], w: ['Неделя', 604800] }],
     pressure: ['Давление', { pa: ['Паскаль', 1], kpa: ['кПа', 1e3], mpa: ['МПа', 1e6], bar: ['Бар', 1e5], atm: ['Атмосфера', 101325], mmhg: ['мм рт. ст.', 133.322], psi: ['psi', 6894.757], kgf: ['кгс/см²', 98066.5] }],
     force: ['Сила', { n: ['Ньютон', 1], kn: ['Килоньютон', 1000], kgf: ['Килограмм-сила', 9.80665], tf: ['Тонна-сила', 9806.65], lbf: ['Фунт-сила', 4.4482216] }],
+    angle: ['Угол', { deg: ['Градус', 1], rad: ['Радиан', 180 / Math.PI], grad: ['Град', .9], turn: ['Оборот', 360], min: ['Угловая минута', 1 / 60], sec: ['Угловая секунда', 1 / 3600] }],
+    energy: ['Энергия', { j: ['Джоуль', 1], kj: ['Килоджоуль', 1000], cal: ['Калория', 4.184], kcal: ['Килокалория', 4184], wh: ['Ватт-час', 3600], kwh: ['Киловатт-час', 3.6e6], btu: ['BTU', 1055.056], ev: ['Электронвольт', 1.602176634e-19] }],
+    power: ['Мощность', { w: ['Ватт', 1], kw: ['Киловатт', 1000], mw: ['Мегаватт', 1e6], hp: ['Лошадиная сила', 735.49875], hpus: ['Лошадиная сила (англ.)', 745.69987], btuh: ['BTU/ч', .29307107] }],
+    freq: ['Частота', { hz: ['Герц', 1], khz: ['Килогерц', 1e3], mhz: ['Мегагерц', 1e6], ghz: ['Гигагерц', 1e9], rpm: ['Оборотов в минуту', 1 / 60] }],
+    data: ['Объём данных', { b: ['Байт', 1], kb: ['Килобайт (1024)', 1024], mb: ['Мегабайт (1024²)', 1048576], gb: ['Гигабайт (1024³)', 1073741824], tb: ['Терабайт (1024⁴)', 1099511627776], bit: ['Бит', .125], kbd: ['КБ (1000)', 1e3], mbd: ['МБ (1000²)', 1e6], gbd: ['ГБ (1000³)', 1e9] }],
+    rate: ['Скорость передачи данных', { bps: ['Бит/с', 1], kbps: ['Кбит/с', 1e3], mbps: ['Мбит/с', 1e6], gbps: ['Гбит/с', 1e9], mBs: ['МБ/с', 8e6], gBs: ['ГБ/с', 8e9] }],
     temp: ['Температура', { c: ['Цельсий °C'], f: ['Фаренгейт °F'], k: ['Кельвин K'] }],
   };
   add('unit', 'converter', 'Конвертер величин', 'Длина, масса, площадь, объём, скорость, давление, температура…', [
@@ -854,6 +860,85 @@
   }, 'перевод единиц измерения конвертер');
 
   /* ───────────── ПРОЧЕЕ ───────────── */
+  /* ───────────── ДАТЫ, ДРОБИ, ЧАЕВЫЕ, НАКОПЛЕНИЯ, РИМСКИЕ ───────────── */
+  const pDate = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+  const fDate = d => String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear();
+  const WEEKDAY = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+  const plusDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  add('life', 'age', 'Возраст по дате рождения', 'Точный возраст в годах, месяцах и днях, дни до следующего дня рождения', [D('b', 'Дата рождения', '1990-01-01'), D('on', 'На дату', today())], v => {
+    if (!v.b || !v.on) return { error: 'Укажите даты' };
+    const a = pDate(v.b), b = pDate(v.on); if (a > b) return { error: 'Дата рождения позже выбранной даты' };
+    let y = b.getFullYear() - a.getFullYear(), m = b.getMonth() - a.getMonth(), d = b.getDate() - a.getDate();
+    if (d < 0) { m--; d += new Date(b.getFullYear(), b.getMonth(), 0).getDate(); } if (m < 0) { y--; m += 12; }
+    let next = new Date(b.getFullYear(), a.getMonth(), a.getDate()); if (next < b) next = new Date(b.getFullYear() + 1, a.getMonth(), a.getDate());
+    const days = Math.round((b - a) / 864e5), left = Math.round((next - b) / 864e5);
+    return [{ l: 'Возраст', v: `${y} г. ${m} мес. ${d} дн.`, main: 1 }, { l: 'Всего лет', v: y, d: 0 }, { l: 'Всего месяцев', v: y * 12 + m, d: 0 }, { l: 'Всего дней', v: days, d: 0 }, { l: 'До дня рождения, дней', v: left, d: 0 }, { l: 'День недели рождения', v: WEEKDAY[a.getDay()] }];
+  }, 'возраст сколько мне лет день рождения age yosh');
+  add('life', 'date-add', 'Прибавить или вычесть дни', 'Какая дата будет через N дней, недель, месяцев или лет', [D('d', 'Дата', today()), S('mode', 'Действие', [['1', 'Прибавить'], ['-1', 'Вычесть']], '1'), N('y', 'Лет', 0), N('m', 'Месяцев', 0), N('w', 'Недель', 0), N('n', 'Дней', 30)], v => {
+    if (!v.d) return { error: 'Укажите дату' };
+    const k = Number(v.mode), d = pDate(v.d), day = d.getDate(); d.setDate(1); d.setFullYear(d.getFullYear() + k * Math.trunc(v.y || 0)); d.setMonth(d.getMonth() + k * Math.trunc(v.m || 0));
+    d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); d.setDate(d.getDate() + k * (Math.trunc(v.w || 0) * 7 + Math.trunc(v.n || 0)));
+    return [{ l: 'Дата', v: fDate(d), main: 1 }, { l: 'День недели', v: WEEKDAY[d.getDay()] }, { l: 'От выбранной даты, дней', v: Math.round((d - pDate(v.d)) / 864e5), d: 0 }];
+  }, 'прибавить дни к дате через сколько дней какая дата add days date');
+  add('life', 'days-until', 'Дней до события', 'Сколько осталось до отпуска, праздника или дедлайна', [D('t', 'Дата события', plusDays(30))], v => {
+    if (!v.t) return { error: 'Укажите дату' };
+    const now = new Date(), t = pDate(v.t), days = Math.round((t - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+    if (days < 0) return [{ l: 'Событие уже прошло, дней назад', v: -days, d: 0, main: 1 }];
+    return [{ l: 'Осталось дней', v: days, d: 0, main: 1 }, { l: 'Недель и дней', v: `${Math.floor(days / 7)} нед. ${days % 7} дн.` }, { l: 'Часов', v: days * 24, d: 0 }, { l: 'День недели', v: WEEKDAY[t.getDay()] }];
+  }, 'дней до события отсчёт отпуск countdown');
+  add('life', 'time-diff', 'Разница во времени', 'Сколько часов и минут между двумя временами, с учётом перерыва и ночи', [T('a', 'Начало (ЧЧ:ММ)', '09:00'), T('b', 'Конец (ЧЧ:ММ)', '18:30'), N('br', 'Перерыв, минут', 0)], v => {
+    const p = s => { const m = /^(\d{1,2})[:.](\d{2})$/.exec(String(s).trim()); return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null; };
+    const a = p(v.a), b = p(v.b); if (a == null || b == null) return { error: 'Время вводите так: 09:30' };
+    let m = b - a; if (m < 0) m += 1440; m -= Math.max(0, v.br || 0); if (m < 0) return { error: 'Перерыв больше промежутка' };
+    return [{ l: 'Разница', v: `${Math.floor(m / 60)} ч ${m % 60} мин`, main: 1 }, { l: 'Часов', v: m / 60, d: 2 }, { l: 'Минут', v: m, d: 0 }];
+  }, 'разница времени часы рабочие часы между временем vaqt farqi');
+  const gcd2 = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const pFrac = s => {
+    s = String(s).trim().replace(',', '.'); let m;
+    if ((m = /^(-?\d+)\s+(\d+)\/(\d+)$/.exec(s))) { if (+m[3] === 0) return null; const w = +m[1], sg = w < 0 ? -1 : 1; return [sg * (Math.abs(w) * +m[3] + +m[2]), +m[3]]; }
+    if ((m = /^(-?\d+)\/(\d+)$/.exec(s))) return +m[2] ? [+m[1], +m[2]] : null;
+    if ((m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(s))) { const f = m[3] || '', den = 10 ** f.length; return [(m[1] ? -1 : 1) * (+m[2] * den + +(f || 0)), den]; }
+    return null;
+  };
+  add('math', 'fraction', 'Калькулятор дробей', 'Сложение, вычитание, умножение и деление дробей и смешанных чисел', [T('a', 'Первая дробь', '1/2'), S('op', 'Действие', [['+', '+ сложить'], ['-', '− вычесть'], ['*', '× умножить'], ['/', '÷ разделить']], '+'), T('b', 'Вторая дробь', '1/3')], v => {
+    const a = pFrac(v.a), b = pFrac(v.b); if (!a || !b) return { error: 'Дроби вводите так: 3/4, 1 1/2 или 0,5' };
+    let n, d; if (v.op === '+') { n = a[0] * b[1] + b[0] * a[1]; d = a[1] * b[1]; } else if (v.op === '-') { n = a[0] * b[1] - b[0] * a[1]; d = a[1] * b[1]; } else if (v.op === '*') { n = a[0] * b[0]; d = a[1] * b[1]; } else { if (!b[0]) return { error: 'На ноль делить нельзя' }; n = a[0] * b[1]; d = a[1] * b[0]; }
+    if (d < 0) { n = -n; d = -d; } const g = gcd2(n, d) || 1; n /= g; d /= g;
+    const w = Math.trunc(n / d), r = Math.abs(n % d);
+    return [{ l: 'Результат', v: d === 1 ? String(n) : `${n}/${d}`, main: 1 }, { l: 'Смешанное число', v: d === 1 || !w ? (d === 1 ? String(n) : `${n}/${d}`) : `${w} ${r}/${d}` }, { l: 'Десятичная дробь', v: n / d, d: 6 }];
+  }, 'дроби сложить дробь калькулятор дробей fraction kasr');
+  add('fin', 'tip', 'Чаевые и счёт на компанию', 'Сколько оставить чаевых и сколько платить каждому', [N('bill', 'Сумма счёта', 200000), N('tip', 'Чаевые, %', 10), N('n', 'Человек', 1)], v => {
+    if (!(v.bill >= 0) || !(v.n >= 1)) return { error: 'Введите сумму и число людей' };
+    const t = v.bill * v.tip / 100, total = v.bill + t; return [{ l: 'Чаевые', v: t, d: 0, main: 1 }, { l: 'Всего к оплате', v: total, d: 0 }, { l: 'С каждого', v: total / Math.floor(v.n), d: 0 }];
+  }, 'чаевые счёт ресторан tip чойчақа');
+  add('fin', 'simple-interest', 'Простые проценты', 'Доход по простым процентам и сравнение со сложными', [N('p', 'Сумма', 10000000), N('r', 'Ставка, % годовых', 18), N('y', 'Срок, лет', 3)], v => {
+    if (!(v.p >= 0) || !(v.y >= 0)) return { error: 'Введите сумму и срок' };
+    const i = v.p * v.r / 100 * v.y, c = v.p * (1 + v.r / 100) ** v.y - v.p;
+    return [{ l: 'Доход', v: i, d: 0, main: 1 }, { l: 'Итого', v: v.p + i, d: 0 }, { l: 'Было бы при сложных процентах', v: c, d: 0 }];
+  }, 'простые проценты доход simple interest oddiy foiz');
+  add('fin', 'savings', 'Накопить на цель', 'За сколько месяцев накопите или сколько откладывать в месяц', [
+    S('mode', 'Что найти', [['time', 'Срок накопления'], ['pay', 'Взнос в месяц']], 'time'), N('goal', 'Цель', 50000000), N('start', 'Уже накоплено', 0), N('rate', 'Ставка, % годовых', 0),
+    N('pay', 'Взнос в месяц', 2000000), N('months', 'Срок, месяцев', 24)], v => {
+    const r = v.rate / 1200, goal = v.goal, st = v.start || 0; if (!(goal > 0)) return { error: 'Введите цель' };
+    if (v.mode === 'pay') {
+      const n = Math.max(1, Math.round(v.months)), g = (1 + r) ** n, need = goal - st * g; if (need <= 0) return { error: 'Цель уже достигнута' };
+      const p = r ? need * r / (g - 1) : need / n; return [{ l: 'Откладывать в месяц', v: p, d: 0, main: 1 }, { l: 'Всего внесёте', v: p * n, d: 0 }, { l: 'Проценты', v: goal - st - p * n, d: 0 }];
+    }
+    if (!(v.pay > 0) && st < goal) return { error: 'Укажите взнос в месяц' };
+    let bal = st, n = 0; while (bal < goal && n < 1200) { bal = bal * (1 + r) + v.pay; n++; }
+    if (n >= 1200) return { error: 'Цель недостижима за 100 лет' };
+    return [{ l: 'Срок, месяцев', v: n, d: 0, main: 1 }, { l: 'Лет и месяцев', v: `${Math.floor(n / 12)} г. ${n % 12} мес.` }, { l: 'Внесёте сами', v: st + v.pay * n, d: 0 }, { l: 'Проценты', v: bal - st - v.pay * n, d: 0 }];
+  }, 'накопить цель копилка сбережения savings jamg‘arma');
+  const ROMAN = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  const toRoman = n => { let s = ''; ROMAN.forEach(([v, r]) => { while (n >= v) { s += r; n -= v; } }); return s; };
+  const fromRoman = s => { let n = 0, i = 0; ROMAN.forEach(([v, r]) => { while (s.startsWith(r, i)) { n += v; i += r.length; } }); return i === s.length && s ? n : null; };
+  add('math', 'roman', 'Римские цифры', 'Число в римскую запись и обратно: 2026 ↔ MMXXVI', [T('x', 'Число или римская запись', '2026')], v => {
+    const s = String(v.x).trim().toUpperCase();
+    if (/^\d+$/.test(s)) { const n = +s; if (n < 1 || n > 3999) return { error: 'Подходят числа от 1 до 3999' }; return [{ l: 'Римская запись', v: toRoman(n), main: 1 }]; }
+    const n = fromRoman(s); if (!n || toRoman(n) !== s) return { error: 'Это не римское число' }; return [{ l: 'Число', v: n, d: 0, main: 1 }];
+  }, 'римские цифры числа roman numerals rim raqamlari');
+  window.CalcExtra = { toRoman, fromRoman, pFrac };
+
   add('life', 'bmi', 'Индекс массы тела', 'ИМТ по росту и весу', [N('w', 'Вес, кг', 70), N('h', 'Рост, см', 175)], v => {
     const b = v.w / (v.h / 100) ** 2;
     const c = b < 16 ? 'Выраженный дефицит' : b < 18.5 ? 'Недостаток массы' : b < 25 ? 'Норма' : b < 30 ? 'Избыточная масса' : 'Ожирение';

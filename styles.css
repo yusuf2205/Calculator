@@ -781,3 +781,8 @@ body.taskmode #fab,body.taskmode .morelinks,body.taskmode #foot{display:none}
 @keyframes tmblink { 50% { opacity: .35; } }
 .swbest b, .swbest span { color: var(--ok, #16a34a); } .swworst b, .swworst span { color: var(--err, #dc2626); }
 @media (prefers-reduced-motion: reduce) { .tmdone .swdisp { animation: none; } }
+
+/* штрихкод, Markdown, сравнение текстов */
+.bcout { text-align: center; padding: 12px 0; } .bcimg { max-width: 100%; height: auto; background: #fff; border-radius: 6px; border: 1px solid var(--bd, #e5e7eb); }
+.mdview { padding: 12px 14px; border: 1px solid var(--bd, #e5e7eb); border-radius: 10px; overflow: auto; min-height: 48px; } .mdview img { max-width: 100%; } .mdview pre { overflow: auto; padding: 10px; background: rgba(127, 127, 127, .12); border-radius: 8px; } .mdview blockquote { margin: 8px 0; padding-left: 12px; border-left: 3px solid var(--bd, #ccc); }
+.tldiff { white-space: pre-wrap; word-break: break-word; line-height: 1.6; } .tldiff ins { background: rgba(22, 163, 74, .25); text-decoration: none; border-radius: 3px; } .tldiff del { background: rgba(220, 38, 38, .22); border-radius: 3px; }

@@ -880,3 +880,40 @@ test('калории и часовые пояса', () => {
   assert.equal(T.wallToUtc(2026, 1, 15, 17, 0, 'Asia/Tashkent'), ts); assert.equal(T.wallToUtc(2026, 7, 1, 8, 0, 'America/New_York'), Date.UTC(2026, 6, 1, 12, 0));
   assert.equal(T.fmtOff(330), 'UTC+05:30'); assert.equal(T.fmtOff(-300), 'UTC−05');
 });
+
+test('даты, дроби, чаевые, накопления, римские цифры, новые единицы', () => {
+  const g = (id, input, l) => run(id, input).res.find(x => x.l === l);
+  assert.equal(g('age', { b: '1990-05-20', on: '2026-03-10' }, 'Возраст').v, '35 г. 9 мес. 18 дн.'); assert.equal(g('age', { b: '2000-02-29', on: '2026-02-28' }, 'Всего лет').v, 25);
+  assert.equal(g('date-add', { d: '2026-01-31', mode: '1', y: 0, m: 1, w: 0, n: 0 }, 'Дата').v, '28.02.2026'); assert.equal(g('date-add', { d: '2026-03-01', mode: '-1', y: 0, m: 0, w: 1, n: 1 }, 'Дата').v, '21.02.2026');
+  assert.equal(g('time-diff', { a: '22:00', b: '06:30', br: 30 }, 'Разница').v, '8 ч 0 мин'); assert.ok(run('time-diff', { a: '25:00', b: '1:00', br: 0 }).res.error);
+  assert.equal(g('fraction', { a: '1/2', op: '+', b: '1/3' }, 'Результат').v, '5/6'); assert.equal(g('fraction', { a: '1 1/2', op: '*', b: '2' }, 'Результат').v, '3');
+  assert.equal(g('fraction', { a: '3/4', op: '/', b: '0,25' }, 'Результат').v, '3'); assert.equal(g('fraction', { a: '7/3', op: '-', b: '1/3' }, 'Смешанное число').v, '2');
+  assert.ok(run('fraction', { a: '1/2', op: '/', b: '0' }).res.error);
+  near(g('tip', { bill: 200000, tip: 10, n: 4 }, 'С каждого').v, 55000); near(g('simple-interest', { p: 1000, r: 10, y: 2 }, 'Доход').v, 200);
+  assert.equal(g('savings', { mode: 'time', goal: 1000, start: 0, rate: 0, pay: 100, months: 1 }, 'Срок, месяцев').v, 10);
+  near(g('savings', { mode: 'pay', goal: 1200, start: 0, rate: 0, pay: 0, months: 12 }, 'Откладывать в месяц').v, 100);
+  const R = window.CalcExtra; assert.equal(R.toRoman(2026), 'MMXXVI'); assert.equal(R.toRoman(1994), 'MCMXCIV'); assert.equal(R.fromRoman('MCMXCIV'), 1994);
+  assert.ok(run('roman', { x: 'IIII' }).res.error); assert.equal(g('roman', { x: '49' }, 'Римская запись').v, 'XLIX');
+  const cv = (cat, x, from, to) => run('converter', { cat, x, from, to }).res[0].v;
+  near(cv('angle', 180, 'deg', 'rad'), Math.PI, 1e-9); near(cv('energy', 1, 'kwh', 'kj'), 3600, 1e-6); near(cv('power', 1, 'hp', 'kw'), .7354987, 1e-6);
+  near(cv('data', 1, 'gb', 'mb'), 1024, 1e-9); near(cv('rate', 100, 'mbps', 'mBs'), 12.5, 1e-9); near(cv('freq', 3000, 'rpm', 'hz'), 50, 1e-9);
+});
+
+test('штрихкоды, сравнение текстов, Markdown, CSV и JSON, Lorem ipsum', () => {
+  const M = window.MoreKit;
+  assert.equal(M.C128.length, 107); M.C128.forEach((p, i) => assert.equal([...p].reduce((s, d) => s + Number(d), 0), i === 106 ? 13 : 11, 'шаблон ' + i)); assert.equal(new Set(M.C128).size, 107);
+  assert.deepEqual(plain(M.code128('A').codes), [104, 33, 34, 106]);
+  assert.equal(M.code128('A').widths.reduce((a, b) => a + b, 0), 11 * 3 + 13); assert.ok(M.code128('Привет').error);
+  assert.equal(M.eanCheck('400638133393'), 1); const e = M.ean13('400638133393'); assert.equal(e.digits, '4006381333931'); assert.equal(e.modules.length, 95);
+  assert.equal(e.modules.slice(0, 3), '101'); assert.equal(e.modules.slice(45, 50), '01010'); assert.equal(M.ean13('4006381333930').error.startsWith('Контрольная'), true); assert.ok(M.ean13('123').error);
+  const d = M.diffWords('кот сидит на крыше', 'кот лежит на крыше дома'); assert.equal(d.removed, 1); assert.equal(d.added, 2); assert.equal(d.parts.map(p => p.s).join('').includes('кот'), true);
+  assert.equal(M.diffWords('a b', 'a b').added, 0);
+  assert.equal(M.markdown('# Привет\n\n**жирный** и *курсив*'), '<h1>Привет</h1>\n<p><strong>жирный</strong> и <em>курсив</em></p>');
+  assert.equal(M.markdown('- а\n- б'), '<ul><li>а</li><li>б</li></ul>'); assert.equal(M.markdown('<script>x</script>'), '<p>&lt;script&gt;x&lt;/script&gt;</p>');
+  assert.ok(!M.markdown('[x](javascript:alert(1))').includes('href')); assert.ok(M.markdown('[x](https://a.uz)').includes('href="https://a.uz"')); assert.equal(M.markdown('```\n<b>\n```'), '<pre><code>&lt;b&gt;</code></pre>');
+  const j = JSON.parse(M.csvToJson('name;qty\n"Болт, М8";100\nГайка;2,5', null).json); assert.deepEqual(plain(j), [{ name: 'Болт, М8', qty: 100 }, { name: 'Гайка', qty: '2,5' }]);
+  assert.equal(M.jsonToCsv('[{"a":1,"b":"x,y"},{"a":2,"c":"q\\"r"}]').csv, 'a,b,c\n1,"x,y",\n2,,"q""r"'); assert.ok(M.jsonToCsv('{').error);
+  assert.deepEqual(plain(M.parseCsv('a,b\r\n"1\n2",3', ',')), [['a', 'b'], ['1\n2', '3']]);
+  assert.equal(M.lorem('paragraphs', 3).split('\n\n').length, 3); assert.ok(M.lorem('words', 5).startsWith('Lorem ipsum')); assert.equal(M.lorem('words', 5), M.lorem('words', 5));
+  for (const id of ['gen-barcode', 'tx-diff', 'dev-markdown', 'dev-csv-json', 'dev-base64-img', 'ph-svg2png', 'dev-lorem']) assert.ok(window.CALCS.some(c => c.id === id), id);
+});
