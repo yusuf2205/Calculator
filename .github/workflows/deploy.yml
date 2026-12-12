@@ -42,49 +42,7 @@ jobs:
           set +e
           node tools/smoke.cjs > smoke.log 2>&1; code=$?
           tail -n 60 smoke.log
-          if [ $code -ne 0 ]; then echo "::error title=smoke::$(grep -v '^
-
-  deploy:
-    needs: [test, browser]
-    runs-on: ubuntu-latest
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Секреты не заданы
-        if: env.CLOUDFLARE_API_TOKEN == ''
-        env:
-          SECRETS_URL: ${{ github.server_url }}/${{ github.repository }}/settings/secrets/actions
-        run: |
-          echo "::warning title=Сайт НЕ опубликован::Добавьте секреты CLOUDFLARE_API_TOKEN и CLOUDFLARE_ACCOUNT_ID."
-          {
-            echo "## ⚠ Сайт не опубликован"
-            echo "Проверки прошли, но автопубликация выключена: не заданы секреты."
-            echo ""
-            echo "1. Откройте [Settings → Secrets and variables → Actions]($SECRETS_URL)."
-            echo "2. Создайте секреты CLOUDFLARE_API_TOKEN и CLOUDFLARE_ACCOUNT_ID (где взять: docs/publish.md)."
-            echo "3. Вернитесь в этот запуск и нажмите **Re-run all jobs**."
-          } >> "$GITHUB_STEP_SUMMARY"
-      - name: Таблицы базы
-        if: env.CLOUDFLARE_API_TOKEN != ''
-        run: npx --yes wrangler@4 d1 execute calculator-sync --remote --yes --file=schema.sql
-      - name: Сайт
-        if: env.CLOUDFLARE_API_TOKEN != ''
-        run: npx --yes wrangler@4 pages deploy . --project-name calculator --branch main
-      - name: Проверка сайта
-        if: env.CLOUDFLARE_API_TOKEN != ''
-        run: |
-          # новая версия расходится по серверам не мгновенно: несколько попыток
-          for i in 1 2 3 4 5; do
-            if GITHUB_STEP_SUMMARY= node tools/check-live.cjs https://toppro.uz; then break; fi
-            sleep 20
-          done
-          node tools/check-live.cjs https://toppro.uz
- smoke.log | tail -n 12 | tr '
+          if [ $code -ne 0 ]; then echo "::error title=smoke::$(grep -v '^$' smoke.log | tail -n 12 | tr '
 ' ' ' | cut -c1-1200)"; fi
           exit $code
 
