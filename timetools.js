@@ -25,7 +25,21 @@
     let best = 0, worst = 0; laps.forEach((l, i) => { if (l.lap < laps[best].lap) best = i; if (l.lap > laps[worst].lap) worst = i; });
     return { laps, best, worst };
   }
-  window.TimeKit = { fmtTime, parseDuration, lapStats };
+  /* ───── часовые пояса ───── */
+  const ZONES = [["Ташкент","Asia/Tashkent"],["Москва","Europe/Moscow"],["Алма-Ата","Asia/Almaty"],["Бишкек","Asia/Bishkek"],["Душанбе","Asia/Dushanbe"],["Ашхабад","Asia/Ashgabat"],["Баку","Asia/Baku"],["Киев","Europe/Kyiv"],["Минск","Europe/Minsk"],["Стамбул","Europe/Istanbul"],["Дубай","Asia/Dubai"],["Эр-Рияд","Asia/Riyadh"],["Дели","Asia/Kolkata"],["Пекин","Asia/Shanghai"],["Сеул","Asia/Seoul"],["Токио","Asia/Tokyo"],["Лондон","Europe/London"],["Берлин","Europe/Berlin"],["Париж","Europe/Paris"],["Нью-Йорк","America/New_York"],["Чикаго","America/Chicago"],["Лос-Анджелес","America/Los_Angeles"],["Сидней","Australia/Sydney"],["UTC","UTC"]];
+  const dtf = {};
+  function parts(ts, tz) {
+    const f = dtf[tz] || (dtf[tz] = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    const o = {}; f.formatToParts(new Date(ts)).forEach(p => { if (p.type !== 'literal') o[p.type] = Number(p.value); }); return o;
+  }
+  /* смещение зоны от UTC в минутах на заданный момент */
+  function offsetMin(ts, tz) { const p = parts(ts, tz); return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ts / 1000) * 1000) / 60000); }
+  /* «стенное» время в зоне (год, месяц, день, часы, минуты) → момент UTC в мс; в две итерации, чтобы учесть переход на летнее время */
+  function wallToUtc(y, mo, d, h, mi, tz) {
+    const guess = Date.UTC(y, mo - 1, d, h, mi); let t = guess - offsetMin(guess, tz) * 60000; t = guess - offsetMin(t, tz) * 60000; return t;
+  }
+  const fmtOff = m => 'UTC' + (m < 0 ? '−' : '+') + pad(Math.abs(m) / 60) + (Math.abs(m) % 60 ? ':' + pad(Math.abs(m) % 60) : '');
+  window.TimeKit = { fmtTime, parseDuration, lapStats, ZONES, offsetMin, wallToUtc, fmtOff, parts };
 
   let ctx = null;
   function beep(times = 3) {
@@ -92,7 +106,28 @@
       el('p', 'hint', esc(tr('Вводите так: 5, 1:30 или 1:02:03. Звук прозвучит, когда время выйдет. Держите вкладку открытой.')))); sync();
   }, CAT);
 
+  register('time-zones', 'Часовые пояса', 'Сколько времени в другом городе: перевод времени между Ташкентом, Москвой, Дубаем и другими', 'часовые пояса время город разница мск utc gmt перевод времени time zone vaqt mintaqa soat poyasi', box => {
+    const opts = ZONES.map(([n, z]) => [z, n]);
+    const from = select(opts, 'Asia/Tashkent'), when = input('', '', 16); when.type = 'datetime-local';
+    const out = el('div', 'tllist');
+    const setNow = () => { const p = parts(Date.now(), from.value); when.value = p.year + '-' + pad(p.month) + '-' + pad(p.day) + 'T' + pad(p.hour) + ':' + pad(p.minute); };
+    const draw = () => {
+      out.innerHTML = ''; const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(when.value || ''); if (!m) return;
+      const ts = wallToUtc(+m[1], +m[2], +m[3], +m[4], +m[5], from.value), base = parts(ts, from.value), bd = Date.UTC(base.year, base.month - 1, base.day);
+      ZONES.forEach(([name, tz]) => {
+        const p = parts(ts, tz), diff = Math.round((Date.UTC(p.year, p.month - 1, p.day) - bd) / 864e5), off = offsetMin(ts, tz);
+        const r = el('div', 'dtrow2' + (tz === from.value ? ' swbest' : '')); 
+        r.append(el('b', '', esc(tr(name))), el('span', '', pad(p.hour) + ':' + pad(p.minute)), el('small', '', pad(p.day) + '.' + pad(p.month) + (diff ? ' (' + (diff > 0 ? '+' : '−') + Math.abs(diff) + ' ' + esc(tr('дн.')) + ')' : '') + ' · ' + fmtOff(off))); out.append(r);
+      });
+    };
+    from.onchange = () => { setNow(); draw(); }; when.oninput = when.onchange = draw;
+    box.append(grid(field('Город, где указано время', from), field('Дата и время', when)), row(btn('🕒 Сейчас', () => { setNow(); draw(); })), out,
+      el('p', 'hint', esc(tr('Учитывается переход на летнее время. Данные берутся из часов вашего устройства.'))));
+    setNow(); draw();
+  }, CAT);
+
   words({
+    "Часовые пояса": "Vaqt mintaqalari", "Сколько времени в другом городе: перевод времени между Ташкентом, Москвой, Дубаем и другими": "Boshqa shaharda soat nechada: Toshkent, Moskva, Dubay va boshqalar o‘rtasida vaqtni o‘tkazish", "Город, где указано время": "Vaqt ko‘rsatilgan shahar", "Дата и время": "Sana va vaqt", "🕒 Сейчас": "🕒 Hozir", "дн.": "kun", "Учитывается переход на летнее время. Данные берутся из часов вашего устройства.": "Yozgi vaqtga o‘tish hisobga olinadi. Ma’lumot qurilmangiz soatidan olinadi.", "Ташкент": "Toshkent", "Москва": "Moskva", "Алма-Ата": "Almati", "Бишкек": "Bishkek", "Душанбе": "Dushanbe", "Ашхабад": "Ashgabat", "Баку": "Boku", "Киев": "Kiyev", "Минск": "Minsk", "Стамбул": "Istanbul", "Дубай": "Dubay", "Эр-Рияд": "Ar-Riyod", "Дели": "Dehli", "Пекин": "Pekin", "Сеул": "Seul", "Токио": "Tokio", "Лондон": "London", "Берлин": "Berlin", "Париж": "Parij", "Нью-Йорк": "Nyu-York", "Чикаго": "Chikago", "Лос-Анджелес": "Los-Anjeles", "Сидней": "Sidney",
     'Секундомер': 'Sekundomer', 'С кругами: время каждого круга, лучший и худший': 'Doiralar bilan: har bir doira vaqti, eng yaxshi va eng yomon',
     'Таймер': 'Taymer', 'Обратный отсчёт со звуком: чай, яйца, тренировка, помодоро': 'Ovozli teskari sanash: choy, tuxum, mashq, pomodoro',
     '⏸ Пауза': '⏸ Pauza', '▶ Дальше': '▶ Davom', '⚑ Круг': '⚑ Doira', '↺ Сброс': '↺ Qayta',

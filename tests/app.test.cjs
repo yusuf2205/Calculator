@@ -870,3 +870,13 @@ test('секундомер и таймер: формат времени, раз�
   assert.equal(plain(T.lapStats([1000])).best, -1);
   for (const id of ['time-stopwatch', 'time-timer', 'ph-convert']) assert.ok(window.CALCS.some(c => c.id === id), id);
 });
+
+test('калории и часовые пояса', () => {
+  const r = run('calories', { sex: 'm', age: 30, w: 70, h: 175, act: '1.2', goal: '0' }).res;
+  near(r.find(x => x.l === 'Основной обмен').v, 1648.75, .01); near(r.find(x => x.l === 'Калорий в день по цели').v, 1978.5, .01);
+  near(run('calories', { sex: 'f', age: 30, w: 60, h: 165, act: '1.2', goal: '-0.2' }).res.find(x => x.l === 'Основной обмен').v, 1320.25, .01);
+  const T = window.TimeKit, ts = Date.UTC(2026, 0, 15, 12, 0);
+  assert.equal(T.offsetMin(ts, 'Asia/Tashkent'), 300); assert.equal(T.offsetMin(ts, 'Europe/Moscow'), 180); assert.equal(T.offsetMin(Date.UTC(2026, 6, 1), 'America/New_York'), -240);
+  assert.equal(T.wallToUtc(2026, 1, 15, 17, 0, 'Asia/Tashkent'), ts); assert.equal(T.wallToUtc(2026, 7, 1, 8, 0, 'America/New_York'), Date.UTC(2026, 6, 1, 12, 0));
+  assert.equal(T.fmtOff(330), 'UTC+05:30'); assert.equal(T.fmtOff(-300), 'UTC−05');
+});
